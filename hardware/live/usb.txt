@@ -1,0 +1,91 @@
+/sys/kernel/config/usb_gadget:
+total 0
+drwxr-xr-x    7 root     root             0 Oct 20 15:15 g1
+
+/sys/kernel/config/usb_gadget/g1:
+total 0
+-rw-r--r--    1 root     root          4096 Jan 11  1970 UDC
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bDeviceClass
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bDeviceProtocol
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bDeviceSubClass
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bMaxPacketSize0
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bcdDevice
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bcdUSB
+drwxr-xr-x    3 root     root             0 Jan 11  1970 configs
+drwxr-xr-x    3 root     root             0 Jan 11  1970 functions
+-rw-r--r--    1 root     root          4096 Jan 11  1970 idProduct
+-rw-r--r--    1 root     root          4096 Jan 11  1970 idVendor
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 max_speed
+drwxr-xr-x    2 root     root             0 Jan 11  1970 os_desc
+drwxr-xr-x    3 root     root             0 Jan 11  1970 strings
+drwxr-xr-x    2 root     root             0 Jan 11  1970 webusb
+
+/sys/kernel/config/usb_gadget/g1/configs:
+total 0
+drwxr-xr-x    3 root     root             0 Jan 11  1970 c.1
+
+/sys/kernel/config/usb_gadget/g1/configs/c.1:
+total 0
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 MaxPower
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 bmAttributes
+lrwxrwxrwx    1 root     root             0 Jan 11  1970 ncm.usb0 -> ../../../../usb_gadget/g1/functions/ncm.usb0
+drwxr-xr-x    3 root     root             0 Jan 11  1970 strings
+
+/sys/kernel/config/usb_gadget/g1/configs/c.1/strings:
+total 0
+drwxr-xr-x    2 root     root             0 Oct 20 15:15 0x409
+
+/sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409:
+total 0
+-rw-r--r--    1 root     root          4096 Jan 11  1970 configuration
+
+/sys/kernel/config/usb_gadget/g1/functions:
+total 0
+drwxr-xr-x    3 root     root             0 Jan 11  1970 ncm.usb0
+
+/sys/kernel/config/usb_gadget/g1/functions/ncm.usb0:
+total 0
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 dev_addr
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 host_addr
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 ifname
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 max_segment_size
+drwxr-xr-x    3 root     root             0 Jan 11  1970 os_desc
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 qmult
+
+/sys/kernel/config/usb_gadget/g1/functions/ncm.usb0/os_desc:
+total 0
+drwxr-xr-x    2 root     root             0 Jan 11  1970 interface.ncm
+
+/sys/kernel/config/usb_gadget/g1/functions/ncm.usb0/os_desc/interface.ncm:
+total 0
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 compatible_id
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 sub_compatible_id
+
+/sys/kernel/config/usb_gadget/g1/os_desc:
+total 0
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 b_vendor_code
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 qw_sign
+-rw-r--r--    1 root     root          4096 Oct 20 15:30 use
+
+/sys/kernel/config/usb_gadget/g1/strings:
+total 0
+drwxr-xr-x    2 root     root             0 Oct 20 15:15 0x409
+
+/sys/kernel/config/usb_gadget/g1/strings/0x409:
+total 0
+-rw-r--r--    1 root     root          4096 Jan 11  1970 manufacturer
+-rw-r--r--    1 root     root          4096 Jan 11  1970 product
+-rw-r--r--    1 root     root          4096 Jan 11  1970 serialnumber
+
+/sys/kernel/config/usb_gadget/g1/webusb:
+configured
+extcon0
+extcon1
+/sys/class/extcon/extcon0 200f000.spmi:pmic@2:smbchager@1000
+USB=1
+USB-HOST=0
+SDP=1
+DCP=0
+CDP=0
+/sys/class/extcon/extcon1 extcon-usb-dummy
+USB=1

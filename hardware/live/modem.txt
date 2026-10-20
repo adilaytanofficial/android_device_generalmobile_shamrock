@@ -1,0 +1,43 @@
+No modems were found
+[qrtr://0] Device revision retrieved:
+	Revision: 'MD-MSM8952-14.60  1  [Feb 12 2018 02:00:00]'
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <msg> [base-manager] port qrtr0 released by device 'qcom-soc'
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <wrn> Cannot read from istream: connection broken
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <msg> [modem16] port 'qrtr0' no longer controllable, reprobing
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <msg> [base-manager] port wwan0at0 released by device 'qcom-soc'
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <msg> [base-manager] port wwan0at1 released by device 'qcom-soc'
+Oct 20 15:28:54 generalmobile-shamrock [4044]: <msg> [base-manager] port rpmsg_ctrl3 released by device 'qcom-soc'
+Oct 20 15:28:56 generalmobile-shamrock [4044]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '1' ports
+Oct 20 15:28:56 generalmobile-shamrock [4044]: <wrn> [device qcom-soc] could not recreate modem: Unsupported device: at least a QMI port is required
+Oct 20 15:29:03 generalmobile-shamrock [4044]: <wrn> [base-manager] additional port rpmsg_ctrl3 in device 'qcom-soc' added after device probing has already finished
+Oct 20 15:29:05 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: start
+Oct 20 15:29:05 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: QMI
+Oct 20 15:29:05 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: done
+Oct 20 15:29:07 generalmobile-shamrock [4044]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '5' ports
+Oct 20 15:29:07 generalmobile-shamrock [4044]: <msg> [base-manager] modem for device 'qcom-soc' successfully created
+Oct 20 15:29:07 generalmobile-shamrock [4044]: <msg> [base-manager] running setup for device 'qcom-soc'...
+Oct 20 15:29:07 generalmobile-shamrock [4044]: <wrn> [modem17] couldn't reset QMI port 'qrtr0' with data interface 'rmnet_ipa0': Couldn't query file info: Error when getting information for file “/dev/qrtr0”: No such file or directory
+Oct 20 15:29:07 generalmobile-shamrock [4044]: <wrn> [location-cache] Error loading cached location from /var/lib/ModemManager/location.ini: No such file or directory
+Oct 20 15:29:26 generalmobile-shamrock [4044]: <msg> [modem17] state changed (unknown -> locked)
+Oct 20 15:29:26 generalmobile-shamrock [4044]: <wrn> [modem17] modem couldn't be initialized: Couldn't check unlock status: QMI operation failed: GW primary session index unknown
+Oct 20 15:29:26 generalmobile-shamrock [4044]: <msg> [modem17] state changed (locked -> failed)
+Oct 20 15:29:36 generalmobile-shamrock [4044]: <wrn> [modem17] couldn't load SUPL server: Failed to receive indication with the current server settings
+Oct 20 15:29:36 generalmobile-shamrock [4044]: <wrn> [modem17] couldn't build device ids: Unknown device subsystem
+Oct 20 15:29:36 generalmobile-shamrock [4044]: <wrn> [device qcom-soc] error initializing: Modem in failed state: sim-missing
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <msg> [base-manager] port qrtr0 released by device 'qcom-soc'
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <wrn> Cannot read from istream: connection broken
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <msg> [modem17] port 'qrtr0' no longer controllable, reprobing
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <msg> [base-manager] port rpmsg_ctrl3 released by device 'qcom-soc'
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <msg> [base-manager] port wwan0at0 released by device 'qcom-soc'
+Oct 20 15:29:55 generalmobile-shamrock [4044]: <msg> [base-manager] port wwan0at1 released by device 'qcom-soc'
+Oct 20 15:29:57 generalmobile-shamrock [4044]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '1' ports
+Oct 20 15:29:57 generalmobile-shamrock [4044]: <wrn> [device qcom-soc] could not recreate modem: Unsupported device: at least a QMI port is required
+Oct 20 15:30:05 generalmobile-shamrock [4044]: <wrn> [base-manager] additional port rpmsg_ctrl3 in device 'qcom-soc' added after device probing has already finished
+Oct 20 15:30:07 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: start
+Oct 20 15:30:07 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: QMI
+Oct 20 15:30:07 generalmobile-shamrock [4044]: <msg> [qrtr0/probe] probe step: done
+Oct 20 15:30:09 generalmobile-shamrock [4044]: <msg> [device qcom-soc] creating modem with plugin 'qcom-soc' and '5' ports
+Oct 20 15:30:09 generalmobile-shamrock [4044]: <msg> [base-manager] modem for device 'qcom-soc' successfully created
+Oct 20 15:30:09 generalmobile-shamrock [4044]: <msg> [base-manager] running setup for device 'qcom-soc'...
+Oct 20 15:30:09 generalmobile-shamrock [4044]: <wrn> [modem18] couldn't reset QMI port 'qrtr0' with data interface 'rmnet_ipa0': Couldn't query file info: Error when getting information for file “/dev/qrtr0”: No such file or directory
+Oct 20 15:30:09 generalmobile-shamrock [4044]: <wrn> [location-cache] Error loading cached location from /var/lib/ModemManager/location.ini: No such file or directory

@@ -1,0 +1,12 @@
+1-0020 name=dsx drv= of=synaptics,dsx
+1-0048 name=hx852x drv= of=himax,hx852x himax,852x
+1-005d name=gt970 drv=Goodix-TS of=goodix,gt970 goodix,gt911
+2-0060 name=tpa6130a2 drv=tpa6130a2 of=ti,tpa6130a2
+2-0067 name=tusb320 drv= of=ti,tusb320
+2-0068 name=sn3193 drv=leds-is31fl319x of=si-en,sn3193
+3-001a name=imx258 drv=imx258 of=sony,imx258
+i2c-0 name=QUP I2C adapter drv= of=qcom,i2c-qup-v2.2.1
+i2c-1 name=QUP I2C adapter drv= of=qcom,i2c-qup-v2.2.1
+i2c-2 name=QUP I2C adapter drv= of=qcom,i2c-qup-v2.2.1
+i2c-3 name=Qualcomm-CCI drv= of=
+i2c-4 name=Qualcomm-CCI drv= of=

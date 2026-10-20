@@ -1,0 +1,308 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000100 [0x410fd034]
+[    0.000000] Linux version 7.1.3-shamrock+ (emre@omarchy) (clang version 22.1.8, LLD 22.1.8) #22 SMP PREEMPT Tue Oct 20 01:51:30 +03 2026
+[    0.000000] random: crng init done
+[    0.000000] Machine model: General Mobile GM 5 Plus (shamrock)
+[    0.000000] earlycon: msm_serial_dm0 at MMIO 0x00000000078b0000 (options '115200n8')
+[    0.000000] printk: legacy bootconsole [msm_serial_dm0] enabled
+[    0.000000] OF: reserved mem: 0x00000000a1e00000..0x00000000a1ffffff (2048 KiB) nomap non-reusable rmtfs
+[    0.000000] OF: reserved mem: 0x000000008e400000..0x000000008e7fffff (4096 KiB) nomap non-reusable adsp
+[    0.000000] OF: reserved mem: 0x000000008e200000..0x000000008e3fffff (2048 KiB) nomap non-reusable gps
+[    0.000000] OF: reserved mem: 0x000000008e100000..0x000000008e1fffff (1024 KiB) nomap non-reusable mba
+[    0.000000] OF: reserved mem: 0x000000008da00000..0x000000008e0fffff (7168 KiB) nomap non-reusable wcnss
+[    0.000000] OF: reserved mem: 0x0000000085b00000..0x00000000862fffff (8192 KiB) nomap non-reusable reserved@85b00000
+[    0.000000] OF: reserved mem: 0x0000000086300000..0x00000000863fffff (1024 KiB) nomap non-reusable smem@86300000
+[    0.000000] OF: reserved mem: 0x0000000086400000..0x00000000867fffff (4096 KiB) nomap non-reusable reserved@86400000
+[    0.000000] OF: reserved mem: 0x0000000086c00000..0x000000008c1fffff (88064 KiB) nomap non-reusable mpss@86c00000
+[    0.000000] OF: reserved mem: 0x000000008c200000..0x000000008d9fffff (24576 KiB) nomap non-reusable lpass@8c200000
+[    0.000000] OF: reserved mem: 0x00000000bff80000..0x00000000bfffffff (512 KiB) map non-reusable ramoops@dffc0000
+[    0.000000] OF: reserved mem: 0x0000000083200000..0x00000000837eebff (6075 KiB) nomap non-reusable cont-splash@83200000
+[    0.000000] cma: Reserved 16 MiB at 0x00000000de800000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.0 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] psci: OSI mode supported.
+[    0.000000] psci: [Firmware Bug]: failed to set PC mode: -1
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000020000000-0x00000000dfffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000020000000-0x00000000831fffff]
+[    0.000000]   node   0: [mem 0x0000000083200000-0x00000000837edfff]
+[    0.000000]   node   0: [mem 0x00000000837ef000-0x0000000085afffff]
+[    0.000000]   node   0: [mem 0x0000000085b00000-0x00000000867fffff]
+[    0.000000]   node   0: [mem 0x0000000086800000-0x0000000086bfffff]
+[    0.000000]   node   0: [mem 0x0000000086c00000-0x000000008e7fffff]
+[    0.000000]   node   0: [mem 0x000000008e800000-0x00000000a1dfffff]
+[    0.000000]   node   0: [mem 0x00000000a1e00000-0x00000000a1ffffff]
+[    0.000000]   node   0: [mem 0x00000000a2000000-0x00000000dfffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000020000000-0x00000000dfffffff]
+[    0.000000] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.000000] percpu: Embedded 34 pages/cpu s102232 r8192 d28840 u139264
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: ARM erratum 843419
+[    0.000000] CPU features: detected: ARM erratum 845719
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon earlycon console=ttyGS0,115200 console=tty0 clk_ignore_unused regulator_ignore_unused pd_ignore_unused lk2nd.pass-ramoops=zap pmos_boot_uuid=de6bca84-d141-4e8b-8401-7753a5f604f1 pmos_root_uuid=60a045c2-adba-432f-8995-f35f7cfbe2f9 pmos_rootfsopts=defaults cfi=permissive earlycon=msm_serial_dm,0x78b0000 console=ttyMSM0,115200n8 console=tty0 clk_ignore_unused regulator_ignore_unused pd_ignore_unused androidboot.hardware=shamrock androidboot.console=ttyMSM0 androidboot.selinux=permissive selinux=0 firmware_class.path=/vendor/firmware lk2nd.pass-ramoops audit=0 lk2nd lk2nd lk2nd lk2nd androidboot.emmc=true androidboot.verifiedbootstate=orange androidboot.veritymode=enforcing androidboot.keymaster=1 androidboot.boardid.version=1 androidboot.serialno=7bedada android.rebootreason=Hard Reset androidboot.baseband=msm mdss_mdp.panel=1:dsi:0:qcom,mdss_dsi_dijing_otm1901a_1080p_video:1:none:cfg:single_dsi \
+[    0.000000] Kernel command line: androidboot.bootloader=SEED-SHAMROCK-BL-MSM8952-1210.15
+[    0.000000] audit: disabled (until reboot)
+[    0.000000] Unknown kernel command line parameters "splash lk2nd lk2nd lk2nd lk2nd Reset pmos_boot_uuid=de6bca84-d141-4e8b-8401-7753a5f604f1 pmos_root_uuid=60a045c2-adba-432f-8995-f35f7cfbe2f9 pmos_rootfsopts=defaults cfi=permissive selinux=0", will be passed to user space.
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 3MB
+[    0.000000] software IO TLB: area num 8.
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 4MB
+[    0.000000] software IO TLB: mapped [mem 0x00000000dae00000-0x00000000db200000] (4MB)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 786431
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    0.000000] ftrace: allocating 41332 entries in 162 pages
+[    0.000000] ftrace: allocated 162 pages with 3 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 30 jiffies.
+[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.000001] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+[    0.011017] Console: colour dummy device 80x25
+[    0.018673] printk: legacy console [tty0] enabled
+[    0.023169] printk: legacy bootconsole [msm_serial_dm0] disabled
+[    0.027978] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.00 BogoMIPS (lpj=64000)
+[    0.028015] pid_max: default: 32768 minimum: 301
+[    0.028892] LSM support for eBPF active
+[    0.029069] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.029111] Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.029506] VFS: Finished mounting rootfs on nullfs
+[    0.032759] rcu: Hierarchical SRCU implementation.
+[    0.032796] rcu: 	Max phase no-delay instances is 1000.
+[    0.033123] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.035427] smp: Bringing up secondary CPUs ...
+[    0.036622] Detected VIPT I-cache on CPU1
+[    0.037024] CPU1: Booted secondary processor 0x0000000000 [0x410fd034]
+[    0.038213] Detected VIPT I-cache on CPU2
+[    0.038545] CPU2: Booted secondary processor 0x0000000001 [0x410fd034]
+[    0.039695] Detected VIPT I-cache on CPU3
+[    0.040035] CPU3: Booted secondary processor 0x0000000002 [0x410fd034]
+[    0.041154] Detected VIPT I-cache on CPU4
+[    0.041497] CPU4: Booted secondary processor 0x0000000003 [0x410fd034]
+[    0.042639] Detected VIPT I-cache on CPU5
+[    0.042869] CPU5: Booted secondary processor 0x0000000101 [0x410fd034]
+[    0.043956] Detected VIPT I-cache on CPU6
+[    0.044153] CPU6: Booted secondary processor 0x0000000102 [0x410fd034]
+[    0.045193] Detected VIPT I-cache on CPU7
+[    0.045387] CPU7: Booted secondary processor 0x0000000103 [0x410fd034]
+[    0.045529] smp: Brought up 1 node, 8 CPUs
+[    0.045726] SMP: Total of 8 processors activated.
+[    0.045745] CPU: All CPU(s) started at EL1
+[    0.045771] CPU features: detected: 32-bit EL0 Support
+[    0.045790] CPU features: detected: 32-bit EL1 Support
+[    0.045810] CPU features: detected: CRC32 instructions
+[    0.045835] CPU features: detected: PMUv3
+[    0.045939] alternatives: applying system-wide alternatives
+[    0.049000] Memory: 2873112K/3145724K available (13568K kernel code, 1950K rwdata, 3752K rodata, 1472K init, 405K bss, 249856K reserved, 16384K cma-reserved)
+[    0.050590] devtmpfs: initialized
+[    0.068980] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 6370867519511994 ns
+[    0.069048] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.069171] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.069605] 27424 pages in range for non-PLT usage
+[    0.069616] 518944 pages in range for PLT usage
+[    0.073758] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.075554] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.077762] thermal_sys: Registered thermal governor 'step_wise'
+[    0.077872] cpuidle: using governor menu
+[    0.078095] NET: Registered PF_QIPCRTR protocol family
+[    0.078594] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.078968] ASID allocator initialised with 65536 entries
+[    0.080876] printk: legacy console [ramoops-1] enabled
+[    0.081469] pstore: Registered ramoops as persistent store backend
+[    0.081495] ramoops: using 0x80000@0xbff80000, ecc: 0
+[    0.094484] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a98300
+[    0.094654] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.094779] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    0.094864] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.095044] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.095150] /soc@0/display-subsystem@1a00000/phy@1a98300: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.095270] /soc@0/camss@1b0ac00: Fixed dependency cycle(s) with /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a
+[    0.095378] /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a: Fixed dependency cycle(s) with /soc@0/camss@1b0ac00
+[    0.099409] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a98300
+[    0.100310] /soc@0/display-subsystem@1a00000: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.100590] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.100790] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    0.100884] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.101205] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.101380] /soc@0/display-subsystem@1a00000/phy@1a98300: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.101920] /soc@0/camss@1b0ac00: Fixed dependency cycle(s) with /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a
+[    0.102401] /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a: Fixed dependency cycle(s) with /soc@0/camss@1b0ac00
+[    0.107837] /soc@0/usb@78db000: Fixed dependency cycle(s) with /soc@0/usb@78db000/ulpi/phy
+[    0.117600] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.117650] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.117679] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.117705] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.117732] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.117757] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.117784] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.117810] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.120987] iommu: Default domain type: Translated
+[    0.121032] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.125173] SCSI subsystem initialized
+[    0.125396] usbcore: registered new interface driver usbfs
+[    0.125481] usbcore: registered new interface driver hub
+[    0.125551] usbcore: registered new device driver usb
+[    0.125897] pps_core: LinuxPPS API ver. 1 registered
+[    0.125924] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.125970] PTP clock support registered
+[    0.126925] Advanced Linux Sound Architecture Driver Initialized.
+[    0.128447] clocksource: Switched to clocksource arch_sys_counter
+[    0.129135] VFS: Disk quotas dquot_6.6.0
+[    0.129187] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.147690] NET: Registered PF_INET protocol family
+[    0.148130] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.155603] tcp_listen_portaddr_hash hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.155760] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.155843] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.156506] TCP bind hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+[    0.158553] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.158855] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.159556] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.160071] Unpacking initramfs...
+[    0.165778] kvm [1]: HYP mode not available
+[    0.169121] Initialise system trusted keyrings
+[    0.169641] workingset: timestamp_bits=46 (anon: 42) max_order=20 bucket_order=0 (anon: 0)
+[    0.279132] Key type asymmetric registered
+[    0.279221] Asymmetric key parser 'x509' registered
+[    0.279446] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 244)
+[    0.279843] io scheduler mq-deadline registered
+[    0.279904] io scheduler kyber registered
+[    0.280025] io scheduler bfq registered
+[    0.292242] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.312391] msm_serial: driver initialized
+[    0.337549] loop: module loaded
+[    0.338830] zram: Added device: zram0
+[    0.340385] spmi_pmic_arb 200f000.spmi: PMIC arbiter version v2 (0x20010000)
+[    0.375401] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: registered as rtc0
+[    0.375545] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-01T02:40:26 UTC (9626)
+[    0.375846] i2c_dev: i2c /dev entries driver
+[    0.380089] input: pm8941_pwrkey as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/input/input0
+[    0.382584] input: pm8941_resin as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:resin/input/input1
+[    0.400520] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.405956] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.406070] arch-timer-mmio b120000.timer: mmio timer running at 19.20MHz (virt)
+[    0.407069] hid: raw HID events driver (C) Jiri Kosina
+[    0.407360] usbcore: registered new interface driver usbhid
+[    0.407415] usbhid: USB HID core driver
+[    0.426716] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    0.437188] NET: Registered PF_INET6 protocol family
+[    0.439873] Segment Routing with IPv6
+[    0.439996] In-situ OAM (IOAM) with IPv6
+[    0.440164] NET: Registered PF_PACKET protocol family
+[    0.440247] Key type dns_resolver registered
+[    0.460690] registered taskstats version 1
+[    0.461218] Loading compiled-in X.509 certificates
+[    0.491548]  remoteproc:smd-edge: mbox_request_channel: can't parse "mboxes" property
+[    0.548080] s1: Bringing 0uV into 1000000-1000000uV
+[    0.549039] s3: Bringing 0uV into 1300000-1300000uV
+[    0.550168] s4: Bringing 0uV into 2050000-2050000uV
+[    0.551737] l2: Bringing 0uV into 1200000-1200000uV
+[    0.552960] l5: Bringing 0uV into 1800000-1800000uV
+[    0.553972] l6: Bringing 0uV into 1800000-1800000uV
+[    0.554616] l7: Bringing 0uV into 1800000-1800000uV
+[    0.555625] l8: Bringing 0uV into 2850000-2850000uV
+[    0.556215] l9: Bringing 0uV into 3000000-3000000uV
+[    0.556858] l10: Bringing 0uV into 2800000-2800000uV
+[    0.558041] l11: Bringing 0uV into 2950000-2950000uV
+[    0.558768] l12: Bringing 0uV into 1800000-1800000uV
+[    0.559386] l13: Bringing 0uV into 3075000-3075000uV
+[    0.559953] l14: Bringing 0uV into 1800000-1800000uV
+[    0.560549] l15: Bringing 0uV into 1800000-1800000uV
+[    0.561269] l16: Bringing 0uV into 1800000-1800000uV
+[    0.562267] l17: Bringing 0uV into 2850000-2850000uV
+[    0.563604] l19: Bringing 0uV into 1225000-1225000uV
+[    0.564246] l22: Bringing 0uV into 2800000-2800000uV
+[    0.564808] l23: Bringing 0uV into 1200000-1200000uV
+[    0.565224] qcom_scm: convention: smc arm 32
+[    0.575793] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.575918] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.591273] platform 1b0ac00.camss: Adding to iommu group 0
+[    0.592051] platform 7900000.ipa: Adding to iommu group 1
+[    0.592653] platform c0f0000.codec: Adding to iommu group 2
+[    0.594930] qcom-iommu soc@0:iommu@1f08000: iommu sec: pgtable size: 110592
+[    0.603836] platform 1c00000.gpu: Adding to iommu group 3
+[    0.891551] Freeing initrd memory: 12544K
+[    2.099013] qcom-tsens 4a9000.thermal-sensor: error -ENXIO: IRQ uplow not found
+[    2.100843] spmi-temp-alarm 200f000.spmi:pmic@0:temp-alarm@2400: error -ENODEV: failed to register sensor
+[    2.123631] qcom_icc_rpm_smd_send mas 100 error -6
+[    2.192082] cpufreq: cpufreq_policy_online: CPU0: Running at unlisted initial frequency: 800000 kHz, changing to: 806400 kHz
+[    2.196900] cpufreq: cpufreq_policy_online: CPU1: Running at unlisted initial frequency: 400000 kHz, changing to: 403200 kHz
+[    2.202036] irq: IRQ76: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    2.202350] irq: IRQ78: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    2.202596] input: gpio-keys as /devices/platform/gpio-keys/input/input2
+[    2.202612] sdhci_msm 7864900.mmc: Got CD GPIO
+[    2.203196] clk: Not disabling unused clocks
+[    2.203222] PM: genpd: Not disabling unused power domains
+[    2.206806] ALSA device list:
+[    2.206853]   No soundcards found.
+[    2.238044] irq: IRQ82: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    2.238660] mmc0: SDHCI controller on 7824900.mmc [7824900.mmc] using ADMA 64-bit
+[    2.239702] mmc1: SDHCI controller on 7864900.mmc [7864900.mmc] using ADMA 64-bit
+[    2.251154] Freeing unused kernel memory: 1472K
+[    2.251503] Run /init as init process
+[    2.317123] mmc0: new HS400 MMC card at address 0001
+[    2.318856] mmcblk0: mmc0:0001 R21BMB 29.1 GiB
+[    2.325782]  mmcblk0: p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 p43 p44 p45 p46 p47 p48
+[    2.347889] mmcblk0boot0: mmc0:0001 R21BMB 4.00 MiB
+[    2.352173] mmcblk0boot1: mmc0:0001 R21BMB 4.00 MiB
+[    2.357121] mmcblk0rpmb: mmc0:0001 R21BMB 4.00 MiB, chardev (240:0)
+[    2.401158] EXT4-fs (mmcblk0p34): mounted filesystem 57f8f4bc-abf4-655f-bf67-946fc0f9f25b r/w with ordered data mode. Quota mode: none.
+[    2.408529] [A17-BOOT] Kernel 7.1.3 loaded successfully!
+[    2.408939] [A17-BOOT] Waiting for eMMC devices (system=p18, vendor=p21, data=p48)...
+[    2.413896] [A17-BOOT] eMMC partitions found in 100ms!
+[    2.414274] [A17-BOOT] Mounting system partition (mmcblk0p18) on /sysroot...
+[    2.422805] EXT4-fs (mmcblk0p18): mounted filesystem 93e09298-a747-442e-81ec-19285a72ed3c ro without journal. Quota mode: none.
+[    2.423839] mmc1: new UHS-I speed SDR104 SDXC card at address 0100
+[    2.424409] [A17-BOOT] Mounting vendor partition (mmcblk0p21) on /sysroot/vendor...
+[    2.424710] mmcblk1: mmc1:0100 SF064 57.6 GiB
+[    2.430948]  mmcblk1: p1 p2
+[    2.435644] EXT4-fs (mmcblk0p21): mounted filesystem 2b6de537-3dc1-4dd5-b879-24a6c9012a6f ro without journal. Quota mode: none.
+[    2.444579] EXT4-fs (mmcblk0p47): recovery complete
+[    2.444839] EXT4-fs (mmcblk0p47): mounted filesystem cd1c7d2a-19ff-420e-8d7d-cff289ca6f45 r/w with ordered data mode. Quota mode: none.
+[    2.448643] [A17-BOOT] Moving /sys, /proc, /dev into /sysroot...
+[    2.455261] EXT4-fs (mmcblk0p34): unmounting filesystem 57f8f4bc-abf4-655f-bf67-946fc0f9f25b.
+[    3.027848] init: init second stage started!
+[    3.028672] init: Failed to umount /debug_ramdisk: Invalid argument
+[    3.104930] selinux: SELinux: SELinux is disabled, skipping restorecon
+[    3.105325] selinux: SELinux: SELinux is disabled, skipping restorecon
+[    3.152658] init: [libfstab] Using Android DT directory /proc/device-tree/firmware/android/
+[    3.155405] init: Overriding previous property 'ro.cp_system_other_odex':'1' with new value '0'
+[    3.158836] init: Could not set 'ro.hardware' to 'shamrock' while loading .prop filesRead-only property was already set
+[    3.159809] init: Setting product property ro.product.brand to 'google' (from ro.product.product.brand)
+[    3.159864] init: Setting product property ro.product.device to 'tdgsi_arm64_ab' (from ro.product.product.device)
+[    3.159914] init: Setting product property ro.product.manufacturer to 'unknown' (from ro.product.product.manufacturer)
+[   12.229017] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 22000.rng
+[   12.229109] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1a00000.display-subsystem
+[   12.229170] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1b0ac00.camss
+[   12.229224] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1b0c000.cci
+[   12.229280] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1c00000.gpu
+[   12.229333] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 4080000.remoteproc
+[   13.333094] init: reboot-bootloader: Error writing bootloader_message: failed to stat /dev/block/by-name/misc try 1: No such file or directory
+[   13.333185] init: failed to stat /dev/block/by-name/misc try 2: No such file or directory
+[   13.333246] init: failed to stat /dev/block/by-name/misc try 3: No such file or directory
+[   13.333305] init: failed to stat /dev/block/by-name/misc try 4: No such file or directory
+[   13.333362] init: failed to stat /dev/block/by-name/misc try 5: No such file or directory
+[   13.333419] init: failed to stat /dev/block/by-name/misc try 6: No such file or directory
+[   13.333477] init: failed to stat /dev/block/by-name/misc try 7: No such file or directory
+[   13.333534] init: failed to stat /dev/block/by-name/misc try 8: No such file or directory
+[   13.333592] init: failed to stat /dev/block/by-name/misc try 9: No such file or directory
+[   13.333649] init: failed to stat /dev/block/by-name/misc try 10: No such file or directory
+[   13.396865] reboot: Restarting system with command 'bootloader,bootstrap-apexd-failed'

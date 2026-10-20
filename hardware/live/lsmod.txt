@@ -1,0 +1,106 @@
+Module                  Size  Used by
+rpmsg_wwan_ctrl        12288  0
+rfcomm                 77824  16
+algif_hash             12288  1
+algif_skcipher         12288  1
+af_alg                 24576  6 algif_hash,algif_skcipher
+bnep                   28672  2
+wcn36xx                90112  0
+mac80211             1048576  1 wcn36xx
+btqcomsmd              12288  0
+btqca                  20480  1 btqcomsmd
+cfg80211             1028096  2 wcn36xx,mac80211
+bluetooth             815104  39 btqca,btqcomsmd,bnep,rfcomm
+libarc4                12288  1 mac80211
+cpufreq_conservative    12288  0
+rfkill                 28672  7 bluetooth,cfg80211
+wcnss_ctrl             16384  2 wcn36xx,btqcomsmd
+qcom_smgr_mag          12288  0
+qcom_smgr_gyro         12288  0
+qcom_smgr_prox         12288  0
+qcom_smgr_accel        12288  0
+q6voice_dai            24576  1
+q6afe_dai              77824  1
+q6voice                16384  1 q6voice_dai
+q6afe_clocks           12288  1
+q6asm_dai              36864  1
+q6routing             331776  2 q6asm_dai
+qcom_smgr              16384  4 qcom_smgr_prox,qcom_smgr_gyro,qcom_smgr_accel,qcom_smgr_mag
+sns_smgr               12288  1 qcom_smgr
+q6adm                  16384  1 q6routing
+q6cvs                  12288  0
+q6cvp                  12288  1 q6voice
+q6afe                  20480  4 q6voice,q6afe_dai,q6afe_clocks,q6adm
+q6mvm                  12288  1 q6voice
+q6asm                  28672  1 q6asm_dai
+q6voice_common         16384  4 q6cvp,q6voice,q6mvm,q6cvs
+q6core                 12288  3 q6asm,q6afe,q6adm
+snd_q6dsp_common       49152  4 q6asm,q6afe_dai,q6afe_clocks,q6adm
+apr                    16384  8 q6asm,q6cvp,q6core,q6mvm,q6afe,q6cvs,q6voice_common,q6adm
+pdr_interface          20480  1 apr
+qcom_pd_mapper         24576  0
+qcom_sns_reg           20480  0
+qcom_pdr_msg           12288  2 qcom_pd_mapper,pdr_interface
+leds_is31fl319x        20480  0
+qcom_q6v5_pas          36864  0
+snd_soc_tpa6130a2      16384  1
+snd_soc_apq8016_sbc    12288  3
+snd_soc_qcom_common    12288  1 snd_soc_apq8016_sbc
+snd_soc_msm8916_digital    49152  1
+ipa2_lite              28672  0
+qcom_wcnss_pil         20480  0
+qcom_q6v5_mss          40960  0
+qcom_pil_info          12288  3 qcom_wcnss_pil,qcom_q6v5_pas,qcom_q6v5_mss
+qcom_q6v5              12288  2 qcom_q6v5_pas,qcom_q6v5_mss
+qcom_spmi_haptics      20480  0
+leds_qcom_flash_v1     16384  0
+qcom_common            16384  5 qcom_wcnss_pil,qcom_sns_reg,ipa2_lite,qcom_q6v5_pas,qcom_q6v5_mss
+imx258                 20480  0
+qcom_rng               12288  0
+v4l2_cci               12288  1 imx258
+rng_core               20480  1 qcom_rng
+snd_soc_msm8916_analog    45056  1
+ledtrig_pattern        12288  0
+qcom_camss            618496  12
+v4l2_fwnode            28672  5 qcom_camss,imx258
+videobuf2_v4l2         24576  1 qcom_camss
+videobuf2_dma_sg       20480  1 qcom_camss
+videobuf2_memops       16384  1 videobuf2_dma_sg
+leds_sgm3140           12288  0
+videobuf2_common       57344  4 qcom_camss,videobuf2_v4l2,videobuf2_dma_sg,videobuf2_memops
+v4l2_flash_led_class    12288  1 leds_sgm3140
+i2c_qcom_cci           20480  0
+v4l2_async             24576  4 v4l2_fwnode,v4l2_flash_led_class,qcom_camss,imx258
+gpio_shared_proxy      16384  1
+videodev              270336  13 v4l2_async,v4l2_fwnode,v4l2_flash_led_class,qcom_camss,videobuf2_v4l2,imx258
+mc                     57344  8 v4l2_async,videodev,v4l2_flash_led_class,qcom_camss,videobuf2_v4l2,videobuf2_common,imx258
+led_class_flash        12288  3 v4l2_flash_led_class,leds_qcom_flash_v1,leds_sgm3140
+snd_soc_aw8738         12288  1
+qcom_memshare          20480  0
+nft_reject_inet        12288  1
+nft_reject             12288  1 nft_reject_inet
+nf_reject_ipv6         20480  1 nft_reject_inet
+nf_reject_ipv4         12288  1 nft_reject_inet
+nft_ct                 16384  3
+nf_conntrack          106496  1 nft_ct
+nf_defrag_ipv6         24576  1 nf_conntrack
+nf_defrag_ipv4         12288  1 nf_conntrack
+nf_tables             262144  140 nft_ct,nft_reject_inet,nft_reject
+uhid                   16384  0
+nfnetlink              16384  1 nf_tables
+fuse                  184320  5
+usb_f_ncm              28672  2
+u_ether                28672  1 usb_f_ncm
+extcon_usbc_tusb320    16384  0
+typec                  77824  1 extcon_usbc_tusb320
+goodix_ts              36864  0
+msm                  1097728  8
+drm_display_helper     45056  1 msm
+cec                    45056  1 drm_display_helper
+ubwc_config            24576  1 msm
+mdt_loader             12288  4 qcom_wcnss_pil,msm,qcom_q6v5_pas,qcom_q6v5_mss
+gpu_sched              49152  1 msm
+drm_gpuvm              32768  1 msm
+evdev                  20480  15
+drm_exec               12288  2 msm,drm_gpuvm
+libcomposite           73728  11 u_ether,usb_f_ncm

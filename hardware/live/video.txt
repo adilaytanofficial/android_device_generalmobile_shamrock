@@ -1,0 +1,20 @@
+/sys/class/video4linux/v4l-subdev0 msm_csiphy0
+/sys/class/video4linux/v4l-subdev1 msm_csiphy1
+/sys/class/video4linux/v4l-subdev10 msm_vfe1_rdi0
+/sys/class/video4linux/v4l-subdev11 msm_vfe1_rdi1
+/sys/class/video4linux/v4l-subdev12 msm_vfe1_rdi2
+/sys/class/video4linux/v4l-subdev13 imx258 3-001a
+/sys/class/video4linux/v4l-subdev2 msm_csid0
+/sys/class/video4linux/v4l-subdev3 msm_csid1
+/sys/class/video4linux/v4l-subdev4 msm_csid2
+/sys/class/video4linux/v4l-subdev5 msm_ispif0
+/sys/class/video4linux/v4l-subdev6 msm_ispif1
+/sys/class/video4linux/v4l-subdev7 msm_vfe0_rdi0
+/sys/class/video4linux/v4l-subdev8 msm_vfe0_rdi1
+/sys/class/video4linux/v4l-subdev9 msm_vfe0_rdi2
+/sys/class/video4linux/video0 msm_vfe0_video0
+/sys/class/video4linux/video1 msm_vfe0_video1
+/sys/class/video4linux/video2 msm_vfe0_video2
+/sys/class/video4linux/video3 msm_vfe1_video0
+/sys/class/video4linux/video4 msm_vfe1_video1
+/sys/class/video4linux/video5 msm_vfe1_video2

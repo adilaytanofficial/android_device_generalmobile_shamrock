@@ -1,0 +1,111 @@
+           CPU0       CPU1       CPU2       CPU3       CPU4       CPU5       CPU6       CPU7       
+ 11:      69085      42633      39213      37068      35164      52413      49411      48919 GIC-0  20 Level     arch_timer
+ 13:          0          0          0          0          0          0          0          0 GIC-0 239 Level     bam_dma
+ 15:          0          0          0          0          0          0          0          0 pmic_arb 64888835 Edge      lab-short-circuit
+ 17:          0          0          0          0          0          0          0          0 pmic_arb 64765956 Edge      ibb-short-circuit
+ 19:          1          0          0          0          0          0          0          1 pmic_arb 6365224 Edge      pm8xxx_rtc_alarm
+ 20:          2          0          0          0          0          0          0          0 pmic_arb 524335 Edge      pm8941_pwrkey
+ 21:          0          0          0          0          0          0          0          0 pmic_arb 532527 Edge      pm8941_resin
+ 22:          0          0          0          0          0          0          0          0 pmic_arb 34603047 Edge      chg-error
+ 23:          4          0          0          0          0          0          0          0 pmic_arb 34635815 Edge      chg-p2f-thr
+ 24:          0          0          0          0          0          0          0          0 pmic_arb 34644007 Edge      chg-rechg-thr
+ 25:          0          0          0          0          0          0          0          0 pmic_arb 34652199 Edge      chg-taper-thr
+ 26:          0          0          0          0          0          0          0          0 pmic_arb 34660391 Edge      chg-tcc-thr
+ 27:          0          0          0          0          0          0          0          0 pmic_arb 34734098 Edge      batt-hot
+ 28:          0          0          0          0          0          0          0          0 pmic_arb 34742290 Edge      batt-warm
+ 29:          0          0          0          0          0          0          0          0 pmic_arb 34750482 Edge      batt-cold
+ 30:          0          0          0          0          0          0          0          0 pmic_arb 34758674 Edge      batt-cool
+ 31:          0          0          0          0          0          0          0          0 pmic_arb 34783250 Edge      batt-missing
+ 32:          0          0          0          0          0          0          0          0 pmic_arb 34807825 Edge      usbin-ov
+ 33:          0          0          0          0          0          0          0          0 pmic_arb 34816017 Edge      usbin-src-det
+ 34:          0          0          0          0          0          0          0          0 pmic_arb 34693158 Edge      usbid-change
+ 35:          0          0          0          0          0          0          0          0 pmic_arb 34668582 Edge      otg-fail
+ 36:          0          0          0          0          0          0          0          0 pmic_arb 34676774 Edge      otg-oc
+ 37:          0          0          0          0          0          0          0          0 pmic_arb 34840593 Edge      aicl-done
+ 38:          0          0          0          0          0          0          0          0 pmic_arb 35004431 Edge      temp-shutdown
+ 40:      23622      20663      17985      14202      13602      12344      12871      12723 GIC-0  39 Level     arch_mem_timer
+ 41:          4          0          0          0          0          0          0          0 pmic_arb 3211308 Edge      spmi-vadc
+ 42:          4          0          0          0          0          0          0          0 pmic_arb 36765707 Edge      spmi-vadc
+ 43:          0          0          0          0          0          0          0          0 GIC-0  23 Level     arm-pmu
+ 44:      80887          0          0          0          0          0          0          0 GIC-0 200 Edge      smd-edge
+ 45:          0          0          0          0          0          0          0          0 GIC-0 322 Edge      smsm
+ 46:          0          0          0          0          0          0          0          0 GIC-0 176 Edge      smsm
+ 47:          0          0          0          0          0          0          0          0 pmic_arb 64503814 Edge      wled_short_irq
+ 48:          0          0          0          0          0          0          0          0 pmic_arb 64495622 Edge      wled_ovp_irq
+ 49:        219          0          0          0          0          0          0          0 pmic_arb 38010909 Edge      mem-avail
+ 50:          2          0          0          0          0          0          0          0 pmic_arb 37781537 Edge      soc-delta
+ 52:          1          0          0          0          0          0          0          0 GIC-0 270 Level     bam_dma
+ 53:          0          0          0          0          0          0          0          0 GIC-0 271 Level     bam_dma
+ 54:          4          0          0          0          0          0          0          0 GIC-0 323 Edge      smp2p-adsp
+ 55:         61          0          0          0          0          0          0          0 GIC-0  59 Edge      smp2p-modem
+ 56:          4          0          0          0          0          0          0          0 GIC-0 175 Edge      smp2p-wcnss
+ 57:          0          0          0          0          0          0          0          0 GIC-0 142 Level     qcom-iommu-fault
+ 58:          0          0          0          0          0          0          0          0 GIC-0 143 Level     qcom-iommu-fault
+ 59:          0          0          0          0          0          0          0          0 GIC-0 144 Level     qcom-iommu-fault
+ 60:          0          0          0          0          0          0          0          0 GIC-0 145 Level     qcom-iommu-fault
+ 61:          0          0          0          0          0          0          0          0 GIC-0 146 Level     qcom-iommu-fault
+ 62:          0          0          0          0          0          0          0          0 GIC-0 147 Level     qcom-iommu-fault
+ 63:          0          0          0          0          0          0          0          0 GIC-0 148 Level     qcom-iommu-fault
+ 64:          0          0          0          0          0          0          0          0 GIC-0 149 Level     qcom-iommu-fault
+ 65:          0          0          0          0          0          0          0          0 GIC-0 150 Level     qcom-iommu-fault
+ 66:          0          0          0          0          0          0          0          0 GIC-0 151 Level     qcom-iommu-fault
+ 67:          0          0          0          0          0          0          0          0 GIC-0 272 Level     qcom-iommu-fault
+ 68:          0          0          0          0          0          0          0          0 GIC-0 273 Level     qcom-iommu-fault
+ 69:          0          0          0          0          0          0          0          0 GIC-0 277 Level     qcom-iommu-fault
+ 70:          0          0          0          0          0          0          0          0 GIC-0 203 Edge      qcom_mpm
+ 72:      12189          0          0          0          0          0          0          0 GIC-0 166 Level     ci_hdrc_msm
+ 73:          0          0          0          0          0          0          0          0 GIC-0 128 Level     i2c_qup
+ 74:       1733          0          0          0          0          0          0          0 GIC-0 129 Level     i2c_qup
+ 75:      57055          0          0          0          0          0          0          0 GIC-0 331 Level     i2c_qup
+ 76:          0          0          0          0          0          0          0          0  msmgpio  46 Edge      Hall Effect Sensor
+ 77:          0          0          0          0          0          0          0          0  msmgpio  85 Edge      Volume Up
+ 78:        784          0          0          0          0          0          0          0 GIC-0 157 Level     mmc1
+ 79:      49071          0          0          0          0          0          0          0 GIC-0 155 Level     mmc0
+ 80:          5          0          0          0          0          0          0          0 GIC-0 253 Level     7864900.mmc
+ 81:          4          0          0          0          0          0          0          0 GIC-0 170 Level     7824900.mmc
+ 82:          0          0          0          0          0          0          0          0  msmgpio  67 Edge      7864900.mmc cd
+ 84:      10036          0          0          0          0          0          0          0 msm_mdss   0 Edge      msm
+ 85:        445          0          0          0          0          0          0          0 msm_mdss   4 Edge      dsi_isr
+ 86:       6864          0          0          0          0          0          0          0 GIC-0  65 Level     gpu-irq
+ 87:        424          0          0          0          0          0          0          0  msmgpio  65 Edge      gt970
+ 89:          3          0          0          0          0          0          0          0 GIC-0  82 Edge      1b0c000.cci
+ 90:          0          0          0          0          0          0          0          0 GIC-0 110 Edge      1b0ac00.camss_msm_csiphy0
+ 91:          0          0          0          0          0          0          0          0 GIC-0 111 Edge      1b0ac00.camss_msm_csiphy1
+ 92:          0          0          0          0          0          0          0          0 GIC-0  89 Edge      1b0ac00.camss_msm_vfe0
+ 93:          0          0          0          0          0          0          0          0 GIC-0  61 Edge      1b0ac00.camss_msm_vfe1
+ 94:          0          0          0          0          0          0          0          0 GIC-0  83 Edge      1b0ac00.camss_msm_csid0
+ 95:          0          0          0          0          0          0          0          0 GIC-0  84 Edge      1b0ac00.camss_msm_csid1
+ 96:          0          0          0          0          0          0          0          0 GIC-0 185 Edge      1b0ac00.camss_msm_csid2
+ 97:          0          0          0          0          0          0          0          0 GIC-0  87 Edge      1b0ac00.camss_msm_ispif
+ 98:         31          0          0          0          0          0          0          0 pmic_arb 62922760 Edge      haptics_play_irq
+ 99:          0          0          0          0          0          0          0          0 pmic_arb 62914568 Edge      haptics_sc_irq
+100:          1          0          0          0          0          0          0          0 GIC-0  56 Edge      q6v5 wdog
+101:         19          0          0          0          0          0          0          0 smp2p-modem   0 Edge      q6v5 fatal
+102:         40          0          0          0          0          0          0          0 smp2p-modem   1 Edge      q6v5 ready
+103:         41          0          0          0          0          0          0          0 smp2p-modem   2 Edge      q6v5 handover
+104:          0          0          0          0          0          0          0          0 smp2p-modem   3 Edge      q6v5 stop
+105:          0          0          0          0          0          0          0          0 GIC-0 260 Edge      ipa
+106:          0          0          0          0          0          0          0          0 GIC-0 262 Level     ipa-dma
+107:          0          0          0          0          0          0          0          0 GIC-0 181 Edge      wcnss
+108:          0          0          0          0          0          0          0          0 smp2p-wcnss   0 Edge      wcnss
+109:          1          0          0          0          0          0          0          0 smp2p-wcnss   1 Edge      wcnss
+110:          2          0          0          0          0          0          0          0 smp2p-wcnss   2 Edge      wcnss
+111:          0          0          0          0          0          0          0          0 smp2p-wcnss   3 Edge      wcnss
+112:          0          0          0          0          0          0          0          0 GIC-0 325 Edge      q6v5 wdog
+113:          0          0          0          0          0          0          0          0 smp2p-adsp   0 Edge      q6v5 fatal
+114:          2          0          0          0          0          0          0          0 smp2p-adsp   1 Edge      q6v5 ready
+115:          2          0          0          0          0          0          0          0 smp2p-adsp   2 Edge      q6v5 handover
+116:          0          0          0          0          0          0          0          0 smp2p-adsp   3 Edge      q6v5 stop
+117:          0          0          0          0          0          0          0          0 pmic_arb 32563249 Edge      mbhc switch irq
+118:        319          0          0          0          0          0          0          0 GIC-0 174 Edge      smd-edge
+119:      31585          0          0          0          0          0          0          0 GIC-0 321 Edge      smd-edge
+120:       2364          0          0          0          0          0          0          0 GIC-0  57 Edge      smd-edge
+IPI0:      4296       8503       5182       4936       5113      12712       3938       4898       Rescheduling interrupts
+IPI1:     67686     126325      89550      81103      73622      90143      66806      77258       Function call interrupts
+IPI2:         0          0          0          0          0          0          0          0       CPU stop interrupts
+IPI3:         0          0          0          0          0          0          0          0       CPU stop NMIs
+IPI4:      6886      16190      18480      18849      17391      13287      16501      16421       Timer broadcast interrupts
+IPI5:      7850       5446       4772       4303       3877       5086       6791       5467       IRQ work interrupts
+IPI6:         0          0          0          0          0          0          0          0       CPU backtrace interrupts
+IPI7:         0          0          0          0          0          0          0          0       KGDB roundup interrupts
+Err:          0

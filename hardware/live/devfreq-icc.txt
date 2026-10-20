@@ -1,0 +1,49 @@
+/sys/class/devfreq/1c00000.gpu 19200000 240000000 400000000 550000000 simple_ondemand
+ node                                  tag          avg         peak
+--------------------------------------------------------------------
+mas_apps_proc                                2147483647   2147483647
+  cpu1                                   1            0      5712000
+  cpu0                                   1            0      5712000
+mas_oxili                                    2147483647   2147483647
+  1c00000.gpu                            3            0      4400000
+  1c00000.gpu                            3            0      3072000
+mas_snoc_bimc_0                              2147483647   2147483647
+  1a01000.display-controller             3            0      6400000
+mas_snoc_bimc_2                                       0            0
+mas_snoc_bimc_1                                       0            0
+mas_tcu_0                                             0            0
+slv_ebi                                      2147483647   2147483647
+  1c00000.gpu                            3            0      4400000
+  1a01000.display-controller             3            0      6400000
+  1c00000.gpu                            3            0      3072000
+  cpu1                                   1            0      5712000
+  cpu0                                   1            0      5712000
+slv_bimc_snoc                                         0            0
+mas_qdss_bam                                          0            0
+mas_bimc_snoc                                         0            0
+mas_pcnoc_snoc                                        0            0
+mas_ipa                                               0            0
+mas_qdss_etr                                          0            0
+qdss_int                                              0            0
+snoc_int_0                                            0            0
+snoc_int_1                                            0            0
+snoc_int_2                                            0            0
+slv_kpss_ahb                                          0            0
+slv_wcss                                              0            0
+slv_snoc_bimc_1                                       0            0
+slv_imem                                              0            0
+slv_snoc_pcnoc                                        0            0
+slv_qdss_stm                                          0            0
+slv_cats_1                                            0            0
+slv_lpass                                             0            0
+mas_jpeg                                              0            0
+mas_mdp                                      2147483647   2147483647
+  1a01000.display-controller             3            0      6400000
+mas_venus                                             0            0
+mas_vfe0                                              0            0
+mas_vfe1                                              0            0
+mas_cpp                                               0            0
+slv_snoc_bimc_0                              2147483647   2147483647
+  1a01000.display-controller             3            0      6400000
+slv_snoc_bimc_2                                       0            0
+slv_cats_0                                            0            0

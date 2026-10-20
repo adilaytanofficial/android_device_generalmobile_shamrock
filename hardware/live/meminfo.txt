@@ -1,0 +1,151 @@
+MemTotal:        2909884 kB
+MemFree:         1598396 kB
+MemAvailable:    1837808 kB
+Buffers:           25400 kB
+Cached:           618204 kB
+SwapCached:            0 kB
+Active:           806140 kB
+Inactive:         185396 kB
+Active(anon):     497420 kB
+Inactive(anon):        0 kB
+Active(file):     308720 kB
+Inactive(file):   185396 kB
+Unevictable:       89532 kB
+Mlocked:            4144 kB
+SwapTotal:       4365308 kB
+SwapFree:        4365308 kB
+Dirty:              2536 kB
+Writeback:             0 kB
+AnonPages:        436504 kB
+Mapped:           284948 kB
+Shmem:            146644 kB
+KReclaimable:      40848 kB
+Slab:             103640 kB
+SReclaimable:      40848 kB
+SUnreclaim:        62792 kB
+KernelStack:        9904 kB
+ShadowCallStack:    2504 kB
+PageTables:        13140 kB
+SecPageTables:       628 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     5820248 kB
+Committed_AS:     864664 kB
+VmallocTotal:   135288315904 kB
+VmallocUsed:       45600 kB
+VmallocChunk:          0 kB
+Percpu:             4256 kB
+AnonHugePages:    112640 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+CmaTotal:          16384 kB
+CmaFree:           13956 kB
+Balloon:               0 kB
+GPUActive:             0 kB
+GPUReclaim:            0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+00022000-0002213f : 22000.rng rng@22000
+0005c000-0005cfff : 5c000.qfprom qfprom@5c000
+00290000-0029ffff : 290000.sram sram@290000
+00400000-00459fff : 400000.interconnect interconnect@400000
+004a8000-004a8fff : 4a9000.thermal-sensor thermal-sensor@4a9000
+004a9000-004a9fff : 4a9000.thermal-sensor thermal-sensor@4a9000
+004ab000-004ab003 : 4ab000.restart restart@4ab000
+00580000-0059607f : 580000.interconnect interconnect@580000
+00704000-00723fff : 704000.dma-controller dma-controller@704000
+0073a000-0073ffff : 73a000.crypto crypto@73a000
+01000000-012fffff : 1000000.pinctrl pinctrl@1000000
+01800000-0187ffff : 1800000.clock-controller clock-controller@1800000
+01905000-01924fff : 1905000.hwlock hwlock@1905000
+01a00000-01a00fff : 1a00000.display-subsystem mdss_phys
+01b00020-01b0002f : 1b0ac00.camss csi_clk_mux
+01b00030-01b00033 : 1b0ac00.camss csiphy0_clk_mux
+01b00038-01b0003b : 1b0ac00.camss csiphy1_clk_mux
+01b08000-01b080ff : 1b0ac00.camss csid0
+01b08400-01b084ff : 1b0ac00.camss csid1
+01b08800-01b088ff : 1b0ac00.camss csid2
+01b0a000-01b0a4ff : 1b0ac00.camss ispif
+01b0ac00-01b0adff : 1b0ac00.camss csiphy0
+01b0b000-01b0b1ff : 1b0ac00.camss csiphy1
+01b0c000-01b0cfff : 1b0c000.cci cci@1b0c000
+01b10000-01b10fff : 1b0ac00.camss vfe0
+01b14000-01b14fff : 1b0ac00.camss vfe1
+01e32000-01e32fff : 1e32000.iommu-ctx iommu-ctx@12000
+01e33000-01e33fff : 1e33000.iommu-ctx iommu-ctx@13000
+01e34000-01e34fff : 1e34000.iommu-ctx iommu-ctx@14000
+01e35000-01e35fff : 1e35000.iommu-ctx iommu-ctx@15000
+01e36000-01e36fff : 1e36000.iommu-ctx iommu-ctx@16000
+01e37000-01e37fff : 1e37000.iommu-ctx iommu-ctx@17000
+01e38000-01e38fff : 1e38000.iommu-ctx iommu-ctx@18000
+01e39000-01e39fff : 1e39000.iommu-ctx iommu-ctx@19000
+01e3a000-01e3afff : 1e3a000.iommu-ctx iommu-ctx@1a000
+01e3b000-01e3bfff : 1e3b000.iommu-ctx iommu-ctx@1b000
+01f08000-01f08fff : 1f08000.iommu-ctx iommu-ctx@0
+01f09000-01f09fff : 1f09000.iommu-ctx iommu-ctx@1000
+01f0b000-01f0bfff : 1f0b000.iommu-ctx iommu-ctx@3000
+0200a000-0200c0ff : 200f000.spmi cnfg
+02400000-02bfffff : 200f000.spmi chnls
+02c00000-033fffff : 200f000.spmi obsrvr
+03800000-039fffff : 200f000.spmi intr
+04020000-0402003f : 4080000.remoteproc rmb
+04080000-040800ff : 4080000.remoteproc qdsp6
+07824000-078247ff : 7824900.mmc core
+07824900-07824dff : 7824900.mmc hc
+07864000-078647ff : 7864900.mmc core
+07864900-07864a1b : 7864900.mmc hc
+07884000-078a2fff : 7884000.dma-controller dma-controller@7884000
+078b6000-078b64ff : 78b6000.i2c i2c@78b6000
+078b7000-078b75ff : 78b7000.i2c i2c@78b7000
+078db000-078db1ff : usb@78db000
+  078db000-078db1ff : ci_hdrc.0 usb@78db000
+078db200-078db3ff : usb@78db000
+  078db200-078db3ff : 78db000.usb usb@78db000
+07900000-07946fff : 7900000.ipa ipa@7900000
+07ac4000-07ae2fff : 7ac4000.dma-controller dma-controller@7ac4000
+07af5000-07af55ff : 7af5000.i2c i2c@7af5000
+0a21b000-0a21dfff : a204000.remoteproc pmu
+0b011000-0b011fff : b011000.mailbox mailbox@b011000
+0b016000-0b01603f : b016000.clock clock@b016000
+0b017000-0b017fff : b017000.watchdog watchdog@b017000
+0b111000-0b111fff : b111000.mailbox mailbox@b111000
+0b116000-0b11603f : b116000.clock clock@b116000
+0b121000-0b121fff : arch_mem_timer
+0b1d0000-0b1d003f : b1d0000.clock clock@b1d0000
+0b1d1000-0b1d1fff : b1d1000.mailbox mailbox@b1d1000
+0c051000-0c051003 : c051000.sound-card mic-iomux
+0c051004-0c051007 : c051000.sound-card spkr-iomux
+0c052000-0c052003 : c051000.sound-card quin-iomux
+0c0f0000-0c0f03ff : c0f0000.codec codec@c0f0000
+20000000-831fffff : System RAM
+  20000000-2110ffff : Kernel code
+  21110000-2127ffff : reserved
+  21280000-214dffff : Kernel data
+  23400000-23411fff : reserved
+  23600000-24245fff : reserved
+83200000-837eefff : reserved
+837ef000-85afffff : System RAM
+85b00000-867fffff : reserved
+86800000-86bfffff : System RAM
+86c00000-8e7fffff : reserved
+  8da00000-8e7fffff : reserved
+8e800000-a1dfffff : System RAM
+a1e00000-a1ffffff : reserved
+  a1e00000-a1ffffff : reserved
+a2000000-dfffffff : System RAM
+  bff80000-bfffffff : reserved
+  dae00000-df7fffff : reserved
+  df8a0000-df8abfff : reserved
+  df8ac000-df8acfff : reserved
+  df8ad000-df9bcfff : reserved
+  df9be000-df9bffff : reserved
+  df9c0000-df9d3fff : reserved
+  df9d4000-dfa49fff : reserved
+  dfa4a000-dfffffff : reserved

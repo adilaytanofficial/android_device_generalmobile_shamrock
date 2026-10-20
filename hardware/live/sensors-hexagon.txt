@@ -1,0 +1,44 @@
+/run/msm-firmware-loader/mnt/persist/sensors:
+total 32
+-rw-------    1 root     root             0 Jan  1  1970 error_log
+-rw-rw-r--    1 root     1000             2 May  6  2016 sensors_settings
+-rw-rw-r--    1 root     1000         25468 Jan  1  1970 sns.reg
+remoteproc0:smd-edge.DATA1.-1.-1
+remoteproc0:smd-edge.DATA2.-1.-1
+remoteproc0:smd-edge.DATA3.-1.-1
+remoteproc0:smd-edge.DATA4.-1.-1
+remoteproc0:smd-edge.DIAG.-1.-1
+remoteproc0:smd-edge.DIAG_2.-1.-1
+remoteproc0:smd-edge.DIAG_2_CMD.-1.-1
+remoteproc0:smd-edge.DIAG_CMD.-1.-1
+remoteproc0:smd-edge.DIAG_CNTL.-1.-1
+remoteproc0:smd-edge.IPCRTR.-1.-1
+remoteproc0:smd-edge.SSM_RTR_MODEM_APPS.-1.-1
+remoteproc0:smd-edge.apr_voice_svc.-1.-1
+remoteproc0:smd-edge.rpmsg_ctrl.0.0
+remoteproc1:smd-edge.APPS_FM.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_ANT_CMD.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_ANT_DATA.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_BT_ACL.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_BT_CMD.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_CTRL.-1.-1
+remoteproc1:smd-edge.APPS_RIVA_DATA.-1.-1
+remoteproc1:smd-edge.IPCRTR.-1.-1
+remoteproc1:smd-edge.WCNSS_CTRL.-1.-1
+remoteproc1:smd-edge.WLAN_CTRL.-1.-1
+remoteproc1:smd-edge.rpmsg_ctrl.0.0
+remoteproc1:smd-edge.sys_mon.-1.-1
+remoteproc2:smd-edge.DIAG.-1.-1
+remoteproc2:smd-edge.DIAG_CNTL.-1.-1
+remoteproc2:smd-edge.IPCRTR.-1.-1
+remoteproc2:smd-edge.LOOPBACK.-1.-1
+remoteproc2:smd-edge.apr_apps2.-1.-1
+remoteproc2:smd-edge.apr_audio_svc.-1.-1
+remoteproc2:smd-edge.fastrpcsmd-apps-dsp.-1.-1
+remoteproc2:smd-edge.rpmsg_ctrl.0.0
+remoteproc:smd-edge.rpm_requests.-1.-1
+remoteproc:smd-edge.rpmsg_ctrl.0.0
+/dev/iio:device2
+/dev/iio:device3
+/dev/iio:device4
+/dev/iio:device5

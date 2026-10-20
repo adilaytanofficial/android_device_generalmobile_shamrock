@@ -1,0 +1,63 @@
+I: Bus=0000 Vendor=0000 Product=0000 Version=0000
+N: Name="pm8941_pwrkey"
+P: Phys=pm8941_pwrkey/input0
+S: Sysfs=/devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/input/input0
+U: Uniq=
+H: Handlers=kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=10000000000000 0
+
+I: Bus=0000 Vendor=0000 Product=0000 Version=0000
+N: Name="pm8941_resin"
+P: Phys=pm8941_resin/input0
+S: Sysfs=/devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:resin/input/input1
+U: Uniq=
+H: Handlers=kbd event1 
+B: PROP=0
+B: EV=3
+B: KEY=4000000000000 0
+
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="gpio-keys"
+P: Phys=gpio-keys/input0
+S: Sysfs=/devices/platform/gpio-keys/input/input2
+U: Uniq=
+H: Handlers=kbd event2 
+B: PROP=0
+B: EV=23
+B: KEY=8000000000000 0
+B: SW=1
+
+I: Bus=0018 Vendor=0416 Product=03ca Version=1040
+N: Name="Goodix Capacitive TouchScreen"
+P: Phys=input/ts
+S: Sysfs=/devices/platform/soc@0/78b7000.i2c/i2c-1/1-005d/input/input3
+U: Uniq=
+H: Handlers=kbd event3 
+B: PROP=2
+B: EV=b
+B: KEY=400 0 0 0 2000000000000001 f800000000000000
+B: ABS=265800000000003
+
+I: Bus=0000 Vendor=0000 Product=0000 Version=0001
+N: Name="spmi_haptics"
+P: Phys=
+S: Sysfs=/devices/platform/soc@0/200f000.spmi/spmi-0/0-03/200f000.spmi:pmic@3:haptics@c000/input/input5
+U: Uniq=
+H: Handlers=event4 
+B: PROP=0
+B: EV=200001
+B: FF=107030000 0
+
+I: Bus=0000 Vendor=0000 Product=0000 Version=0000
+N: Name="gm-shamrock Headset Jack"
+P: Phys=ALSA
+S: Sysfs=/devices/platform/soc@0/c051000.sound-card/sound/card0/input6
+U: Uniq=
+H: Handlers=kbd event5 
+B: PROP=0
+B: EV=23
+B: KEY=40 0 0 0 0 10 0 1000000000 c000000000000 0
+B: SW=14
+
