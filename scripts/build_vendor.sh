@@ -17,6 +17,8 @@ rm -f "$OUT/etc/init/init.db845c.rc" "$OUT/etc/init/init.db845c.usb.rc" \
       "$OUT/etc/init/dlkm_loader.rc" "$OUT/etc/init/bdaddr.rc" "$OUT/etc/init/ethaddr.rc" \
       "$OUT/etc/fstab.db845c" "$OUT/etc/init/android.hardware.boot@1.2-service.rc" \
       "$OUT/etc/vintf/manifest/android.hardware.boot@1.2.xml"
+# db845c vendor APEXes target VanillaIceCream dev SDK and crash system_server
+rm -f "$OUT"/apex/*.apex
 rm -rf "$OUT/firmware/ath10k" "$OUT/firmware/ath11k" "$OUT/firmware/qca" \
        "$OUT/firmware/lt9611uxc_fw.bin" "$OUT/firmware/LICENSE.Lontium"
 mkdir -p "$OUT/firmware/qcom"

@@ -30,3 +30,7 @@ ro.config.low_ram=false
 persist.sys.usb.config=adb
 ro.adb.secure=0
 persist.sys.zram_enabled=1
+sys.use_memfd=true
+ro.surface_flinger.use_color_management=false
+vendor.minigbm.debug=nocompression
+ro.surface_flinger.primary_display_orientation=ORIENTATION_0
