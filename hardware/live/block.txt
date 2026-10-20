@@ -1,0 +1,88 @@
+NAME           SIZE TYPE FSTYPE MOUNTPOINT
+loop0            3G loop        
+├─loop0p1      487M part ext2   /boot
+└─loop0p2      2.5G part ext4   /
+mmcblk1       29.7G disk        
+└─mmcblk1p1   29.7G part vfat   /run/media/user/7042-F669
+mmcblk0       29.1G disk        
+├─mmcblk0p1     84M part vfat   /run/msm-firmware-loader/mnt/modem
+├─mmcblk0p2    512K part        
+├─mmcblk0p3    512K part        
+├─mmcblk0p4    512K part        
+├─mmcblk0p5    512K part        
+├─mmcblk0p6      2M part        
+├─mmcblk0p7      2M part        
+├─mmcblk0p8    512K part        
+├─mmcblk0p9    512K part        
+├─mmcblk0p10    32K part        
+├─mmcblk0p11   1.5M part        
+├─mmcblk0p12    16K part        
+├─mmcblk0p13    11M part        
+├─mmcblk0p14     1M part        
+├─mmcblk0p15     1M part        
+├─mmcblk0p16    64M part        
+├─mmcblk0p17     1M part        
+├─mmcblk0p18     3G part        
+├─mmcblk0p19   128M part ext4   
+├─mmcblk0p20    32M part        
+├─mmcblk0p21 499.8M part ext4   /run/msm-firmware-loader/mnt/vendor
+├─mmcblk0p22    32K part        
+├─mmcblk0p23   256K part        
+├─mmcblk0p24   256K part        
+├─mmcblk0p25   256K part        
+├─mmcblk0p26   256K part        
+├─mmcblk0p27    64M part        
+├─mmcblk0p28     1K part        
+├─mmcblk0p29     8K part        
+├─mmcblk0p30    16M part ext4   /run/msm-firmware-loader/mnt/dsp
+├─mmcblk0p31   1.5M part        
+├─mmcblk0p32   1.5M part        
+├─mmcblk0p33   256M part ext4   
+├─mmcblk0p34    32M part ext4   /run/msm-firmware-loader/mnt/persist
+├─mmcblk0p35     1M part        
+├─mmcblk0p36   512K part        
+├─mmcblk0p37   512K part        
+├─mmcblk0p38   512K part        
+├─mmcblk0p39   256K part        
+├─mmcblk0p40     1M part        
+├─mmcblk0p41    32M part        
+├─mmcblk0p42   512K part        
+├─mmcblk0p43     4M part        
+├─mmcblk0p44   256K part        
+├─mmcblk0p45   256K part        
+├─mmcblk0p46     8K part        
+├─mmcblk0p47    16M part        
+└─mmcblk0p48  23.1G part ext4   
+mmcblk0boot0     4M disk        
+mmcblk0boot1     4M disk        
+zram0          4.2G disk swap   [SWAP]
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+dev /dev devtmpfs rw,nosuid,relatime,size=1439732k,nr_inodes=359933,mode=755 0 0
+run /run tmpfs rw,nosuid,nodev,relatime,mode=755 0 0
+configfs /sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+/dev/loop0p2 / ext4 rw,relatime 0 0
+securityfs /sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting 0 0
+none /sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime 0 0
+bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700 0 0
+systemd-1 /proc/sys/fs/binfmt_misc autofs rw,relatime,fd=39,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=1578 0 0
+mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0
+hugetlbfs /dev/hugepages hugetlbfs rw,nosuid,nodev,relatime,pagesize=2M 0 0
+debugfs /sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime 0 0
+tracefs /sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime 0 0
+none /run/credentials/systemd-journald.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap 0 0
+/dev/mmcblk0p1 /run/msm-firmware-loader/mnt/modem vfat ro,nosuid,nodev,noexec,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro 0 0
+/dev/mmcblk0p21 /run/msm-firmware-loader/mnt/vendor ext4 ro,nosuid,nodev,noexec,relatime 0 0
+fusectl /sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime 0 0
+/dev/mmcblk0p30 /run/msm-firmware-loader/mnt/dsp ext4 ro,nosuid,nodev,noexec,relatime 0 0
+/dev/mmcblk0p34 /run/msm-firmware-loader/mnt/persist ext4 ro,nosuid,nodev,noexec,relatime 0 0
+none /run/credentials/systemd-resolved.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,size=1454944k,nr_inodes=1048576 0 0
+/dev/loop0p1 /boot ext2 rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /run/user/10000 tmpfs rw,nosuid,nodev,relatime,size=290988k,nr_inodes=72747,mode=700,uid=10000,gid=10000 0 0
+gvfsd-fuse /run/user/10000/gvfs fuse.gvfsd-fuse rw,nosuid,nodev,relatime,user_id=10000,group_id=10000 0 0
+/dev/mmcblk1p1 /run/media/user/7042-F669 vfat rw,nosuid,nodev,relatime,uid=10000,gid=10000,fmask=0022,dmask=0022,codepage=437,iocharset=iso8859-1,shortname=mixed,showexec,utf8,flush,errors=remount-ro 0 0
+portal /run/user/10000/doc fuse.portal rw,nosuid,nodev,relatime,user_id=10000,group_id=10000 0 0

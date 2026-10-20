@@ -1,0 +1,18 @@
+firmware_directories /vendor/firmware/ /vendor/firmware/qcom/ /odm/firmware/
+modalias_handling enabled
+
+subsystem usbmisc
+    devname uevent_devname
+
+/dev/sw_sync              0660   root       graphics
+/dev/dri/card*            0666   system     graphics
+/dev/dri/renderD*         0666   system     graphics
+/dev/dma_heap/system      0666   system     graphics
+/dev/ion                  0664   system     system
+/dev/video*               0660   system     camera
+/dev/media*               0660   media      camera
+/dev/rfkill               0660   bluetooth  bluetooth
+/dev/ttyMSM*              0666   system     system
+/dev/wcnss_wlan           0660   system     wifi
+/sys/class/backlight/*    brightness  0664  system  system
+/sys/class/leds/*         brightness  0664  system  system

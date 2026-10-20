@@ -1,0 +1,35 @@
+#
+# Build properties for General Mobile GM 5 Plus (shamrock) Mainline Vendor
+#
+
+ro.vendor.build.date=Tue Oct 20 15:45:00 UTC 2026
+ro.vendor.build.date.utc=1792499100
+ro.vendor.build.fingerprint=GeneralMobile/shamrock/shamrock:14/MAINLINE/1:userdebug/test-keys
+ro.vendor.build.id=MAINLINE
+ro.vendor.build.type=userdebug
+ro.vendor.build.version.incremental=1
+ro.vendor.build.version.release=16
+ro.vendor.build.version.sdk=35
+
+ro.hardware=shamrock
+ro.board.platform=msm8952
+ro.product.vendor.brand=General Mobile
+ro.product.vendor.device=shamrock
+ro.product.vendor.manufacturer=General Mobile
+ro.product.vendor.model=GM 5 Plus
+ro.product.vendor.name=shamrock
+
+# Display & Graphics
+ro.sf.lcd_density=420
+ro.hwui.use_vulkan=false
+debug.renderengine.backend=skiaglthreaded
+ro.surface_flinger.supports_background_blur=0
+persist.sys.sf.disable_blurs=1
+ro.opengles.version=196609
+vendor.hwc.drm.enable_backlight_control=0
+
+# Performance & Memory
+persist.sys.zram_enabled=1
+ro.vendor.qcom.soc.family=msm8937
+ro.vendor.qcom.soc.enable_modem_services=0
+ro.carrier=unknown

@@ -1,0 +1,17 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Graphics (Adreno 405 / Mesa Freedreno)
+ro.hwui.use_vulkan=false
+debug.renderengine.backend=skiaglthreaded
+ro.surface_flinger.supports_background_blur=0
+persist.sys.sf.disable_blurs=1
+ro.opengles.version=196609
+
+# Display & Backlight
+vendor.hwc.drm.enable_backlight_control=0
+
+# ZRAM
+persist.sys.zram_enabled=1

@@ -1,0 +1,4 @@
+#
+# Default properties for shamrock vendor
+#
+ro.zygote=zygote64_32

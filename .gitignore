@@ -1,0 +1,19 @@
+# large binaries / build outputs
+*.img
+*.img.gz
+*.img.xz
+*.cpio.gz
+Image.gz-dtb
+gsi/
+build/
+prebuilt-vendor/
+kernel/
+kernel-port-copy/
+reference/
+toybox
+android_rd/
+vendor_root/firmware/
+prebuilt/
+*.png
+hardware/firmware/
+hardware/partitions/

@@ -1,0 +1,1737 @@
+[    0.000000] OF: reserved mem: 0x000000008e200000..0x000000008e3fffff (2048 KiB) nomap non-reusable gps
+[    0.000000] OF: reserved mem: 0x000000008e100000..0x000000008e1fffff (1024 KiB) nomap non-reusable mba
+[    0.000000] OF: reserved mem: 0x000000008da00000..0x000000008e0fffff (7168 KiB) nomap non-reusable wcnss
+[    0.000000] OF: reserved mem: 0x0000000085b00000..0x00000000862fffff (8192 KiB) nomap non-reusable reserved@85b00000
+[    0.000000] OF: reserved mem: 0x0000000086300000..0x00000000863fffff (1024 KiB) nomap non-reusable smem@86300000
+[    0.000000] OF: reserved mem: 0x0000000086400000..0x00000000867fffff (4096 KiB) nomap non-reusable reserved@86400000
+[    0.000000] OF: reserved mem: 0x0000000086c00000..0x000000008c1fffff (88064 KiB) nomap non-reusable mpss@86c00000
+[    0.000000] OF: reserved mem: 0x000000008c200000..0x000000008d9fffff (24576 KiB) nomap non-reusable lpass@8c200000
+[    0.000000] OF: reserved mem: 0x00000000bff80000..0x00000000bfffffff (512 KiB) map non-reusable ramoops@dffc0000
+[    0.000000] OF: reserved mem: 0x0000000083200000..0x00000000837eebff (6075 KiB) nomap non-reusable cont-splash@83200000
+[    0.000000] cma: Reserved 16 MiB at 0x00000000de800000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.0 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] psci: OSI mode supported.
+[    0.000000] psci: [Firmware Bug]: failed to set PC mode: -1
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000020000000-0x00000000dfffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000020000000-0x00000000831fffff]
+[    0.000000]   node   0: [mem 0x0000000083200000-0x00000000837edfff]
+[    0.000000]   node   0: [mem 0x00000000837ef000-0x0000000085afffff]
+[    0.000000]   node   0: [mem 0x0000000085b00000-0x00000000867fffff]
+[    0.000000]   node   0: [mem 0x0000000086800000-0x0000000086bfffff]
+[    0.000000]   node   0: [mem 0x0000000086c00000-0x000000008e7fffff]
+[    0.000000]   node   0: [mem 0x000000008e800000-0x00000000a1dfffff]
+[    0.000000]   node   0: [mem 0x00000000a1e00000-0x00000000a1ffffff]
+[    0.000000]   node   0: [mem 0x00000000a2000000-0x00000000dfffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000020000000-0x00000000dfffffff]
+[    0.000000] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.000000] percpu: Embedded 34 pages/cpu s102232 r8192 d28840 u139264
+[    0.000000] pcpu-alloc: s102232 r8192 d28840 u139264 alloc=34*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 [0] 6 [0] 7 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: ARM erratum 843419
+[    0.000000] CPU features: detected: ARM erratum 845719
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon earlycon console=ttyGS0,115200 console=tty0 clk_ignore_unused regulator_ignore_unused pd_ignore_unused lk2nd.pass-ramoops=zap pmos_boot_uuid=de6bca84-d141-4e8b-8401-7753a5f604f1 pmos_root_uuid=60a045c2-adba-432f-8995-f35f7cfbe2f9 pmos_rootfsopts=defaults cfi=permissive
+[    0.000000] Unknown kernel command line parameters "splash pmos_boot_uuid=de6bca84-d141-4e8b-8401-7753a5f604f1 pmos_root_uuid=60a045c2-adba-432f-8995-f35f7cfbe2f9 pmos_rootfsopts=defaults cfi=permissive", will be passed to user space.
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 3MB
+[    0.000000] software IO TLB: area num 8.
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 4MB
+[    0.000000] software IO TLB: mapped [mem 0x00000000dae00000-0x00000000db200000] (4MB)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 786431
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    0.000000] ftrace: allocating 41332 entries in 162 pages
+[    0.000000] ftrace: allocated 162 pages with 3 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 30 jiffies.
+[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.000001] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+[    0.011013] Console: colour dummy device 80x25
+[    0.018672] printk: legacy console [tty0] enabled
+[    0.023169] printk: legacy bootconsole [msm_serial_dm0] disabled
+[    0.027979] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.00 BogoMIPS (lpj=64000)
+[    0.028015] pid_max: default: 32768 minimum: 301
+[    0.028888] LSM support for eBPF active
+[    0.029065] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.029107] Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.029498] VFS: Finished mounting rootfs on nullfs
+[    0.032751] rcu: Hierarchical SRCU implementation.
+[    0.032786] rcu: 	Max phase no-delay instances is 1000.
+[    0.033114] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.035421] smp: Bringing up secondary CPUs ...
+[    0.036611] Detected VIPT I-cache on CPU1
+[    0.037006] CPU1: Booted secondary processor 0x0000000000 [0x410fd034]
+[    0.038193] Detected VIPT I-cache on CPU2
+[    0.038526] CPU2: Booted secondary processor 0x0000000001 [0x410fd034]
+[    0.039672] Detected VIPT I-cache on CPU3
+[    0.040010] CPU3: Booted secondary processor 0x0000000002 [0x410fd034]
+[    0.041099] Detected VIPT I-cache on CPU4
+[    0.041442] CPU4: Booted secondary processor 0x0000000003 [0x410fd034]
+[    0.042577] Detected VIPT I-cache on CPU5
+[    0.042806] CPU5: Booted secondary processor 0x0000000101 [0x410fd034]
+[    0.043896] Detected VIPT I-cache on CPU6
+[    0.044092] CPU6: Booted secondary processor 0x0000000102 [0x410fd034]
+[    0.045102] Detected VIPT I-cache on CPU7
+[    0.045293] CPU7: Booted secondary processor 0x0000000103 [0x410fd034]
+[    0.045436] smp: Brought up 1 node, 8 CPUs
+[    0.045633] SMP: Total of 8 processors activated.
+[    0.045651] CPU: All CPU(s) started at EL1
+[    0.045679] CPU features: detected: 32-bit EL0 Support
+[    0.045697] CPU features: detected: 32-bit EL1 Support
+[    0.045718] CPU features: detected: CRC32 instructions
+[    0.045743] CPU features: detected: PMUv3
+[    0.045845] alternatives: applying system-wide alternatives
+[    0.048917] Memory: 2873092K/3145724K available (13568K kernel code, 1950K rwdata, 3752K rodata, 1472K init, 405K bss, 249876K reserved, 16384K cma-reserved)
+[    0.050507] devtmpfs: initialized
+[    0.068530] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 6370867519511994 ns
+[    0.068598] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.068719] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.069165] 27424 pages in range for non-PLT usage
+[    0.069174] 518944 pages in range for PLT usage
+[    0.073315] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.074918] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.075004] audit: initializing netlink subsys (disabled)
+[    0.075323] audit: type=2000 audit(0.059:1): state=initialized audit_enabled=0 res=1
+[    0.077501] thermal_sys: Registered thermal governor 'step_wise'
+[    0.077589] cpuidle: using governor menu
+[    0.077809] NET: Registered PF_QIPCRTR protocol family
+[    0.078099] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.078476] ASID allocator initialised with 65536 entries
+[    0.079902] printk: legacy console [ramoops-1] enabled
+[    0.080484] pstore: Registered ramoops as persistent store backend
+[    0.080510] ramoops: using 0x80000@0xbff80000, ecc: 0
+[    0.093629] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a98300
+[    0.093796] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.093921] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    0.094005] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.094185] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.094291] /soc@0/display-subsystem@1a00000/phy@1a98300: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.094381] /soc@0/camss@1b0ac00: Fixed dependency cycle(s) with /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a
+[    0.094488] /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a: Fixed dependency cycle(s) with /soc@0/camss@1b0ac00
+[    0.098554] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a98300
+[    0.099472] /soc@0/display-subsystem@1a00000: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.099752] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.099952] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    0.100046] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.100367] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    0.100541] /soc@0/display-subsystem@1a00000/phy@1a98300: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.101055] /soc@0/camss@1b0ac00: Fixed dependency cycle(s) with /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a
+[    0.101532] /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a: Fixed dependency cycle(s) with /soc@0/camss@1b0ac00
+[    0.107039] /soc@0/usb@78db000: Fixed dependency cycle(s) with /soc@0/usb@78db000/ulpi/phy
+[    0.116727] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.116775] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.116804] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.116830] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.116857] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.116882] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.116909] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.116935] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.120162] iommu: Default domain type: Translated
+[    0.120204] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.121441] SCSI subsystem initialized
+[    0.121639] usbcore: registered new interface driver usbfs
+[    0.121723] usbcore: registered new interface driver hub
+[    0.121793] usbcore: registered new device driver usb
+[    0.122163] pps_core: LinuxPPS API ver. 1 registered
+[    0.122190] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.122236] PTP clock support registered
+[    0.123208] Advanced Linux Sound Architecture Driver Initialized.
+[    0.124563] clocksource: Switched to clocksource arch_sys_counter
+[    0.125207] VFS: Disk quotas dquot_6.6.0
+[    0.125260] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.138754] NET: Registered PF_INET protocol family
+[    0.139028] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.142735] tcp_listen_portaddr_hash hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.142816] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.142858] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.143193] TCP bind hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+[    0.144304] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.144505] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.144958] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.145389] Unpacking initramfs...
+[    0.151340] kvm [1]: HYP mode not available
+[    0.153181] Initialise system trusted keyrings
+[    0.153500] workingset: timestamp_bits=46 (anon: 42) max_order=20 bucket_order=0 (anon: 0)
+[    0.209071] Key type asymmetric registered
+[    0.209126] Asymmetric key parser 'x509' registered
+[    0.209274] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 244)
+[    0.209514] io scheduler mq-deadline registered
+[    0.209542] io scheduler kyber registered
+[    0.209618] io scheduler bfq registered
+[    0.217136] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.229291] msm_serial: driver initialized
+[    0.244047] loop: module loaded
+[    0.244724] zram: Added device: zram0
+[    0.245692] spmi_pmic_arb 200f000.spmi: PMIC arbiter version v2 (0x20010000)
+[    0.266065] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: registered as rtc0
+[    0.266166] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-11T12:06:57 UTC (907617)
+[    0.266316] i2c_dev: i2c /dev entries driver
+[    0.268735] input: pm8941_pwrkey as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/input/input0
+[    0.270211] input: pm8941_resin as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:resin/input/input1
+[    0.281268] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.284202] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.284270] arch-timer-mmio b120000.timer: mmio timer running at 19.20MHz (virt)
+[    0.284859] hid: raw HID events driver (C) Jiri Kosina
+[    0.284975] usbcore: registered new interface driver usbhid
+[    0.285003] usbhid: USB HID core driver
+[    0.296788] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    0.303000] NET: Registered PF_INET6 protocol family
+[    0.304761] Segment Routing with IPv6
+[    0.304840] In-situ OAM (IOAM) with IPv6
+[    0.304944] NET: Registered PF_PACKET protocol family
+[    0.304990] Key type dns_resolver registered
+[    0.315619] registered taskstats version 1
+[    0.315943] Loading compiled-in X.509 certificates
+[    0.331731]  remoteproc:smd-edge: mbox_request_channel: can't parse "mboxes" property
+[    0.339296] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.339448] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.354798] s1: Bringing 0uV into 1000000-1000000uV
+[    0.355361] s3: Bringing 0uV into 1300000-1300000uV
+[    0.355968] s4: Bringing 0uV into 2050000-2050000uV
+[    0.356799] l2: Bringing 0uV into 1200000-1200000uV
+[    0.357376] l5: Bringing 0uV into 1800000-1800000uV
+[    0.357958] l6: Bringing 0uV into 1800000-1800000uV
+[    0.358297] l7: Bringing 0uV into 1800000-1800000uV
+[    0.358910] l8: Bringing 0uV into 2850000-2850000uV
+[    0.359200] l9: Bringing 0uV into 3000000-3000000uV
+[    0.359541] l10: Bringing 0uV into 2800000-2800000uV
+[    0.360300] l11: Bringing 0uV into 2950000-2950000uV
+[    0.360578] l12: Bringing 0uV into 1800000-1800000uV
+[    0.360845] l13: Bringing 0uV into 3075000-3075000uV
+[    0.361139] l14: Bringing 0uV into 1800000-1800000uV
+[    0.361471] l15: Bringing 0uV into 1800000-1800000uV
+[    0.361750] l16: Bringing 0uV into 1800000-1800000uV
+[    0.362129] l17: Bringing 0uV into 2850000-2850000uV
+[    0.362811] l19: Bringing 0uV into 1225000-1225000uV
+[    0.363109] l22: Bringing 0uV into 2800000-2800000uV
+[    0.363399] l23: Bringing 0uV into 1200000-1200000uV
+[    0.443735] qcom-tsens 4a9000.thermal-sensor: error -ENXIO: IRQ uplow not found
+[    0.444973] spmi-temp-alarm 200f000.spmi:pmic@0:temp-alarm@2400: error -ENODEV: failed to register sensor
+[    0.453076] qcom_icc_rpm_smd_send mas 100 error -6
+[    0.478450] qcom_scm: convention: smc arm 32
+[    0.492430] platform 1b0ac00.camss: Adding to iommu group 0
+[    0.492820] platform 7900000.ipa: Adding to iommu group 1
+[    0.493144] platform c0f0000.codec: Adding to iommu group 2
+[    0.494480] qcom-iommu soc@0:iommu@1f08000: iommu sec: pgtable size: 110592
+[    0.500506] platform 1c00000.gpu: Adding to iommu group 3
+[    0.505472] cpufreq: cpufreq_policy_online: CPU0: Running at unlisted initial frequency: 800000 kHz, changing to: 806400 kHz
+[    0.510302] cpufreq: cpufreq_policy_online: CPU1: Running at unlisted initial frequency: 400000 kHz, changing to: 403200 kHz
+[    0.748246] Freeing initrd memory: 12564K
+[    0.792207] irq: IRQ76: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    0.792369] irq: IRQ77: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    0.792553] sdhci_msm 7864900.mmc: Got CD GPIO
+[    0.792555] input: gpio-keys as /devices/platform/gpio-keys/input/input2
+[    0.793031] clk: Not disabling unused clocks
+[    0.793059] PM: genpd: Not disabling unused power domains
+[    0.795680] ALSA device list:
+[    0.795724]   No soundcards found.
+[    0.831527] mmc0: SDHCI controller on 7824900.mmc [7824900.mmc] using ADMA 64-bit
+[    0.831725] irq: IRQ82: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    0.832891] mmc1: SDHCI controller on 7864900.mmc [7864900.mmc] using ADMA 64-bit
+[    0.837658] Freeing unused kernel memory: 1472K
+[    0.837939] Run /init as init process
+[    0.837957]   with arguments:
+[    0.837963]     /init
+[    0.837967]     splash
+[    0.837972]   with environment:
+[    0.837976]     HOME=/
+[    0.837981]     TERM=linux
+[    0.837985]     pmos_boot_uuid=de6bca84-d141-4e8b-8401-7753a5f604f1
+[    0.837990]     pmos_root_uuid=60a045c2-adba-432f-8995-f35f7cfbe2f9
+[    0.837994]     pmos_rootfsopts=defaults
+[    0.837998]     cfi=permissive
+[    0.906577] mmc1: new UHS-I speed SDR104 SDHC card at address aaaa
+[    0.907993] mmcblk1: mmc1:aaaa SB32G 29.7 GiB
+[    0.910301] mmc0: new HS400 MMC card at address 0001
+[    0.911701] mmcblk0: mmc0:0001 R21BMB 29.1 GiB
+[    0.913907]  mmcblk1: p1
+[    0.914441]  mmcblk0: p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 p43 p44 p45 p46 p47 p48
+[    0.920709] mmcblk0boot0: mmc0:0001 R21BMB 4.00 MiB
+[    0.922536] mmcblk0boot1: mmc0:0001 R21BMB 4.00 MiB
+[    0.924250] mmcblk0rpmb: mmc0:0001 R21BMB 4.00 MiB, chardev (240:0)
+[    0.925680] syslogd started: BusyBox v1.38.0
+[    0.929241] [pmOS-rd]:   ❬❬ PMOS STAGE 1 ❭❭
+[    0.929313] [pmOS-rd]: initramfs version: 3.12.4-r0
+[    0.929350] [pmOS-rd]:   ❬❬ PMOS STAGE 2 ❭❭
+[    3.792736] platform 1a01000.display-controller: Adding to iommu group 4
+[    3.793004] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    3.794074] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    3.794339] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    3.794386] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    3.794714] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    3.801870] /soc@0/display-subsystem@1a00000/dsi@1a98000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0
+[    3.802023] /soc@0/display-subsystem@1a00000/dsi@1a98000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a98000
+[    3.802979] stackdepot: allocating hash table of 262144 entries via kvcalloc
+[    3.804494] stackdepot: allocating space for 8192 stack pools via kvcalloc
+[    3.804794] msm_mdp 1a01000.display-controller: bound 1a98000.dsi (ops __SCT__tp_func_dpu_hw_ctl_trigger_start [msm])
+[    3.807817] adreno 1c00000.gpu: supply vdd not found, using dummy regulator
+[    3.814510] adreno 1c00000.gpu: supply vddcx not found, using dummy regulator
+[    3.819095] msm_mdp 1a01000.display-controller: bound 1c00000.gpu (ops __SCT__tp_func_dpu_hw_ctl_trigger_start [msm])
+[    3.819840] msm_mdp 1a01000.display-controller: [drm:mdp5_kms_init [msm]] MDP5 version v1.12
+[    3.836926] msm_mdp 1a01000.display-controller: fall back to the other CTL category for INTF 1!
+[    3.858436] [drm] Initialized msm 1.13.0 for 1a01000.display-controller on minor 0
+[    3.858874] msm_mdp 1a01000.display-controller: Direct firmware load for qcom/a420_pm4.fw failed with error -2
+[    3.858918] msm_mdp 1a01000.display-controller: [drm:adreno_request_fw [msm]] *ERROR* failed to load a420_pm4.fw
+[    4.085820] [drm:mdp5_irq_error_handler [msm]] *ERROR* errors: 04000000
+[    4.102745] Console: switching to colour frame buffer device 135x120
+[    4.102797] fb0: sys_imageblit: framebuffer is not in virtual address space.
+[    4.141568] msm_mdp 1a01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    5.082092] irq: IRQ87: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    5.129751] irq: IRQ88: trimming hierarchy from :soc@0:interrupt-controller@b000000
+[    6.407818] [pmOS-rd]:   Setting up USB gadget through configfs
+[    6.451119] configfs-gadget.g1 gadget.0: HOST MAC 5e:50:77:bb:4f:e5
+[    6.451403] configfs-gadget.g1 gadget.0: MAC b2:1e:e9:1d:98:7f
+[    6.451632] l13: voltage operation not allowed
+[    6.497024] [pmOS-rd]: Trying to start server with parameters: Server IP addr: 172.16.42.1:67, client IP addr: 172.16.42.2, interface: usb0
+[    7.510179] [pmOS-rd]: Trying to mount subpartitions for 10 seconds...
+[    8.155234] [pmOS-rd]: Mount subpartitions of /dev/mmcblk0p18
+[    8.159023] loop0: detected capacity change from 0 to 6291901
+[    8.159747]  loop0: p1 p2
+[    9.038259] [pmOS-rd]: Not resizing root partition (/dev/loop0p2): no free space left
+[    9.051696] [pmOS-rd]: Auto-repair and check 'ext' filesystem (/dev/loop0p2)
+[    9.068233] [pmOS-rd]: pmOS_root: recovering journal
+[    9.528310] [pmOS-rd]: pmOS_root: clean, 38897/341376 files, 623528/661559 blocks
+[    9.570002] [pmOS-rd]: Resize 'ext4' root filesystem (/dev/loop0p2)
+[    9.584979] [pmOS-rd]: resize2fs 1.47.4 (6-Mar-2025)
+[    9.587440] [pmOS-rd]: The filesystem is already 661559 (4k) blocks long.  Nothing to do!
+[    9.595125] [pmOS-rd]: Mount root partition (/dev/loop0p2) to /sysroot (read-write) with options defaults
+[    9.724329] EXT4-fs (loop0p2): mounted filesystem 60a045c2-adba-432f-8995-f35f7cfbe2f9 r/w with ordered data mode. Quota mode: none.
+[    9.754155] [pmOS-rd]: Switching root
+[    9.796711] syslogd exiting
+[    9.845345] EXT4-fs (loop0p2): re-mounted 60a045c2-adba-432f-8995-f35f7cfbe2f9.
+[    9.868750] [pmOS-rd] SUCCESS: Updated wcn36xx.ko.zst in sysroot
+[    9.885243] EXT4-fs (loop0p2): re-mounted 60a045c2-adba-432f-8995-f35f7cfbe2f9.
+[    9.896638] [pmOS-rd] SUCCESS: Updated qcom_wcnss_pil.ko.zst in sysroot
+[    9.900346] EXT4-fs (loop0p2): re-mounted 60a045c2-adba-432f-8995-f35f7cfbe2f9.
+[    9.913472] [pmOS-rd] SUCCESS: Updated q6afe.ko.zst in sysroot
+[    9.916981] EXT4-fs (loop0p2): re-mounted 60a045c2-adba-432f-8995-f35f7cfbe2f9.
+[    9.953707] [pmOS-rd] SUCCESS: Enabled GNOME Settings in Phosh
+[   10.102340] systemd[1]: System time advanced to timestamp on /var/lib/systemd/timesync/clock: Tue 2026-10-20 15:04:15 +03
+[   10.573812] systemd[1]: systemd 262 running in system mode (+PAM +AUDIT -SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON -UTMP +LIBARCHIVE)
+[   10.574269] systemd[1]: Detected architecture arm64.
+[   10.586165] systemd[1]: Hostname set to <generalmobile-shamrock>.
+[   10.885193] systemd[1]: bpf-restrict-fs: Failed to load BPF object: No such process
+[   11.904158] systemd[1]: /usr/lib/systemd/system/avahi-daemon.socket:22: ListenStream= references a path below legacy directory /var/run/, updating /var/run/avahi-daemon/socket → /run/avahi-daemon/socket; please update the unit file accordingly.
+[   12.052664] systemd[1]: Queued start job for default target Graphical Interface.
+[   12.076816] systemd[1]: Created slice Slice /system/getty.
+[   12.079831] systemd[1]: Created slice Slice /system/modprobe.
+[   12.082480] systemd[1]: Created slice Slice /system/unudhcpd.
+[   12.084152] systemd[1]: Created slice User and Session Slice.
+[   12.084995] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
+[   12.086030] systemd[1]: Set up automount Arbitrary Executable File Formats File System Automount Point.
+[   12.086533] systemd[1]: Expecting device /dev/disk/by-uuid/de6bca84-d141-4e8b-8401-7753a5f604f1...
+[   12.086869] systemd[1]: Reached target Local dm-clone Devices.
+[   12.087141] systemd[1]: Reached target Login Prompts.
+[   12.087374] systemd[1]: Reached target Image Downloads.
+[   12.087598] systemd[1]: Reached target Local Integrity Protected Volumes.
+[   12.087980] systemd[1]: Reached target Remote Encrypted Volumes.
+[   12.088283] systemd[1]: Reached target Remote File Systems.
+[   12.088545] systemd[1]: Reached target Remote Integrity Protected Volumes.
+[   12.088788] systemd[1]: Reached target Remote Verity Protected Volumes.
+[   12.089019] systemd[1]: Reached target Slice Units.
+[   12.089380] systemd[1]: Reached target Local Verity Protected Volumes.
+[   12.094242] systemd[1]: Listening on Query the User Interactively for a Password.
+[   12.100687] systemd[1]: Listening on Process Core Dump Socket.
+[   12.105099] systemd[1]: Listening on Credential Encryption/Decryption.
+[   12.109227] systemd[1]: Listening on Disk Encryption Enrollment Service Socket.
+[   12.114095] systemd[1]: Listening on Factory Reset Management.
+[   12.115015] systemd[1]: Listening on Hostname Service Socket.
+[   12.117302] fb0: sys_fillrect: framebuffer is not in virtual address space.
+[   12.120264] systemd[1]: Listening on Journal Socket (/dev/log).
+[   12.125484] systemd[1]: Listening on Journal Sockets.
+[   12.130655] systemd[1]: Listening on DDI File System Mounter Socket.
+[   12.140913] systemd[1]: Listening on Console Output Muting Service Socket.
+[   12.146115] systemd[1]: Listening on Namespace Resource Manager Socket.
+[   12.151469] systemd[1]: Listening on Userspace Out-Of-Memory (OOM) Killer Socket.
+[   12.156330] systemd[1]: TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+[   12.158625] systemd[1]: Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[   12.164939] systemd[1]: Listening on Disk Repartitioning Service Socket.
+[   12.175863] systemd[1]: Listening on Report System Basic Metrics Socket.
+[   12.188376] systemd[1]: Listening on CGroup Report Varlink Socket.
+[   12.197829] systemd[1]: Listening on Report Files Metrics Socket.
+[   12.210516] systemd[1]: Listening on Report Signing Socket (Local Software Key).
+[   12.215303] systemd[1]: Report Signing Socket (TPM2) skipped, unmet condition check ConditionSecurity=measured-uki
+[   12.217505] systemd[1]: Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[   12.223485] systemd[1]: Listening on System Report Socket.
+[   12.228746] systemd[1]: Listening on Resolve Monitor Varlink Socket.
+[   12.233912] systemd[1]: Listening on Resolve Service Varlink Socket.
+[   12.243385] systemd[1]: Listening on Simple Block Device Backed Storage Provider.
+[   12.252940] systemd[1]: Listening on Simple File System Backed Storage Provider.
+[   12.261828] systemd[1]: Listening on System Install Tool.
+[   12.266588] systemd[1]: Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[   12.276528] systemd[1]: Listening on System Updates.
+[   12.281666] systemd[1]: Listening on udev Kernel Socket.
+[   12.286901] systemd[1]: Listening on udev Varlink Socket.
+[   12.308466] systemd[1]: Mounting Huge Pages File System...
+[   12.316589] systemd[1]: Mounting POSIX Message Queue File System...
+[   12.325575] systemd[1]: Mounting Kernel Debug File System...
+[   12.335041] systemd[1]: Mounting Kernel Trace File System...
+[   12.346058] systemd[1]: Starting Create List of Static Device Nodes...
+[   12.351845] systemd[1]: Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   12.354510] systemd[1]: Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[   12.362195] systemd[1]: Starting Load Kernel Module efi_pstore...
+[   12.372624] systemd[1]: Starting Load Kernel Module fuse...
+[   12.378067] systemd[1]: Load Kernel Module libcomposite skipped, unmet condition check ConditionKernelModuleLoaded=!libcomposite
+[   12.385619] systemd[1]: Starting Load firmware that is located on dedicated partitions of qcom devices...
+[   12.395972] systemd[1]: Starting nftables static rule set...
+[   12.406385] systemd[1]: Starting Enable compressed swap in memory using zram...
+[   12.414367] fuse: init (API version 7.45)
+[   12.417311] systemd[1]: Starting Setting the system time according to an offset file...
+[   12.423085] systemd[1]: Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[   12.439355] systemd[1]: Starting Journal Service...
+[   12.452619] systemd[1]: Starting Load Kernel Modules...
+[   12.458500] systemd[1]: TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[   12.461289] systemd[1]: TPM PCR OS Separator skipped, unmet condition check ConditionSecurity=measured-os
+[   12.469371] systemd[1]: Starting Remount Root and Kernel File Systems...
+[   12.475082] systemd[1]: Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[   12.477809] systemd[1]: TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[   12.483313] systemd[1]: TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[   12.490948] systemd[1]: Starting Load udev Rules from Credentials...
+[   12.502611] systemd[1]: Starting Coldplug All udev Devices...
+[   12.515330] systemd[1]: Starting Virtual Console Setup...
+[   12.558387] EXT4-fs (loop0p2): re-mounted 60a045c2-adba-432f-8995-f35f7cfbe2f9.
+[   12.570505] systemd[1]: Mounted Huge Pages File System.
+[   12.577152] systemd[1]: Mounted POSIX Message Queue File System.
+[   12.583488] systemd[1]: Mounted Kernel Debug File System.
+[   12.584276] systemd-journald[477]: Collecting audit messages is disabled.
+[   12.592144] systemd[1]: Mounted Kernel Trace File System.
+[   12.598770] systemd[1]: Finished Create List of Static Device Nodes.
+[   12.613944] systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+[   12.617455] systemd[1]: Finished Load Kernel Module efi_pstore.
+[   12.624014] systemd[1]: modprobe@fuse.service: Deactivated successfully.
+[   12.627516] systemd[1]: Finished Load Kernel Module fuse.
+[   12.656190] systemd[1]: Started Journal Service.
+[   12.678956] EXT4-fs (mmcblk0p21): mounted filesystem 2da6676e-9881-5883-85d2-d2f88a8173ab ro without journal. Quota mode: none.
+[   12.712763] zram0: detected capacity change from 0 to 8730624
+[   12.734794] Adding 4365308k swap on /dev/zram0.  Priority:300 extents:1 across:4365308k SS
+[   12.803726] EXT4-fs (mmcblk0p30): mounted filesystem af32c008-2a39-7e5b-a5dc-201456d93103 ro with ordered data mode. Quota mode: none.
+[   12.810005] systemd-journald[477]: Received client request to flush runtime journal.
+[   12.820722] systemd-journald[477]: File /var/log/journal/a9a15ea43af64b9f8968bcd36619b12d/system.journal corrupted or uncleanly shut down, renaming and replacing: Resource busy
+[   12.872709] EXT4-fs (mmcblk0p34): mounted filesystem 57f8f4bc-abf4-655f-bf67-946fc0f9f25b ro with ordered data mode. Quota mode: none.
+[   16.550704] i2c 1-005d: deferred probe pending: Goodix-TS: Failed to get reset GPIO
+[   16.553063] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 22000.rng
+[   16.555813] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1b0ac00.camss
+[   16.558228] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 1b0c000.cci
+[   16.560449] gcc-msm8952 1800000.clock-controller: sync_state() pending due to 4080000.remoteproc
+[   16.572167] mc: Linux media interface: v0.10
+[   16.613015] videodev: Linux video capture interface: v2.00
+[   16.655617] /soc@0/camss@1b0ac00: Fixed dependency cycle(s) with /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a
+[   16.658287] sgm3140 flash-led-controller: supply vin not found, using dummy regulator
+[   16.689016] /soc@0/cci@1b0c000/i2c-bus@0/camera-sensor@1a: Fixed dependency cycle(s) with /soc@0/camss@1b0ac00
+[   16.808843] Goodix-TS 1-005d: ID 970, version: 1040
+[   16.834606] input: Goodix Capacitive TouchScreen as /devices/platform/soc@0/78b7000.i2c/i2c-1/1-005d/input/input3
+[   17.055228] leds-qcom-flash-v1 200f000.spmi:pmic@3:led-controller@d300: supply flash-boost not found, using dummy regulator
+[   17.063695] leds-qcom-flash-v1 200f000.spmi:pmic@3:led-controller@d300: supply torch-boost not found, using dummy regulator
+[   17.067948] leds-qcom-flash-v1 200f000.spmi:pmic@3:led-controller@d300: Led white:flash renamed to white:flash_1 due to name collision
+[   17.068711] input: spmi_haptics as /devices/platform/soc@0/200f000.spmi/spmi-0/0-03/200f000.spmi:pmic@3:haptics@c000/input/input5
+[   17.084639] leds-qcom-flash-v1 200f000.spmi:pmic@3:led-controller@d300: Led white:flash renamed to white:flash_2 due to name collision
+[   17.117852] remoteproc remoteproc0: 4080000.remoteproc is available
+[   17.293576] tpa6130a2 2-0060: UNTESTED version detected (0)
+[   17.293799] l17: voltage operation not allowed
+[   17.299585] remoteproc remoteproc1: a204000.remoteproc is available
+[   17.301753] leds-is31fl319x 2-0068: no response from chip write, err -6
+[   17.303541] remoteproc remoteproc1: powering up a204000.remoteproc
+[   17.304644] remoteproc remoteproc2: adsp is available
+[   17.305371] remoteproc remoteproc2: powering up adsp
+[   17.305400] remoteproc remoteproc2: Booting fw image adsp.mdt, size 7516
+[   17.307317] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: DT property missing, MBHC btn detection disabled
+[   17.308625] remoteproc remoteproc1: Booting fw image wcnss.mdt, size 7324
+[   17.577970] qcom-wcnss-pil a204000.remoteproc: wcnss_start: use_48mhz_xo=1 mem_phys=0x000000008da00000 size=7340032
+[   17.615773] qcom-wcnss-pil a204000.remoteproc: pas_auth_and_reset succeeded, Pronto running
+[   17.619846] remoteproc remoteproc1: remote processor a204000.remoteproc is now up
+[   17.629162] PDM: no support for the platform, userspace daemon might be required.
+[   17.648761] qcom_sns_reg.qcom-sns-reg qcom_common.sns-reg.2: Direct firmware load for qcom/sensors/sns.reg-generalmobile,shamrock failed with error -2
+[   17.654778] qcom_sns_reg.qcom-sns-reg qcom_common.sns-reg.2: firmware loaded, error above can be ignored.
+[   17.792106] remoteproc remoteproc2: remote processor adsp is now up
+[   17.831028] qcom_q6v5_pas c200000.remoteproc: Handover signaled, but it already happened
+[   17.848040] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:3
+[   17.851119] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:4
+[   17.854245] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:7
+[   17.857321] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:8
+[   17.860584] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:9
+[   17.863606] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:a
+[   17.866595] qcom,apr remoteproc2:smd-edge.apr_audio_svc.-1.-1: Adding APR/GPR dev: aprsvc:service:4:b
+[   17.994062] msm8916-wcd-digital-codec c0f0000.codec: using zero-initialized flat cache, this may cause unexpected behavior
+[   17.997566] qcom_sysmon remoteproc1:smd-edge.sys_mon.-1.-1: no sysmon associated with parent rproc
+[   17.998959] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: PMIC REV: 1	 CODEC Version: 3
+[   17.999748] qcom_sysmon remoteproc1:smd-edge.sys_mon.-1.-1: rpmsg_dev_probe: failed: -22
+[   18.003217] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget PDM_RX1 overwritten
+[   18.005071] qcom_sysmon remoteproc1:smd-edge.sys_mon.-1.-1: probe with driver qcom_sysmon failed with error -22
+[   18.008395] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: source widget PDM_RX1 overwritten
+[   18.013475] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: source widget PDM_RX1 overwritten
+[   18.016504] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget PDM_RX1 overwritten
+[   18.019454] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget PDM_RX1 overwritten
+[   18.022553] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget ADC1 overwritten
+[   18.025640] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget ADC1 overwritten
+[   18.028809] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: sink widget PDM_RX1 overwritten
+[   18.032516] qcom,pm8916-wcd-spmi-codec 200f000.spmi:pmic@1:audio-codec@f000: ASoC: source widget PDM_RX3 overwritten
+[   18.073138] qcom-wcnss-pil a204000.remoteproc: HANDOVER INTERRUPT FIRED!
+[   18.092037] qcom-wcnss-pil a204000.remoteproc: READY INTERRUPT FIRED!
+[   18.094126] qcom-wcnss-pil a204000.remoteproc: HANDOVER INTERRUPT FIRED!
+[   18.108596] input: gm-shamrock Headset Jack as /devices/platform/soc@0/c051000.sound-card/sound/card0/input6
+[   18.236490] qcom_wcnss_ctrl remoteproc1:smd-edge.WCNSS_CTRL.-1.-1: WCNSS Version 1.5 1.2
+[   18.345894] EXT4-fs (loop0p1): mounting ext2 file system using the ext4 subsystem
+[   18.352405] EXT4-fs (loop0p1): warning: mounting unchecked fs, running e2fsck is recommended
+[   18.358049] EXT4-fs (loop0p1): mounted filesystem de6bca84-d141-4e8b-8401-7753a5f604f1 r/w without journal. Quota mode: none.
+[   18.380375] systemd-journald[477]: Time jumped backwards, rotating.
+[   18.393318] systemd-journald[477]: Failed to read journal file /var/log/journal/a9a15ea43af64b9f8968bcd36619b12d/user-10000.journal for rotation, trying to move it out of the way: Resource busy
+[   18.960715] msm_mdp 1a01000.display-controller: [drm:adreno_request_fw [msm]] loaded qcom/a420_pm4.fw from new location
+[   18.963667] msm_mdp 1a01000.display-controller: [drm:adreno_request_fw [msm]] loaded qcom/a420_pfp.fw from new location
+[   19.022068] devfreq 1c00000.gpu: Couldn't update frequency transition information.
+[   19.851446] remoteproc remoteproc0: powering up 4080000.remoteproc
+[   19.858597] remoteproc remoteproc0: Booting fw image mba.mbn, size 234368
+[   19.861704] PDM: no support for the platform, userspace daemon might be required.
+[   19.927984] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[   21.226681] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[   21.363928] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[   25.545427] devfreq 1c00000.gpu: Couldn't update frequency transition information.
+[   25.768425] devfreq 1c00000.gpu: Couldn't update frequency transition information.
+[   26.467567] Bluetooth: Core ver 2.22
+[   26.467823] NET: Registered PF_BLUETOOTH protocol family
+[   26.467838] Bluetooth: HCI device and connection manager initialized
+[   26.467938] Bluetooth: HCI socket layer initialized
+[   26.467958] Bluetooth: L2CAP socket layer initialized
+[   26.467999] Bluetooth: SCO socket layer initialized
+[   26.483889] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   26.499531] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   26.500187] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[   26.554092] wcn36xx: loading out-of-tree module taints kernel.
+[   26.562065] wcn36xx: mac address: 02:00:aa:8f:c8:32
+[   26.650945] devfreq 1c00000.gpu: Couldn't update frequency transition information.
+[   26.780244] Bluetooth: BNEP (Ethernet Emulation) ver 1.3
+[   26.780293] Bluetooth: BNEP filters: protocol multicast
+[   26.780322] Bluetooth: BNEP socket layer initialized
+[   26.788264] Bluetooth: MGMT ver 1.23
+[   26.802414] NET: Registered PF_ALG protocol family
+[   26.868650] Bluetooth: hci0: Bad flag given (0x1) vs supported (0x4)
+[   32.068241] regulator: Not disabling unused regulators
+[   33.125573] Bluetooth: RFCOMM TTY layer initialized
+[   33.125685] Bluetooth: RFCOMM socket layer initialized
+[   33.125746] Bluetooth: RFCOMM ver 1.11
+[   61.273951] qcom-q6v5-mss 4080000.remoteproc: fatal error received: dog.c:1525:Watchdog detects stalled initialization
+[   61.274071] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[   61.274126] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[   61.274314] remoteproc remoteproc0: handling crash #1 in 4080000.remoteproc
+[   61.274353] remoteproc remoteproc0: recovering 4080000.remoteproc
+[   62.308158] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[   63.321655] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[   64.335300] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[   65.348125] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[   66.361975] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[   67.374763] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[   68.388163] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[   69.401831] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[   69.406026] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[   69.408733] PDM: no support for the platform, userspace daemon might be required.
+[   69.468262] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[   70.660868] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[   70.748260] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[   70.893152] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[   70.893205] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[   70.893235] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[   70.893432] remoteproc remoteproc0: handling crash #2 in 4080000.remoteproc
+[   70.893487] remoteproc remoteproc0: recovering 4080000.remoteproc
+[   71.934753] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[   72.948171] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[   73.961458] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[   74.974946] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[   75.988211] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[   77.001792] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[   78.015152] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[   79.028269] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[   79.032251] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[   79.035188] PDM: no support for the platform, userspace daemon might be required.
+[   79.095039] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[   80.054922] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[   80.158522] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[   80.769537] wwan wwan0: port wwan0at0 attached
+[   80.769965] wwan wwan0: port wwan0at1 attached
+[  128.209159] [drm:mdp5_irq_error_handler [msm]] *ERROR* errors: 04000000
+[  131.054680] ipa 7900000.ipa: error -110 awaiting init driver response
+[  131.190272] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  131.190333] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  131.190358] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  131.190479] remoteproc remoteproc0: handling crash #3 in 4080000.remoteproc
+[  131.190494] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  131.203526] wwan wwan0: port wwan0at0 disconnected
+[  131.206643] wwan wwan0: port wwan0at1 disconnected
+[  132.228313] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  133.241647] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  134.255044] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  135.268535] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  136.281562] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  137.294719] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  138.308104] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  139.321515] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  139.325803] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  139.328543] PDM: no support for the platform, userspace daemon might be required.
+[  139.388102] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  140.357545] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  140.359860] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  140.459116] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  141.036889] wwan wwan0: port wwan0at0 attached
+[  141.059317] wwan wwan0: port wwan0at1 attached
+[  144.078135] FAT-fs (mmcblk1p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+[  150.649250] rfkill: input handler disabled
+[  192.494954] ipa 7900000.ipa: error -110 awaiting init driver response
+[  192.945695] PM: suspend entry (s2idle)
+[  192.947534] Filesystems sync: 0.001 seconds
+[  193.102808] Freezing user space processes
+[  193.108739] Freezing user space processes completed (elapsed 0.005 seconds)
+[  193.108898] OOM killer disabled.
+[  193.108962] Freezing remaining freezable tasks
+[  193.111391] Freezing remaining freezable tasks completed (elapsed 0.002 seconds)
+[  193.170200] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  193.170316] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  193.170381] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  198.748958] [drm:mdp5_irq_error_handler [msm]] *ERROR* errors: 04000000
+[  198.813060] OOM killer enabled.
+[  198.813154] Restarting tasks: Starting
+[  198.813495] remoteproc remoteproc0: handling crash #4 in 4080000.remoteproc
+[  198.813622] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  198.817328] Restarting tasks: Done
+[  198.817559] random: crng reseeded on system resumption
+[  198.820461] rfkill: input handler enabled
+[  198.828623] PM: suspend exit
+[  198.838709] wwan wwan0: port wwan0at0 disconnected
+[  198.843700] wwan wwan0: port wwan0at1 disconnected
+[  199.193725] rfkill: input handler disabled
+[  199.857911] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  200.867986] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  201.884613] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  202.898941] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  203.908010] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  204.921744] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  205.934738] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  205.954389] rfkill: input handler enabled
+[  206.947917] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  206.954844] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  206.956190] PDM: no support for the platform, userspace daemon might be required.
+[  206.961232] probe of qcom_common.pd-mapper.0 returned 19 after 5153 usecs
+[  207.021684] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  207.999791] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 616 usecs
+[  207.999799] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 166 usecs
+[  208.000717] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  208.104197] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  208.703611] wwan wwan0: port wwan0at0 attached
+[  208.703742] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 13813 usecs
+[  208.707515] wwan wwan0: port wwan0at1 attached
+[  208.707664] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 3540 usecs
+[  252.677249] PM: suspend entry (s2idle)
+[  252.703767] Filesystems sync: 0.026 seconds
+[  252.808305] Freezing user space processes
+[  252.813878] Freezing user space processes completed (elapsed 0.005 seconds)
+[  252.813973] OOM killer disabled.
+[  252.814001] Freezing remaining freezable tasks
+[  252.816472] Freezing remaining freezable tasks completed (elapsed 0.002 seconds)
+[  252.820418] ------------[ cut here ]------------
+[  252.820487] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#3: rtcwake/10029
+[  252.821099] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  252.821916]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  252.822537] CPU: 3 UID: 0 PID: 10029 Comm: rtcwake Tainted: G           O        7.1.3-shamrock+ #22 PREEMPT 
+[  252.822614] Tainted: [O]=OOT_MODULE
+[  252.822651] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  252.822700] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  252.822759] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  252.823294] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  252.823821] sp : ffff80008994b6e0
+[  252.823858] x29: ffff80008994b6e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  252.823941] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  252.824020] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  252.824101] x20: ffff00004be90820 x19: ffff000024b5bd40 x18: ffff800089d9d0f0
+[  252.824181] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  252.824261] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  252.824340] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 10a9d3a964af2e00
+[  252.824420] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff00002d5e8480
+[  252.824499] x5 : ffff00004be90800 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  252.824579] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00004be90800
+[  252.824659] Call trace:
+[  252.824695]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  252.825237]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  252.825773]  drm_atomic_helper_check_planes+0x110/0x23c
+[  252.825839]  drm_atomic_helper_check+0x4c/0xa0
+[  252.825896]  msm_atomic_check+0xe8/0x104 [msm]
+[  252.826428]  drm_atomic_check_only+0x454/0x958
+[  252.826487]  drm_atomic_commit+0x6c/0xfc
+[  252.826541]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  252.826604]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  252.826664]  drm_mode_config_helper_suspend+0x44/0x90
+[  252.826732]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  252.827264]  pm_generic_prepare+0x48/0x60
+[  252.827326]  genpd_prepare+0xac/0x168
+[  252.827382]  dpm_prepare+0x1b8/0x3f4
+[  252.827436]  dpm_suspend_start+0x2c/0x6c
+[  252.827491]  suspend_devices_and_enter+0x130/0x6e4
+[  252.827552]  pm_suspend+0x1a4/0x2b0
+[  252.827606]  state_store+0x10c/0x14c
+[  252.827658]  kobj_attr_store+0x30/0x48
+[  252.827720]  sysfs_kf_write+0xa0/0xc4
+[  252.827782]  kernfs_fop_write_iter+0x104/0x1a4
+[  252.827845]  do_iter_readv_writev+0x17c/0x1d4
+[  252.827911]  vfs_writev+0x184/0x3d4
+[  252.827962]  do_writev+0x88/0x128
+[  252.828013]  __arm64_sys_writev+0x28/0x38
+[  252.828065]  invoke_syscall+0x68/0x114
+[  252.828124]  el0_svc_common+0x94/0xe0
+[  252.828182]  do_el0_svc+0x24/0x30
+[  252.828238]  el0_svc+0x28/0x60
+[  252.828289]  el0t_64_sync_handler+0x68/0xdc
+[  252.828344]  el0t_64_sync+0x15c/0x160
+[  252.828398] ---[ end trace 0000000000000000 ]---
+[  252.866716] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  252.866914] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  252.867063] PM: Some devices failed to suspend, or early wake event detected
+[  252.870342] OOM killer enabled.
+[  252.870502] Restarting tasks: Starting
+[  252.875427] Restarting tasks: Done
+[  252.875612] random: crng reseeded on system resumption
+[  252.892212] PM: suspend exit
+[  253.934704] ipa 7900000.ipa: error -110 awaiting init driver response
+[  254.362676] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  254.362783] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  254.362819] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  254.362992] remoteproc remoteproc0: handling crash #5 in 4080000.remoteproc
+[  254.363027] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  254.371393] wwan wwan0: port wwan0at0 disconnected
+[  254.373522] wwan wwan0: port wwan0at1 disconnected
+[  255.401381] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  255.946216] PM: suspend entry (s2idle)
+[  255.949479] Filesystems sync: 0.003 seconds
+[  256.039687] Freezing user space processes
+[  256.044812] Freezing user space processes completed (elapsed 0.005 seconds)
+[  256.044927] OOM killer disabled.
+[  256.044968] Freezing remaining freezable tasks
+[  256.414871] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  257.428149] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  258.441635] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  259.454780] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  260.468326] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  261.481506] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  262.494816] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  262.498739] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  262.501016] PDM: no support for the platform, userspace daemon might be required.
+[  262.501343] probe of qcom_common.pd-mapper.0 returned 19 after 493 usecs
+[  262.561375] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  263.538942] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 620 usecs
+[  263.539703] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 1008 usecs
+[  263.540427] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  263.545491] Freezing remaining freezable tasks completed (elapsed 7.500 seconds)
+[  263.554629] ------------[ cut here ]------------
+[  263.554681] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#5: rtcwake/10484
+[  263.555178] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  263.555842]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  263.556346] CPU: 5 UID: 0 PID: 10484 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  263.556411] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  263.556444] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  263.556485] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  263.556533] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  263.556963] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  263.557394] sp : ffff800089be36e0
+[  263.557424] x29: ffff800089be36e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  263.557492] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  263.557557] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  263.557623] x20: ffff000023d1bc20 x19: ffff000024b5bd40 x18: ffff800089a6f0f0
+[  263.557688] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  263.557753] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  263.557817] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 64dd02d75c7b5100
+[  263.557883] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff000066bdd600
+[  263.557948] x5 : ffff000023d1bc00 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  263.558013] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff000023d1bc00
+[  263.558080] Call trace:
+[  263.558109]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  263.558545]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  263.558982]  drm_atomic_helper_check_planes+0x110/0x23c
+[  263.559036]  drm_atomic_helper_check+0x4c/0xa0
+[  263.559083]  msm_atomic_check+0xe8/0x104 [msm]
+[  263.559515]  drm_atomic_check_only+0x454/0x958
+[  263.559563]  drm_atomic_commit+0x6c/0xfc
+[  263.559607]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  263.559659]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  263.559708]  drm_mode_config_helper_suspend+0x44/0x90
+[  263.559763]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  263.560197]  pm_generic_prepare+0x48/0x60
+[  263.560247]  genpd_prepare+0xac/0x168
+[  263.560293]  dpm_prepare+0x1b8/0x3f4
+[  263.560338]  dpm_suspend_start+0x2c/0x6c
+[  263.560384]  suspend_devices_and_enter+0x130/0x6e4
+[  263.560435]  pm_suspend+0x1a4/0x2b0
+[  263.560479]  state_store+0x10c/0x14c
+[  263.560523]  kobj_attr_store+0x30/0x48
+[  263.560575]  sysfs_kf_write+0xa0/0xc4
+[  263.560626]  kernfs_fop_write_iter+0x104/0x1a4
+[  263.560677]  do_iter_readv_writev+0x17c/0x1d4
+[  263.560731]  vfs_writev+0x184/0x3d4
+[  263.560773]  do_writev+0x88/0x128
+[  263.560814]  __arm64_sys_writev+0x28/0x38
+[  263.560857]  invoke_syscall+0x68/0x114
+[  263.560906]  el0_svc_common+0x94/0xe0
+[  263.560953]  do_el0_svc+0x24/0x30
+[  263.560999]  el0_svc+0x28/0x60
+[  263.561042]  el0t_64_sync_handler+0x68/0xdc
+[  263.561087]  el0t_64_sync+0x15c/0x160
+[  263.561131] ---[ end trace 0000000000000000 ]---
+[  263.598239] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  263.604245] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  263.610260] PM: Some devices failed to suspend, or early wake event detected
+[  263.619299] OOM killer enabled.
+[  263.623088] Restarting tasks: Starting
+[  263.633308] Restarting tasks: Done
+[  263.635932] random: crng reseeded on system resumption
+[  263.666944] PM: suspend exit
+[  263.745237] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  264.328645] wwan wwan0: port wwan0at0 attached
+[  264.328750] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 578 usecs
+[  264.329522] wwan wwan0: port wwan0at1 attached
+[  264.329643] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 606 usecs
+[  266.704794] PM: suspend entry (s2idle)
+[  266.707405] Filesystems sync: 0.002 seconds
+[  266.770019] Freezing user space processes
+[  266.780583] Freezing user space processes completed (elapsed 0.004 seconds)
+[  266.786649] OOM killer disabled.
+[  266.792596] Freezing remaining freezable tasks
+[  266.798331] Freezing remaining freezable tasks completed (elapsed 0.002 seconds)
+[  266.804579] ------------[ cut here ]------------
+[  266.804622] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#5: rtcwake/10865
+[  266.804952] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  266.805366]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  266.805684] CPU: 5 UID: 0 PID: 10865 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  266.805726] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  266.805746] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  266.805772] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  266.805803] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  266.806070] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  266.806336] sp : ffff80008fdd36e0
+[  266.806356] x29: ffff80008fdd36e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  266.806398] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  266.806439] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  266.806480] x20: ffff00003b8dc620 x19: ffff000024b5bd40 x18: ffff80008b7ed0f0
+[  266.806521] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  266.806561] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  266.806601] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 5ebae8e0568b6200
+[  266.806642] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff000064963300
+[  266.806682] x5 : ffff00003b8dc600 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  266.806722] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00003b8dc600
+[  266.806763] Call trace:
+[  266.806781]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  266.807051]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  266.807320]  drm_atomic_helper_check_planes+0x110/0x23c
+[  266.807355]  drm_atomic_helper_check+0x4c/0xa0
+[  266.807384]  msm_atomic_check+0xe8/0x104 [msm]
+[  266.807652]  drm_atomic_check_only+0x454/0x958
+[  266.807682]  drm_atomic_commit+0x6c/0xfc
+[  266.807710]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  266.807742]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  266.807773]  drm_mode_config_helper_suspend+0x44/0x90
+[  266.807808]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  266.808076]  pm_generic_prepare+0x48/0x60
+[  266.808107]  genpd_prepare+0xac/0x168
+[  266.808137]  dpm_prepare+0x1b8/0x3f4
+[  266.808165]  dpm_suspend_start+0x2c/0x6c
+[  266.808193]  suspend_devices_and_enter+0x130/0x6e4
+[  266.808225]  pm_suspend+0x1a4/0x2b0
+[  266.808252]  state_store+0x10c/0x14c
+[  266.808279]  kobj_attr_store+0x30/0x48
+[  266.808312]  sysfs_kf_write+0xa0/0xc4
+[  266.808345]  kernfs_fop_write_iter+0x104/0x1a4
+[  266.808377]  do_iter_readv_writev+0x17c/0x1d4
+[  266.808412]  vfs_writev+0x184/0x3d4
+[  266.808438]  do_writev+0x88/0x128
+[  266.808464]  __arm64_sys_writev+0x28/0x38
+[  266.808491]  invoke_syscall+0x68/0x114
+[  266.808522]  el0_svc_common+0x94/0xe0
+[  266.808551]  do_el0_svc+0x24/0x30
+[  266.808579]  el0_svc+0x28/0x60
+[  266.808607]  el0t_64_sync_handler+0x68/0xdc
+[  266.808635]  el0t_64_sync+0x15c/0x160
+[  266.808663] ---[ end trace 0000000000000000 ]---
+[  266.827675] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  266.831358] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  266.834999] PM: Some devices failed to suspend, or early wake event detected
+[  266.841535] OOM killer enabled.
+[  266.844752] Restarting tasks: Starting
+[  266.849863] Restarting tasks: Done
+[  266.852894] random: crng reseeded on system resumption
+[  266.915195] PM: suspend exit
+[  269.949891] PM: suspend entry (s2idle)
+[  269.957222] Filesystems sync: 0.006 seconds
+[  270.020369] Freezing user space processes
+[  270.029523] Freezing user space processes completed (elapsed 0.003 seconds)
+[  270.035490] OOM killer disabled.
+[  270.041423] Freezing remaining freezable tasks
+[  270.049152] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+[  270.055124] ------------[ cut here ]------------
+[  270.055185] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#7: rtcwake/11069
+[  270.055684] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  270.056345]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  270.056850] CPU: 7 UID: 0 PID: 11069 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  270.056915] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  270.056948] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  270.056989] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  270.057037] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  270.057467] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  270.057897] sp : ffff80008fd336e0
+[  270.057927] x29: ffff80008fd336e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  270.057994] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  270.058059] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  270.058125] x20: ffff00002f021020 x19: ffff000024b5bd40 x18: ffff80008b5450f0
+[  270.058190] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  270.058255] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  270.058319] x11: 0000000000000000 x10: ffff0000473cd200 x9 : e15054443ad65700
+[  270.058384] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff000063731480
+[  270.058448] x5 : ffff00002f021000 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  270.058512] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00002f021000
+[  270.058578] Call trace:
+[  270.058607]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  270.059044]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  270.059479]  drm_atomic_helper_check_planes+0x110/0x23c
+[  270.059533]  drm_atomic_helper_check+0x4c/0xa0
+[  270.059580]  msm_atomic_check+0xe8/0x104 [msm]
+[  270.060014]  drm_atomic_check_only+0x454/0x958
+[  270.060062]  drm_atomic_commit+0x6c/0xfc
+[  270.060106]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  270.060158]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  270.060207]  drm_mode_config_helper_suspend+0x44/0x90
+[  270.060263]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  270.060695]  pm_generic_prepare+0x48/0x60
+[  270.060745]  genpd_prepare+0xac/0x168
+[  270.060791]  dpm_prepare+0x1b8/0x3f4
+[  270.060835]  dpm_suspend_start+0x2c/0x6c
+[  270.060880]  suspend_devices_and_enter+0x130/0x6e4
+[  270.060931]  pm_suspend+0x1a4/0x2b0
+[  270.060975]  state_store+0x10c/0x14c
+[  270.061018]  kobj_attr_store+0x30/0x48
+[  270.061069]  sysfs_kf_write+0xa0/0xc4
+[  270.061120]  kernfs_fop_write_iter+0x104/0x1a4
+[  270.061172]  do_iter_readv_writev+0x17c/0x1d4
+[  270.061226]  vfs_writev+0x184/0x3d4
+[  270.061269]  do_writev+0x88/0x128
+[  270.061310]  __arm64_sys_writev+0x28/0x38
+[  270.061353]  invoke_syscall+0x68/0x114
+[  270.061402]  el0_svc_common+0x94/0xe0
+[  270.061449]  do_el0_svc+0x24/0x30
+[  270.061495]  el0_svc+0x28/0x60
+[  270.061537]  el0t_64_sync_handler+0x68/0xdc
+[  270.061583]  el0t_64_sync+0x15c/0x160
+[  270.061628] ---[ end trace 0000000000000000 ]---
+[  270.098711] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  270.104613] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  270.110458] PM: Some devices failed to suspend, or early wake event detected
+[  270.117037] OOM killer enabled.
+[  270.120631] Restarting tasks: Starting
+[  270.125814] Restarting tasks: Done
+[  270.127918] random: crng reseeded on system resumption
+[  270.146557] PM: suspend exit
+[  273.180649] PM: suspend entry (s2idle)
+[  273.182686] Filesystems sync: 0.001 seconds
+[  274.064157] Freezing user space processes
+[  274.071903] Freezing user space processes completed (elapsed 0.004 seconds)
+[  274.074454] OOM killer disabled.
+[  274.076898] Freezing remaining freezable tasks
+[  274.081703] Freezing remaining freezable tasks completed (elapsed 0.002 seconds)
+[  274.089477] ------------[ cut here ]------------
+[  274.089538] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#7: rtcwake/11168
+[  274.089881] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  274.090164]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  274.090361] CPU: 7 UID: 0 PID: 11168 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  274.090387] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  274.090400] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  274.090416] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  274.090435] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  274.090631] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  274.090761] sp : ffff800090b1b6e0
+[  274.090771] x29: ffff800090b1b6e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  274.090793] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  274.090813] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  274.090833] x20: ffff000044cfec20 x19: ffff000024b5bd40 x18: ffff80008bd850f0
+[  274.090853] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  274.090873] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  274.090893] x11: 0000000000000000 x10: ffff0000473cd200 x9 : ceec7cc6f95ca800
+[  274.090913] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff00002d5e8400
+[  274.090933] x5 : ffff000044cfec00 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  274.090953] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff000044cfec00
+[  274.090973] Call trace:
+[  274.090984]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  274.091117]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  274.091252]  drm_atomic_helper_check_planes+0x110/0x23c
+[  274.091272]  drm_atomic_helper_check+0x4c/0xa0
+[  274.091288]  msm_atomic_check+0xe8/0x104 [msm]
+[  274.091420]  drm_atomic_check_only+0x454/0x958
+[  274.091436]  drm_atomic_commit+0x6c/0xfc
+[  274.091450]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  274.091467]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  274.091483]  drm_mode_config_helper_suspend+0x44/0x90
+[  274.091501]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  274.091632]  pm_generic_prepare+0x48/0x60
+[  274.091648]  genpd_prepare+0xac/0x168
+[  274.091664]  dpm_prepare+0x1b8/0x3f4
+[  274.091678]  dpm_suspend_start+0x2c/0x6c
+[  274.091692]  suspend_devices_and_enter+0x130/0x6e4
+[  274.091709]  pm_suspend+0x1a4/0x2b0
+[  274.091723]  state_store+0x10c/0x14c
+[  274.091736]  kobj_attr_store+0x30/0x48
+[  274.091753]  sysfs_kf_write+0xa0/0xc4
+[  274.091770]  kernfs_fop_write_iter+0x104/0x1a4
+[  274.091786]  do_iter_readv_writev+0x17c/0x1d4
+[  274.091804]  vfs_writev+0x184/0x3d4
+[  274.091817]  do_writev+0x88/0x128
+[  274.091830]  __arm64_sys_writev+0x28/0x38
+[  274.091844]  invoke_syscall+0x68/0x114
+[  274.091860]  el0_svc_common+0x94/0xe0
+[  274.091875]  do_el0_svc+0x24/0x30
+[  274.091889]  el0_svc+0x28/0x60
+[  274.091902]  el0t_64_sync_handler+0x68/0xdc
+[  274.091916]  el0t_64_sync+0x15c/0x160
+[  274.091932] ---[ end trace 0000000000000000 ]---
+[  274.128297] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  274.131659] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  274.134976] PM: Some devices failed to suspend, or early wake event detected
+[  274.141043] OOM killer enabled.
+[  274.144495] Restarting tasks: Starting
+[  274.149482] Restarting tasks: Done
+[  274.151812] random: crng reseeded on system resumption
+[  274.170361] PM: suspend exit
+[  277.207113] PM: suspend entry (s2idle)
+[  277.209704] Filesystems sync: 0.002 seconds
+[  277.313229] Freezing user space processes
+[  277.373841] Freezing user space processes completed (elapsed 0.058 seconds)
+[  277.375885] OOM killer disabled.
+[  277.378646] Freezing remaining freezable tasks
+[  277.383958] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+[  277.405354] ------------[ cut here ]------------
+[  277.405398] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#7: rtcwake/11703
+[  277.405726] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  277.406142]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  277.406460] CPU: 7 UID: 0 PID: 11703 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  277.406501] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  277.406521] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  277.406547] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  277.406578] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  277.406846] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  277.407112] sp : ffff80008f56b6e0
+[  277.407131] x29: ffff80008f56b6e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  277.407173] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  277.407214] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  277.407254] x20: ffff00002bded420 x19: ffff000024b5bd40 x18: ffff80008ac5b0f0
+[  277.407295] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  277.407336] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  277.407375] x11: 0000000000000000 x10: ffff0000473cd200 x9 : b23175bb7d805a00
+[  277.407416] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff00002bc7ea80
+[  277.407455] x5 : ffff00002bded400 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  277.407496] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00002bded400
+[  277.407536] Call trace:
+[  277.407555]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  277.407826]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  277.408095]  drm_atomic_helper_check_planes+0x110/0x23c
+[  277.408131]  drm_atomic_helper_check+0x4c/0xa0
+[  277.408160]  msm_atomic_check+0xe8/0x104 [msm]
+[  277.408429]  drm_atomic_check_only+0x454/0x958
+[  277.408460]  drm_atomic_commit+0x6c/0xfc
+[  277.408487]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  277.408520]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  277.408550]  drm_mode_config_helper_suspend+0x44/0x90
+[  277.408585]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  277.408853]  pm_generic_prepare+0x48/0x60
+[  277.408885]  genpd_prepare+0xac/0x168
+[  277.408914]  dpm_prepare+0x1b8/0x3f4
+[  277.408942]  dpm_suspend_start+0x2c/0x6c
+[  277.408970]  suspend_devices_and_enter+0x130/0x6e4
+[  277.409002]  pm_suspend+0x1a4/0x2b0
+[  277.409029]  state_store+0x10c/0x14c
+[  277.409056]  kobj_attr_store+0x30/0x48
+[  277.409089]  sysfs_kf_write+0xa0/0xc4
+[  277.409121]  kernfs_fop_write_iter+0x104/0x1a4
+[  277.409154]  do_iter_readv_writev+0x17c/0x1d4
+[  277.409188]  vfs_writev+0x184/0x3d4
+[  277.409214]  do_writev+0x88/0x128
+[  277.409240]  __arm64_sys_writev+0x28/0x38
+[  277.409266]  invoke_syscall+0x68/0x114
+[  277.409298]  el0_svc_common+0x94/0xe0
+[  277.409327]  do_el0_svc+0x24/0x30
+[  277.409355]  el0_svc+0x28/0x60
+[  277.409382]  el0t_64_sync_handler+0x68/0xdc
+[  277.409410]  el0t_64_sync+0x15c/0x160
+[  277.409439] ---[ end trace 0000000000000000 ]---
+[  277.428478] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  277.431895] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  277.435281] PM: Some devices failed to suspend, or early wake event detected
+[  277.441213] OOM killer enabled.
+[  277.444143] Restarting tasks: Starting
+[  277.449653] Restarting tasks: Done
+[  277.451795] random: crng reseeded on system resumption
+[  277.469086] PM: suspend exit
+[  280.504407] PM: suspend entry (s2idle)
+[  280.506373] Filesystems sync: 0.001 seconds
+[  280.612626] Freezing user space processes
+[  280.619404] Freezing user space processes completed (elapsed 0.004 seconds)
+[  280.621247] OOM killer disabled.
+[  280.622969] Freezing remaining freezable tasks
+[  280.626552] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+[  280.638959] ------------[ cut here ]------------
+[  280.638992] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#6: rtcwake/12024
+[  280.639181] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  280.639394]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  280.639554] CPU: 6 UID: 0 PID: 12024 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  280.639575] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  280.639586] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  280.639599] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  280.639615] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  280.639745] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  280.639876] sp : ffff80008dd036e0
+[  280.639885] x29: ffff80008dd036e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  280.639906] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  280.639926] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  280.639946] x20: ffff000028b59020 x19: ffff000024b5bd40 x18: ffff80008a1450f0
+[  280.639966] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  280.639986] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  280.640006] x11: 0000000000000000 x10: ffff0000473cd200 x9 : c807d13f91160100
+[  280.640026] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff0000473a6c00
+[  280.640045] x5 : ffff000028b59000 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  280.640065] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff000028b59000
+[  280.640085] Call trace:
+[  280.640095]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  280.640228]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  280.640360]  drm_atomic_helper_check_planes+0x110/0x23c
+[  280.640378]  drm_atomic_helper_check+0x4c/0xa0
+[  280.640393]  msm_atomic_check+0xe8/0x104 [msm]
+[  280.640524]  drm_atomic_check_only+0x454/0x958
+[  280.640539]  drm_atomic_commit+0x6c/0xfc
+[  280.640553]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  280.640570]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  280.640585]  drm_mode_config_helper_suspend+0x44/0x90
+[  280.640603]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  280.640734]  pm_generic_prepare+0x48/0x60
+[  280.640750]  genpd_prepare+0xac/0x168
+[  280.640765]  dpm_prepare+0x1b8/0x3f4
+[  280.640779]  dpm_suspend_start+0x2c/0x6c
+[  280.640793]  suspend_devices_and_enter+0x130/0x6e4
+[  280.640810]  pm_suspend+0x1a4/0x2b0
+[  280.640824]  state_store+0x10c/0x14c
+[  280.640838]  kobj_attr_store+0x30/0x48
+[  280.640855]  sysfs_kf_write+0xa0/0xc4
+[  280.640872]  kernfs_fop_write_iter+0x104/0x1a4
+[  280.640888]  do_iter_readv_writev+0x17c/0x1d4
+[  280.640905]  vfs_writev+0x184/0x3d4
+[  280.640919]  do_writev+0x88/0x128
+[  280.640932]  __arm64_sys_writev+0x28/0x38
+[  280.640945]  invoke_syscall+0x68/0x114
+[  280.640962]  el0_svc_common+0x94/0xe0
+[  280.640976]  do_el0_svc+0x24/0x30
+[  280.640990]  el0_svc+0x28/0x60
+[  280.641004]  el0t_64_sync_handler+0x68/0xdc
+[  280.641018]  el0t_64_sync+0x15c/0x160
+[  280.641033] ---[ end trace 0000000000000000 ]---
+[  280.675849] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  280.678027] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  280.680129] PM: Some devices failed to suspend, or early wake event detected
+[  280.684624] OOM killer enabled.
+[  280.687260] Restarting tasks: Starting
+[  280.692590] Restarting tasks: Done
+[  280.695166] random: crng reseeded on system resumption
+[  280.709513] PM: suspend exit
+[  283.946890] PM: suspend entry (s2idle)
+[  283.964248] Filesystems sync: 0.017 seconds
+[  284.109199] Freezing user space processes
+[  284.123610] Freezing user space processes completed (elapsed 0.005 seconds)
+[  284.130851] OOM killer disabled.
+[  284.137927] Freezing remaining freezable tasks
+[  284.147496] Freezing remaining freezable tasks completed (elapsed 0.002 seconds)
+[  284.172833] ------------[ cut here ]------------
+[  284.172898] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#3: rtcwake/12113
+[  284.173507] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  284.174320]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  284.174942] CPU: 3 UID: 0 PID: 12113 Comm: rtcwake Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  284.175022] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  284.175062] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  284.175112] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  284.175171] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  284.175703] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  284.176236] sp : ffff80008a7936e0
+[  284.176273] x29: ffff80008a7936e0 x28: ffff0000276aa800 x27: 0000000000000000
+[  284.176357] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  284.176438] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  284.176518] x20: ffff0000473ce820 x19: ffff000024b5bd40 x18: ffff800087d8b0f0
+[  284.176599] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  284.176680] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  284.176759] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 06856127084a2c00
+[  284.176839] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff000025872600
+[  284.176918] x5 : ffff0000473ce800 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  284.176998] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff0000473ce800
+[  284.177078] Call trace:
+[  284.177113]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  284.177650]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  284.178188]  drm_atomic_helper_check_planes+0x110/0x23c
+[  284.178254]  drm_atomic_helper_check+0x4c/0xa0
+[  284.178312]  msm_atomic_check+0xe8/0x104 [msm]
+[  284.178844]  drm_atomic_check_only+0x454/0x958
+[  284.178903]  drm_atomic_commit+0x6c/0xfc
+[  284.178957]  drm_atomic_helper_disable_all+0x158/0x1d0
+[  284.179021]  drm_atomic_helper_suspend+0xbc/0x1cc
+[  284.179081]  drm_mode_config_helper_suspend+0x44/0x90
+[  284.179149]  msm_kms_pm_prepare+0x2c/0x44 [msm]
+[  284.179682]  pm_generic_prepare+0x48/0x60
+[  284.179745]  genpd_prepare+0xac/0x168
+[  284.179801]  dpm_prepare+0x1b8/0x3f4
+[  284.179855]  dpm_suspend_start+0x2c/0x6c
+[  284.179911]  suspend_devices_and_enter+0x130/0x6e4
+[  284.179972]  pm_suspend+0x1a4/0x2b0
+[  284.180026]  state_store+0x10c/0x14c
+[  284.180079]  kobj_attr_store+0x30/0x48
+[  284.180142]  sysfs_kf_write+0xa0/0xc4
+[  284.180205]  kernfs_fop_write_iter+0x104/0x1a4
+[  284.180268]  do_iter_readv_writev+0x17c/0x1d4
+[  284.180336]  vfs_writev+0x184/0x3d4
+[  284.180389]  do_writev+0x88/0x128
+[  284.180440]  __arm64_sys_writev+0x28/0x38
+[  284.180492]  invoke_syscall+0x68/0x114
+[  284.180552]  el0_svc_common+0x94/0xe0
+[  284.180610]  do_el0_svc+0x24/0x30
+[  284.180666]  el0_svc+0x28/0x60
+[  284.180718]  el0t_64_sync_handler+0x68/0xdc
+[  284.180774]  el0t_64_sync+0x15c/0x160
+[  284.180828] ---[ end trace 0000000000000000 ]---
+[  284.219043] msm_mdp 1a01000.display-controller: PM: device_prepare(): genpd_prepare returns -22
+[  284.226397] msm_mdp 1a01000.display-controller: PM: not prepared for power transition: code -22
+[  284.233752] PM: Some devices failed to suspend, or early wake event detected
+[  284.244213] OOM killer enabled.
+[  284.251666] Restarting tasks: Starting
+[  284.257367] Restarting tasks: Done
+[  284.260467] random: crng reseeded on system resumption
+[  284.278123] PM: suspend exit
+[  315.374755] ipa 7900000.ipa: error -110 awaiting init driver response
+[  315.803381] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  315.803469] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  315.803517] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  315.803681] remoteproc remoteproc0: handling crash #6 in 4080000.remoteproc
+[  315.803721] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  315.823224] wwan wwan0: port wwan0at0 disconnected
+[  315.825237] wwan wwan0: port wwan0at1 disconnected
+[  316.841562] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  317.855057] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  318.867945] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  319.881635] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  320.898224] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  321.908060] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  322.921321] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  323.935031] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  323.939177] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  323.940377] PDM: no support for the platform, userspace daemon might be required.
+[  323.940544] probe of qcom_common.pd-mapper.0 returned 19 after 256 usecs
+[  323.997940] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  325.121361] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 524 usecs
+[  325.121626] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 218 usecs
+[  325.122822] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  325.218364] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  325.802916] wwan wwan0: port wwan0at0 attached
+[  325.803141] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 2029 usecs
+[  325.804389] wwan wwan0: port wwan0at1 attached
+[  325.805071] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 1474 usecs
+[  325.956689] FAT-fs (mmcblk1p1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
+[  331.499492] rfkill: input handler disabled
+[  376.814805] ipa 7900000.ipa: error -110 awaiting init driver response
+[  377.159227] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  377.159306] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  377.159356] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  377.159525] remoteproc remoteproc0: handling crash #7 in 4080000.remoteproc
+[  377.159564] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  377.178850] wwan wwan0: port wwan0at0 disconnected
+[  377.180159] wwan wwan0: port wwan0at1 disconnected
+[  378.201667] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  379.214897] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  380.228449] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  381.241573] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  382.255200] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  383.268254] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  384.281349] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  385.294978] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  385.299729] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  385.301339] PDM: no support for the platform, userspace daemon might be required.
+[  385.301388] probe of qcom_common.pd-mapper.0 returned 19 after 150 usecs
+[  385.361412] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  386.314187] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 824 usecs
+[  386.314373] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 304 usecs
+[  386.316134] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  386.410239] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  386.991480] wwan wwan0: port wwan0at0 attached
+[  386.991636] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 1122 usecs
+[  386.993857] wwan wwan0: port wwan0at1 attached
+[  386.994038] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 1858 usecs
+[  395.703182] ------------[ cut here ]------------
+[  395.703244] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#1: phoc/14441
+[  395.703826] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  395.704671]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  395.704978] CPU: 1 UID: 10000 PID: 14441 Comm: phoc Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  395.705028] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  395.705054] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  395.705084] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  395.705121] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  395.705641] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  395.706160] sp : ffff8000898eb900
+[  395.706185] x29: ffff8000898eb900 x28: ffff0000276aa800 x27: 0000000000000000
+[  395.706247] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  395.706305] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  395.706364] x20: ffff00004f7b1620 x19: ffff000024b5bd40 x18: ffff800087ab5080
+[  395.706423] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  395.706482] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  395.706539] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 62141b3403b61800
+[  395.706597] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff00002ba40200
+[  395.706654] x5 : ffff00004f7b1600 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  395.706712] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00004f7b1600
+[  395.706771] Call trace:
+[  395.706798]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  395.707323]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  395.707841]  drm_atomic_helper_check_planes+0x110/0x23c
+[  395.707891]  drm_atomic_helper_check+0x4c/0xa0
+[  395.707934]  msm_atomic_check+0xe8/0x104 [msm]
+[  395.708451]  drm_atomic_check_only+0x454/0x958
+[  395.708494]  drm_atomic_commit+0x6c/0xfc
+[  395.708534]  drm_mode_atomic_ioctl+0x588/0xb2c
+[  395.708575]  drm_ioctl_kernel+0xe8/0x134
+[  395.708615]  drm_ioctl+0x270/0x3dc
+[  395.708652]  __arm64_sys_ioctl+0xa8/0xf4
+[  395.708700]  invoke_syscall+0x68/0x114
+[  395.708748]  el0_svc_common+0x94/0xe0
+[  395.708792]  do_el0_svc+0x24/0x30
+[  395.708836]  el0_svc+0x28/0x60
+[  395.708877]  el0t_64_sync_handler+0x68/0xdc
+[  395.708918]  el0t_64_sync+0x15c/0x160
+[  395.708960] ---[ end trace 0000000000000000 ]---
+[  438.254864] ipa 7900000.ipa: error -110 awaiting init driver response
+[  438.682980] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  438.683066] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  438.683117] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  438.683297] remoteproc remoteproc0: handling crash #8 in 4080000.remoteproc
+[  438.683336] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  438.699239] wwan wwan0: port wwan0at0 disconnected
+[  438.701424] wwan wwan0: port wwan0at1 disconnected
+[  439.721480] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  440.734879] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  441.748018] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  442.761788] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  443.774864] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  444.788319] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  445.801562] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  446.814649] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  446.818637] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  446.821519] PDM: no support for the platform, userspace daemon might be required.
+[  446.821631] probe of qcom_common.pd-mapper.0 returned 19 after 325 usecs
+[  446.881469] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  447.828239] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 130 usecs
+[  447.828535] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 702 usecs
+[  447.829994] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  447.924114] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  448.500824] wwan wwan0: port wwan0at0 attached
+[  448.500901] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 746 usecs
+[  448.501641] wwan wwan0: port wwan0at1 attached
+[  448.501706] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 695 usecs
+[  499.694808] ipa 7900000.ipa: error -110 awaiting init driver response
+[  500.122924] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  500.123011] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  500.123068] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  500.123124] remoteproc remoteproc0: handling crash #9 in 4080000.remoteproc
+[  500.123155] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  500.143659] wwan wwan0: port wwan0at0 disconnected
+[  500.151400] wwan wwan0: port wwan0at1 disconnected
+[  501.188195] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  502.201567] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  503.215089] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  504.228131] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  505.241525] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  506.254873] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  507.268202] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  508.281527] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  508.286603] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  508.288447] PDM: no support for the platform, userspace daemon might be required.
+[  508.288500] probe of qcom_common.pd-mapper.0 returned 19 after 150 usecs
+[  508.344794] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  509.313355] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  509.314367] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 522 usecs
+[  509.315084] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 185 usecs
+[  509.315361] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  509.403049] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  509.993962] wwan wwan0: port wwan0at0 attached
+[  509.994066] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 12497 usecs
+[  509.996809] wwan wwan0: port wwan0at1 attached
+[  509.996927] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 2115 usecs
+[  561.134812] ipa 7900000.ipa: error -110 awaiting init driver response
+[  561.809962] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  561.810033] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  561.810086] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  561.810257] remoteproc remoteproc0: handling crash #10 in 4080000.remoteproc
+[  561.810296] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  561.832019] wwan wwan0: port wwan0at0 disconnected
+[  561.842746] wwan wwan0: port wwan0at1 disconnected
+[  562.868343] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  563.881558] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  564.894778] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  565.907812] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  566.921146] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  567.934892] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  568.948228] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  569.961141] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  569.966471] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  569.968031] PDM: no support for the platform, userspace daemon might be required.
+[  569.968077] probe of qcom_common.pd-mapper.0 returned 19 after 140 usecs
+[  570.028086] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  570.981060] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 151 usecs
+[  570.981146] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 599 usecs
+[  570.982462] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  571.071876] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  571.649387] wwan wwan0: port wwan0at0 attached
+[  571.649490] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 778 usecs
+[  571.649967] wwan wwan0: port wwan0at1 attached
+[  571.650050] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 384 usecs
+[  622.574714] ipa 7900000.ipa: error -110 awaiting init driver response
+[  623.002790] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  623.002878] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  623.002938] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  623.002996] remoteproc remoteproc0: handling crash #11 in 4080000.remoteproc
+[  623.003028] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  623.022479] wwan wwan0: port wwan0at0 disconnected
+[  623.025828] wwan wwan0: port wwan0at1 disconnected
+[  624.068280] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  625.081541] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  626.094698] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  627.108187] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  628.121656] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  629.134866] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  630.148212] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  631.161574] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  631.165608] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  631.168356] PDM: no support for the platform, userspace daemon might be required.
+[  631.168442] probe of qcom_common.pd-mapper.0 returned 19 after 253 usecs
+[  631.224617] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  632.253645] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 168 usecs
+[  632.253716] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 621 usecs
+[  632.255201] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  632.354025] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  632.941359] wwan wwan0: port wwan0at0 attached
+[  632.941453] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 1082 usecs
+[  632.943541] wwan wwan0: port wwan0at1 attached
+[  632.943618] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 525 usecs
+[  684.014756] ipa 7900000.ipa: error -110 awaiting init driver response
+[  684.359685] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  684.359762] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  684.359811] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  684.359979] remoteproc remoteproc0: handling crash #12 in 4080000.remoteproc
+[  684.360018] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  684.381647] wwan wwan0: port wwan0at0 disconnected
+[  684.384346] wwan wwan0: port wwan0at1 disconnected
+[  685.401508] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  686.414632] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  687.428092] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  688.441277] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  689.454743] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  690.468085] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  691.416143] ------------[ cut here ]------------
+[  691.416206] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#3: phoc/14441
+[  691.416784] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  691.417620]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  691.417925] CPU: 3 UID: 10000 PID: 14441 Comm: phoc Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  691.417973] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  691.417999] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  691.418028] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  691.418065] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  691.418584] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  691.419097] sp : ffff8000898eb900
+[  691.419123] x29: ffff8000898eb900 x28: ffff0000276aa800 x27: 0000000000000000
+[  691.419186] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  691.419245] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  691.419303] x20: ffff000022d2ee20 x19: ffff000024b5bd40 x18: ffff800087ab5080
+[  691.419361] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  691.419419] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  691.419477] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 62141b3403b61800
+[  691.419535] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff00004bebea00
+[  691.419592] x5 : ffff000022d2ee00 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  691.419650] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff000022d2ee00
+[  691.419708] Call trace:
+[  691.419736]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  691.420264]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  691.420783]  drm_atomic_helper_check_planes+0x110/0x23c
+[  691.420833]  drm_atomic_helper_check+0x4c/0xa0
+[  691.420875]  msm_atomic_check+0xe8/0x104 [msm]
+[  691.421393]  drm_atomic_check_only+0x454/0x958
+[  691.421437]  drm_atomic_commit+0x6c/0xfc
+[  691.421477]  drm_mode_atomic_ioctl+0x588/0xb2c
+[  691.421518]  drm_ioctl_kernel+0xe8/0x134
+[  691.421558]  drm_ioctl+0x270/0x3dc
+[  691.421595]  __arm64_sys_ioctl+0xa8/0xf4
+[  691.421643]  invoke_syscall+0x68/0x114
+[  691.421691]  el0_svc_common+0x94/0xe0
+[  691.421735]  do_el0_svc+0x24/0x30
+[  691.421779]  el0_svc+0x28/0x60
+[  691.421821]  el0t_64_sync_handler+0x68/0xdc
+[  691.421862]  el0t_64_sync+0x15c/0x160
+[  691.421903] ---[ end trace 0000000000000000 ]---
+[  691.481229] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  692.494586] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  692.497870] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  692.499558] PDM: no support for the platform, userspace daemon might be required.
+[  692.499623] probe of qcom_common.pd-mapper.0 returned 19 after 201 usecs
+[  692.558183] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  694.075885] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 896 usecs
+[  694.075993] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 242 usecs
+[  694.077389] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  694.180896] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  694.769252] wwan wwan0: port wwan0at0 attached
+[  694.769385] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 5320 usecs
+[  694.770820] wwan wwan0: port wwan0at1 attached
+[  694.770974] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 1071 usecs
+[  745.454644] ipa 7900000.ipa: error -110 awaiting init driver response
+[  746.129837] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  746.129909] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  746.129945] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  746.130077] remoteproc remoteproc0: handling crash #13 in 4080000.remoteproc
+[  746.130103] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  746.147545] wwan wwan0: port wwan0at0 disconnected
+[  746.156063] wwan wwan0: port wwan0at1 disconnected
+[  747.187974] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  748.201338] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  749.214703] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  750.227821] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  751.241597] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  752.254649] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  753.268156] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  754.281257] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  754.284901] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  754.287139] PDM: no support for the platform, userspace daemon might be required.
+[  754.287327] probe of qcom_common.pd-mapper.0 returned 19 after 383 usecs
+[  754.348193] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  755.331082] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 171 usecs
+[  755.331154] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 607 usecs
+[  755.333274] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  755.436529] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  756.025327] wwan wwan0: port wwan0at0 attached
+[  756.025441] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 898 usecs
+[  756.031693] wwan wwan0: port wwan0at1 attached
+[  756.031799] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 840 usecs
+[  806.894722] ipa 7900000.ipa: error -110 awaiting init driver response
+[  807.322778] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  807.322866] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  807.322915] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  807.323084] remoteproc remoteproc0: handling crash #14 in 4080000.remoteproc
+[  807.323124] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  807.348968] wwan wwan0: port wwan0at0 disconnected
+[  807.364879] wwan wwan0: port wwan0at1 disconnected
+[  808.388112] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  809.401445] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  810.414793] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  811.431232] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  812.441278] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  813.454777] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  814.468063] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  815.481122] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  815.484217] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  815.485543] PDM: no support for the platform, userspace daemon might be required.
+[  815.485762] probe of qcom_common.pd-mapper.0 returned 19 after 319 usecs
+[  815.544683] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  816.485758] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 487 usecs
+[  816.485817] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 167 usecs
+[  816.486833] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  816.586732] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  817.168274] wwan wwan0: port wwan0at0 attached
+[  817.168386] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 900 usecs
+[  817.169539] wwan wwan0: port wwan0at1 attached
+[  817.169613] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 617 usecs
+[  868.334769] ipa 7900000.ipa: error -110 awaiting init driver response
+[  868.762945] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  868.763013] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  868.763071] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  868.763128] remoteproc remoteproc0: handling crash #15 in 4080000.remoteproc
+[  868.763160] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  868.784811] wwan wwan0: port wwan0at0 disconnected
+[  868.788711] wwan wwan0: port wwan0at1 disconnected
+[  869.828121] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  870.841490] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  871.854797] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  872.868117] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  873.881458] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  874.894738] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  875.907808] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  876.921381] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  876.925647] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  876.927212] PDM: no support for the platform, userspace daemon might be required.
+[  876.927262] probe of qcom_common.pd-mapper.0 returned 19 after 159 usecs
+[  876.988172] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  877.940466] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 488 usecs
+[  877.940500] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 136 usecs
+[  877.942328] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  878.036882] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  878.631224] wwan wwan0: port wwan0at0 attached
+[  878.631311] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 7530 usecs
+[  878.659721] wwan wwan0: port wwan0at1 attached
+[  878.660311] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 14709 usecs
+[  929.774772] ipa 7900000.ipa: error -110 awaiting init driver response
+[  930.202787] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  930.202873] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  930.202923] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  930.203100] remoteproc remoteproc0: handling crash #16 in 4080000.remoteproc
+[  930.203139] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  930.221596] wwan wwan0: port wwan0at0 disconnected
+[  930.227251] wwan wwan0: port wwan0at1 disconnected
+[  931.241551] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  932.254599] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  933.268049] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  934.281255] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  935.295042] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  936.308139] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  937.321437] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  938.334710] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  938.338909] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  938.342081] PDM: no support for the platform, userspace daemon might be required.
+[  938.342167] probe of qcom_common.pd-mapper.0 returned 19 after 260 usecs
+[  938.401237] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[  939.368706] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 148 usecs
+[  939.368912] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 612 usecs
+[  939.369881] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[  939.464081] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[  940.046848] wwan wwan0: port wwan0at0 attached
+[  940.046914] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 760 usecs
+[  940.048382] wwan wwan0: port wwan0at1 attached
+[  940.048451] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 672 usecs
+[  988.803186] ------------[ cut here ]------------
+[  988.803247] WARNING: drivers/gpu/drm/msm/disp/mdp5/mdp5_pipe.c:138 at mdp5_pipe_release+0xcc/0xdc [msm], CPU#3: phoc/14441
+[  988.803829] Modules linked in: rpmsg_wwan_ctrl rfcomm algif_hash algif_skcipher af_alg bnep wcn36xx(O) mac80211 btqcomsmd btqca cfg80211 bluetooth libarc4 cpufreq_conservative rfkill wcnss_ctrl qcom_smgr_mag qcom_smgr_gyro qcom_smgr_prox qcom_smgr_accel q6voice_dai q6afe_dai q6voice q6afe_clocks q6asm_dai q6routing qcom_smgr sns_smgr q6adm q6cvs q6cvp q6afe q6mvm q6asm q6voice_common q6core snd_q6dsp_common apr pdr_interface qcom_pd_mapper qcom_sns_reg qcom_pdr_msg leds_is31fl319x qcom_q6v5_pas snd_soc_tpa6130a2 snd_soc_apq8016_sbc snd_soc_qcom_common snd_soc_msm8916_digital ipa2_lite qcom_wcnss_pil qcom_q6v5_mss qcom_pil_info qcom_q6v5 qcom_spmi_haptics leds_qcom_flash_v1 qcom_common imx258 qcom_rng v4l2_cci rng_core snd_soc_msm8916_analog ledtrig_pattern qcom_camss v4l2_fwnode videobuf2_v4l2 videobuf2_dma_sg videobuf2_memops leds_sgm3140 videobuf2_common v4l2_flash_led_class i2c_qcom_cci v4l2_async gpio_shared_proxy videodev mc led_class_flash snd_soc_aw8738 qcom_memshare nft_reject_inet nft_reject nf_reject_ipv6
+[  988.804667]  nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables uhid nfnetlink fuse usb_f_ncm u_ether extcon_usbc_tusb320 typec goodix_ts msm drm_display_helper cec ubwc_config mdt_loader gpu_sched drm_gpuvm evdev drm_exec libcomposite
+[  988.804972] CPU: 3 UID: 10000 PID: 14441 Comm: phoc Tainted: G        W  O        7.1.3-shamrock+ #22 PREEMPT 
+[  988.805021] Tainted: [W]=WARN, [O]=OOT_MODULE
+[  988.805046] Hardware name: General Mobile GM 5 Plus (shamrock) (DT)
+[  988.805075] pstate: 80000005 (Nzcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  988.805112] pc : mdp5_pipe_release+0xcc/0xdc [msm]
+[  988.805631] lr : mdp5_pipe_release+0x34/0xdc [msm]
+[  988.806150] sp : ffff8000898eb900
+[  988.806177] x29: ffff8000898eb900 x28: ffff0000276aa800 x27: 0000000000000000
+[  988.806239] x26: 0000000000000038 x25: ffff800079672448 x24: 0000000000000000
+[  988.806297] x23: 0000000000000000 x22: ffff000025a52088 x21: ffff00002492e080
+[  988.806355] x20: ffff00002f0cca20 x19: ffff000024b5bd40 x18: ffff800087ab5080
+[  988.806414] x17: 00000000ce3008f9 x16: 00000000ce3008f9 x15: 0000000000000000
+[  988.806472] x14: 0000000000000000 x13: 0000000000000000 x12: 0000000000000000
+[  988.806529] x11: 0000000000000000 x10: ffff0000473cd200 x9 : 62141b3403b61800
+[  988.806587] x8 : 0000000000000000 x7 : 0000000000000000 x6 : ffff000026ce6780
+[  988.806644] x5 : ffff00002f0cca00 x4 : ffff00002492e868 x3 : ffff8000810192eb
+[  988.806702] x2 : 0000000000000004 x1 : ffff000023ebc010 x0 : ffff00002f0cca00
+[  988.806761] Call trace:
+[  988.806787]  mdp5_pipe_release+0xcc/0xdc [msm] (P)
+[  988.807309]  mdp5_plane_atomic_check+0x248/0x3a0 [msm]
+[  988.807828]  drm_atomic_helper_check_planes+0x110/0x23c
+[  988.807878]  drm_atomic_helper_check+0x4c/0xa0
+[  988.807921]  msm_atomic_check+0xe8/0x104 [msm]
+[  988.808439]  drm_atomic_check_only+0x454/0x958
+[  988.808483]  drm_atomic_commit+0x6c/0xfc
+[  988.808523]  drm_mode_atomic_ioctl+0x588/0xb2c
+[  988.808564]  drm_ioctl_kernel+0xe8/0x134
+[  988.808603]  drm_ioctl+0x270/0x3dc
+[  988.808640]  __arm64_sys_ioctl+0xa8/0xf4
+[  988.808688]  invoke_syscall+0x68/0x114
+[  988.808735]  el0_svc_common+0x94/0xe0
+[  988.808779]  do_el0_svc+0x24/0x30
+[  988.808823]  el0_svc+0x28/0x60
+[  988.808865]  el0t_64_sync_handler+0x68/0xdc
+[  988.808907]  el0t_64_sync+0x15c/0x160
+[  988.808949] ---[ end trace 0000000000000000 ]---
+[  991.214592] ipa 7900000.ipa: error -110 awaiting init driver response
+[  991.642995] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[  991.643050] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[  991.643072] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[  991.643187] remoteproc remoteproc0: handling crash #17 in 4080000.remoteproc
+[  991.643201] remoteproc remoteproc0: recovering 4080000.remoteproc
+[  991.677570] wwan wwan0: port wwan0at0 disconnected
+[  991.682685] wwan wwan0: port wwan0at1 disconnected
+[  992.708529] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[  993.721437] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[  994.734566] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[  995.748000] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[  996.761497] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[  997.774709] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[  998.787999] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[  999.801366] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[  999.806151] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[  999.810012] PDM: no support for the platform, userspace daemon might be required.
+[  999.810123] probe of qcom_common.pd-mapper.0 returned 19 after 342 usecs
+[  999.871622] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[ 1001.301760] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 317 usecs
+[ 1001.301875] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 267 usecs
+[ 1001.303604] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[ 1001.406679] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[ 1002.018002] wwan wwan0: port wwan0at0 attached
+[ 1002.018112] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 17970 usecs
+[ 1002.019099] wwan wwan0: port wwan0at1 attached
+[ 1002.019275] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 600 usecs
+[ 1052.654665] ipa 7900000.ipa: error -110 awaiting init driver response
+[ 1053.329885] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[ 1053.329966] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[ 1053.330020] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[ 1053.330186] remoteproc remoteproc0: handling crash #18 in 4080000.remoteproc
+[ 1053.330225] remoteproc remoteproc0: recovering 4080000.remoteproc
+[ 1053.350170] wwan wwan0: port wwan0at0 disconnected
+[ 1053.361312] wwan wwan0: port wwan0at1 disconnected
+[ 1054.388216] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[ 1055.401394] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[ 1056.414722] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[ 1057.427993] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[ 1058.441693] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[ 1059.454831] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[ 1060.468103] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[ 1061.481394] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[ 1061.486414] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[ 1061.489098] PDM: no support for the platform, userspace daemon might be required.
+[ 1061.489180] probe of qcom_common.pd-mapper.0 returned 19 after 250 usecs
+[ 1061.547888] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[ 1062.508354] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 176 usecs
+[ 1062.508594] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 695 usecs
+[ 1062.509787] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[ 1062.602395] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[ 1063.184386] wwan wwan0: port wwan0at0 attached
+[ 1063.184536] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 7694 usecs
+[ 1063.186844] wwan wwan0: port wwan0at1 attached
+[ 1063.186999] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 848 usecs
+[ 1114.094678] ipa 7900000.ipa: error -110 awaiting init driver response
+[ 1114.522812] qcom-q6v5-mss 4080000.remoteproc: fatal error received: ipa_bam.c:726:IPA Assert: ipa_bam_hw_pipe_get_sw_ofst_reg(pipe_num) == 0 faile
+[ 1114.522891] remoteproc remoteproc0: crash detected in 4080000.remoteproc: type fatal error
+[ 1114.522941] qcom-q6v5-mss 4080000.remoteproc: Handover signaled, but it already happened
+[ 1114.523110] remoteproc remoteproc0: handling crash #19 in 4080000.remoteproc
+[ 1114.523149] remoteproc remoteproc0: recovering 4080000.remoteproc
+[ 1114.547091] wwan wwan0: port wwan0at0 disconnected
+[ 1114.550139] wwan wwan0: port wwan0at1 disconnected
+[ 1115.561206] ipa 7900000.ipa: failed to reset 6 pipe: -110
+[ 1116.574728] ipa 7900000.ipa: failed to reset 7 pipe: -110
+[ 1117.588061] ipa 7900000.ipa: failed to reset 11 pipe: -110
+[ 1118.601193] ipa 7900000.ipa: failed to reset 13 pipe: -110
+[ 1119.614812] ipa 7900000.ipa: failed to reset 8 pipe: -110
+[ 1120.628039] ipa 7900000.ipa: failed to reset 9 pipe: -110
+[ 1121.641308] ipa 7900000.ipa: failed to reset 12 pipe: -110
+[ 1122.654524] ipa 7900000.ipa: failed to reset 14 pipe: -110
+[ 1122.658655] remoteproc remoteproc0: stopped remote processor 4080000.remoteproc
+[ 1122.660825] PDM: no support for the platform, userspace daemon might be required.
+[ 1122.660899] probe of qcom_common.pd-mapper.0 returned 19 after 222 usecs
+[ 1122.724675] qcom-q6v5-mss 4080000.remoteproc: MBA booted without debug policy, loading mpss
+[ 1123.686685] probe of remoteproc0:smd-edge.rpmsg_ctrl.0.0 returned 0 after 864 usecs
+[ 1123.686770] probe of remoteproc0:smd-edge.IPCRTR.-1.-1 returned 0 after 273 usecs
+[ 1123.688492] remoteproc remoteproc0: remote processor 4080000.remoteproc is now up
+[ 1123.791960] qcom-memshare memshare: Got a request from unknown client (id=1, proc=0)
+[ 1124.368696] wwan wwan0: port wwan0at0 attached
+[ 1124.368786] probe of remoteproc0:smd-edge.DATA1.-1.-1 returned 0 after 706 usecs
+[ 1124.369486] wwan wwan0: port wwan0at1 attached
+[ 1124.369598] probe of remoteproc0:smd-edge.DATA4.-1.-1 returned 0 after 631 usecs
+[ 1175.534778] ipa 7900000.ipa: error -110 awaiting init driver response

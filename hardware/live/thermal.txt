@@ -1,0 +1,103 @@
+/sys/class/thermal/thermal_zone0 qcom-battery 37500
+/sys/class/thermal/thermal_zone1 aoss0-thermal 48000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+/sys/class/thermal/thermal_zone10 cpu0-3-thermal 48000
+cdev0_trip_point
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+/sys/class/thermal/thermal_zone11 gpu-thermal 46000
+cdev0_trip_point
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+/sys/class/thermal/thermal_zone2 modem-thermal 47000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+/sys/class/thermal/thermal_zone3 qdsp-thermal 46000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+/sys/class/thermal/thermal_zone4 camera-thermal 47000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+/sys/class/thermal/thermal_zone5 l2-thermal 49000
+cdev0_trip_point
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+/sys/class/thermal/thermal_zone6 cpu4-thermal 48000
+cdev0_trip_point
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+/sys/class/thermal/thermal_zone7 cpu5-thermal 48000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+/sys/class/thermal/thermal_zone8 cpu6-thermal 50000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+/sys/class/thermal/thermal_zone9 cpu7-thermal 50000
+trip_point_0_hyst
+trip_point_0_temp
+trip_point_0_type
+trip_point_1_hyst
+trip_point_1_temp
+trip_point_1_type
+trip_point_2_hyst
+trip_point_2_temp
+trip_point_2_type
+cooling_device0
+cooling_device1
+cooling_device2
+thermal_zone0
+thermal_zone1
+thermal_zone10
+thermal_zone11
+thermal_zone2
+thermal_zone3
+thermal_zone4
+thermal_zone5
+thermal_zone6
+thermal_zone7
+thermal_zone8
+thermal_zone9

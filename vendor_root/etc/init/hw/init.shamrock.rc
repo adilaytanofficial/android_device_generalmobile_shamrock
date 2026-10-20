@@ -1,0 +1,16 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+import /vendor/etc/init/hw/init.mainline.qcom.rc
+
+# Mount
+on fs
+    mount_all --early
+
+on late-fs
+    mount_all --late
+
+on early-boot
+    setprop ro.sf.lcd_density 420
