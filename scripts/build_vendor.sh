@@ -30,11 +30,27 @@ mkdir -p "$OUT/firmware/qcom"
 cp -a "$W/vendor_root/firmware/." "$OUT/firmware/"
 cp -a "$W/vendor_root/firmware/a420_pfp.fw" "$W/vendor_root/firmware/a420_pm4.fw" "$OUT/firmware/qcom/"
 
+# Stock modem/adsp/wcnss firmware lives on the modem (vfat) and persist partitions,
+# mounted at /mnt/vendor/{modem,persist} by init.shamrock.rc. Symlink it into
+# /vendor/firmware like pmOS msm-firmware-loader does.
+while read -r f; do
+    ln -sf "/mnt/vendor/modem/image/$f" "$OUT/firmware/$f"
+done < "$W/device/shamrock_vendor/fw_modem_links.txt"
+mkdir -p "$OUT/firmware/wlan/prima"
+ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin"
+ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/WCNSS_qcom_wlan_nv.bin"
+
 # Kernel modules (db845c has a symlink to /vendor_dlkm here; shamrock has no vendor_dlkm)
 rm -f "$OUT/lib/modules"
 mkdir -p "$OUT/lib/modules"
 cp -a "$W/kernel/vendor_modules/lib/modules/$KVER/." "$OUT/lib/modules/"
-find "$OUT/lib/modules" -name '*.ko' -exec ln -sf {} "$OUT/lib/modules/" \; 2>/dev/null || true
+# Create flat symlinks in /vendor/lib/modules/ using RELATIVE paths so they work on-device.
+# The kernel/  subtree is preserved for modprobe -d; the flat links let insmod fallback work.
+(cd "$OUT/lib/modules" && find kernel -name '*.ko' | while read rel; do
+    base=$(basename "$rel")
+    # Skip if a real file with that name already exists at the flat level
+    [ -e "$base" ] || ln -sf "$rel" "$base"
+done)
 
 # Input
 mkdir -p "$OUT/usr/keylayout" "$OUT/usr/idc"

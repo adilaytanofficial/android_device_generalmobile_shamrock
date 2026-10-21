@@ -17,3 +17,8 @@ prebuilt/
 *.png
 hardware/firmware/
 hardware/partitions/
+
+# Build outputs & logs
+build/
+*.log
+x.log
