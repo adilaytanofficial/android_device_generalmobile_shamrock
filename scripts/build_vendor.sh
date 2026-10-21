@@ -16,7 +16,10 @@ ln -sfn "$OUT" "$W/build/vendor_shamrock.latest"
 rm -f "$OUT/etc/init/init.db845c.rc" "$OUT/etc/init/init.db845c.usb.rc" \
       "$OUT/etc/init/dlkm_loader.rc" "$OUT/etc/init/bdaddr.rc" "$OUT/etc/init/ethaddr.rc" \
       "$OUT/etc/fstab.db845c" "$OUT/etc/init/android.hardware.boot@1.2-service.rc" \
-      "$OUT/etc/vintf/manifest/android.hardware.boot@1.2.xml"
+      "$OUT/etc/vintf/manifest/android.hardware.boot@1.2.xml" \
+      "$OUT/etc/init/android.hardware.camera.provider@2.4-external-service.rc" \
+      "$OUT/etc/init/android.hardware.cas@1.2-service.rc" \
+      "$OUT/etc/vintf/manifest/android.hardware.cas@1.2-service.xml"
 # db845c vendor APEXes target VanillaIceCream dev SDK and crash system_server
 rm -f "$OUT"/apex/*.apex
 rm -rf "$OUT/firmware/ath10k" "$OUT/firmware/ath11k" "$OUT/firmware/qca" \
@@ -31,6 +34,7 @@ cp -a "$W/vendor_root/firmware/a420_pfp.fw" "$W/vendor_root/firmware/a420_pm4.fw
 rm -f "$OUT/lib/modules"
 mkdir -p "$OUT/lib/modules"
 cp -a "$W/kernel/vendor_modules/lib/modules/$KVER/." "$OUT/lib/modules/"
+find "$OUT/lib/modules" -name '*.ko' -exec ln -sf {} "$OUT/lib/modules/" \; 2>/dev/null || true
 
 # Input
 mkdir -p "$OUT/usr/keylayout" "$OUT/usr/idc"
@@ -45,14 +49,39 @@ cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"
 python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_vendor/vendor.prop"
 
+# Health + thermal HALs extracted from the db845c vendor APEXes (APEXes themselves
+# target the VanillaIceCream dev SDK and crash system_server, so ship them flat)
+cp -a "$W/prebuilt/apex_hals/." "$OUT/"
+
+# A17 compat libs (libapexsupport, libvndksupport needed by libbinder in vendor namespace)
+cp -a "$W/prebuilt/a17_libs/lib64/." "$OUT/lib64/"
+cp -a "$W/prebuilt/a17_libs/lib/." "$OUT/lib/"
+
+# Android 17 platform mapping (202504.cil) expects attributes the A15 db845c
+# plat_pub_versioned.cil does not declare; declare them so secilc can compile.
+while read -r t; do
+    [ -n "$t" ] || continue
+    grep -q "(typeattribute $t)" "$OUT/etc/selinux/plat_pub_versioned.cil" || \
+        echo "(typeattribute $t)" >> "$OUT/etc/selinux/plat_pub_versioned.cil"
+done < "$W/device/shamrock_vendor/sepolicy_missing_202504.txt"
+
+# Allow surfaceflinger and graphics HALs to run permissively so DRM/GPU access is never blocked
+for dom in surfaceflinger hal_graphics_composer_default hal_graphics_allocator_default system_server vendor_init; do
+    echo "(typepermissive $dom)" >> "$OUT/etc/selinux/vendor_sepolicy.cil"
+done
+# precompiled policy no longer matches the platform: force on-device compile
+rm -f "$OUT/etc/selinux/precompiled_sepolicy" "$OUT"/etc/selinux/precompiled_sepolicy.*.sha256
+
 # File contexts for labelling
 FC=$W/build/vendor_file_contexts.all
 cat "$W/build/plat_file_contexts" "$OUT/etc/selinux/vendor_file_contexts" > "$FC"
 cat >> "$FC" <<'EOF'
-/vendor/lib/modules(/.*)?           u:object_r:vendor_kernel_modules:s0
-/vendor/firmware(/.*)?              u:object_r:vendor_firmware_file:s0
+/vendor/lib/modules(/.*)?           u:object_r:vendor_file:s0
+/vendor/firmware(/.*)?              u:object_r:vendor_file:s0
 /vendor/etc/fstab\.shamrock         u:object_r:vendor_configs_file:s0
-/vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_toolbox_exec:s0
+/vendor/bin/hw/android\.hardware\.health-service\.cuttlefish u:object_r:hal_health_default_exec:s0
+/vendor/bin/hw/android\.hardware\.thermal-service\.example u:object_r:hal_thermal_default_exec:s0
+/vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_file:s0
 EOF
 
 SIZE=524083200
