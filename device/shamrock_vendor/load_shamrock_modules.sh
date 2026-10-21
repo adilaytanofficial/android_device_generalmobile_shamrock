@@ -8,6 +8,6 @@ for m in msm goodix_ts himax_hx852x qcom_common qcom_pil_info typec zram \
          snd_soc_lpass_apq8016 snd_soc_apq8016_sbc \
          venus_core venus_dec venus_enc pm8xxx_vibrator qcom_spmi_haptics \
          leds_qcom_lpg qcom_rng evdev uhid uinput tun; do
-    /system/bin/modprobe -d $D $m 2>/dev/null
+    /system/bin/modprobe -d $D $m 2>/dev/null || insmod "$D/$m.ko" 2>/dev/null
 done
 exit 0

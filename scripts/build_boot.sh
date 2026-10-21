@@ -36,6 +36,7 @@ for f in "$OUT"/lib/modules/*.ko; do echo "$(basename "$f"):" >> "$OUT/lib/modul
 cat "$K/arch/arm64/boot/Image.gz" "$K/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dtb" > "$W/build/Image.gz-dtb"
 
 CMDLINE="earlycon clk_ignore_unused regulator_ignore_unused pd_ignore_unused fbcon=map:9 \
+qcom_wdt.enable=0 nowatchdog \
 androidboot.hardware=shamrock androidboot.boot_devices=soc@0/7824900.mmc \
 androidboot.selinux=permissive androidboot.android_dt_dir=/nonexistent/ \
 androidboot.verifiedbootstate=orange androidboot.veritymode=disabled \
