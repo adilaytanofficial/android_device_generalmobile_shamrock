@@ -43,7 +43,18 @@ ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/WCNSS_qcom_wlan
 # Kernel modules (db845c has a symlink to /vendor_dlkm here; shamrock has no vendor_dlkm)
 rm -f "$OUT/lib/modules"
 mkdir -p "$OUT/lib/modules"
-cp -a "$W/kernel/vendor_modules/lib/modules/$KVER/." "$OUT/lib/modules/"
+# Kernel modules — use the most recent installed modules tree.
+# modules_out is populated by `make modules_install INSTALL_MOD_PATH=...`
+# Fall back to the last known-good backup if modules_out is empty.
+_MOD_SRC=""
+for _d in "$W/kernel/modules_out" "$W/kernel/vendor_modules.old.1792540257" "$W/kernel/vendor_modules"; do
+    if [ -n "$(find "$_d/lib/modules/$KVER/kernel" -name '*.ko' -maxdepth 5 2>/dev/null | head -1)" ]; then
+        _MOD_SRC="$_d"; break
+    fi
+done
+[ -n "$_MOD_SRC" ] || { echo "ERROR: no kernel modules found for $KVER"; exit 1; }
+echo "Using kernel modules from: $_MOD_SRC"
+cp -a "$_MOD_SRC/lib/modules/$KVER/." "$OUT/lib/modules/"
 # Create flat symlinks in /vendor/lib/modules/ using RELATIVE paths so they work on-device.
 # The kernel/  subtree is preserved for modprobe -d; the flat links let insmod fallback work.
 (cd "$OUT/lib/modules" && find kernel -name '*.ko' | while read rel; do
@@ -52,9 +63,18 @@ cp -a "$W/kernel/vendor_modules/lib/modules/$KVER/." "$OUT/lib/modules/"
     [ -e "$base" ] || ln -sf "$rel" "$base"
 done)
 
+# Audio policy (MSM8952 / APQ8016 primary + BT SCO + USB + submix)
+mkdir -p "$OUT/etc"
+cp "$W/device/shamrock_vendor/audio/audio_policy_configuration.xml" "$OUT/etc/audio_policy_configuration.xml"
+cp "$W/device/shamrock_vendor/audio/mixer_paths.xml" "$OUT/etc/mixer_paths.xml"
+
 # Input
 mkdir -p "$OUT/usr/keylayout" "$OUT/usr/idc"
 cp -a "$W/vendor_root/usr/keylayout/." "$OUT/usr/keylayout/"
+
+# Hardware permissions (telephony, wifi, sensors, camera, etc.)
+mkdir -p "$OUT/etc/permissions"
+cp -a "$W/vendor_root/etc/permissions/." "$OUT/etc/permissions/"
 
 # Shamrock config
 cp "$W/device/shamrock_vendor/fstab.shamrock" "$OUT/etc/fstab.shamrock"
@@ -73,6 +93,15 @@ cp -a "$W/prebuilt/apex_hals/." "$OUT/"
 cp -a "$W/prebuilt/a17_libs/lib64/." "$OUT/lib64/"
 cp -a "$W/prebuilt/a17_libs/lib/." "$OUT/lib/"
 
+# RIL (qrild / AIDL radio HAL)
+mkdir -p "$OUT/bin/hw" "$OUT/etc/init" "$OUT/etc/vintf/manifest" "$OUT/lib64"
+cp "$W/ril/qrild/android.hardware.radio-service" "$OUT/bin/hw/"
+chmod 0755 "$OUT/bin/hw/android.hardware.radio-service"
+cp "$W/ril/qrild/android.hardware.radio.rc" "$OUT/etc/init/"
+cp "$W/ril/qrild/android.hardware.radio.xml" "$OUT/etc/vintf/manifest/"
+cp -a "$W/ril/qrild/sysroot/lib64/libqrtr.so" "$OUT/lib64/"
+ln -sf libqrtr.so "$OUT/lib64/libqrtr.so.1"
+
 # Android 17 platform mapping (202504.cil) expects attributes the A15 db845c
 # plat_pub_versioned.cil does not declare; declare them so secilc can compile.
 while read -r t; do
@@ -81,8 +110,8 @@ while read -r t; do
         echo "(typeattribute $t)" >> "$OUT/etc/selinux/plat_pub_versioned.cil"
 done < "$W/device/shamrock_vendor/sepolicy_missing_202504.txt"
 
-# Allow surfaceflinger and graphics HALs to run permissively so DRM/GPU access is never blocked
-for dom in surfaceflinger hal_graphics_composer_default hal_graphics_allocator_default system_server vendor_init; do
+# Allow surfaceflinger, graphics and radio HALs to run permissively
+for dom in surfaceflinger hal_graphics_composer_default hal_graphics_allocator_default system_server vendor_init hal_radio_default rild; do
     echo "(typepermissive $dom)" >> "$OUT/etc/selinux/vendor_sepolicy.cil"
 done
 # precompiled policy no longer matches the platform: force on-device compile
@@ -97,6 +126,7 @@ cat >> "$FC" <<'EOF'
 /vendor/etc/fstab\.shamrock         u:object_r:vendor_configs_file:s0
 /vendor/bin/hw/android\.hardware\.health-service\.cuttlefish u:object_r:hal_health_default_exec:s0
 /vendor/bin/hw/android\.hardware\.thermal-service\.example u:object_r:hal_thermal_default_exec:s0
+/vendor/bin/hw/android\.hardware\.radio-service u:object_r:hal_radio_default_exec:s0
 /vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_file:s0
 EOF
 
