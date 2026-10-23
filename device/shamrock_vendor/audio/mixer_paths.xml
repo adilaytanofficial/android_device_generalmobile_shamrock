@@ -1,0 +1,64 @@
+<mixer>
+    <!-- MSM8952 / APQ8016 (gm-shamrock) mixer paths
+         Card: snd_soc_apq8016_sbc / lpass
+         Codec: msm8916-wcd (analog + digital)
+    -->
+
+    <!-- Speaker playback via primary MI2S -->
+    <path name="speaker">
+        <ctl name="RX3 MIX1 INP1" value="RX1" />
+        <ctl name="RX4 MIX1 INP1" value="RX2" />
+        <ctl name="RDAC3 MUX" value="RX3" />
+        <ctl name="RDAC4 MUX" value="RX4" />
+        <ctl name="SPK DAC Switch" value="1" />
+        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    </path>
+
+    <!-- Earpiece playback -->
+    <path name="earpiece">
+        <ctl name="RX1 MIX1 INP1" value="RX1" />
+        <ctl name="HPHL DAC Switch" value="1" />
+        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    </path>
+
+    <!-- Headphone playback -->
+    <path name="headphones">
+        <ctl name="RX1 MIX1 INP1" value="RX1" />
+        <ctl name="RX2 MIX1 INP1" value="RX2" />
+        <ctl name="HPHL DAC Switch" value="1" />
+        <ctl name="HPHR DAC Switch" value="1" />
+        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    </path>
+
+    <!-- Built-in mic capture -->
+    <path name="mic">
+        <ctl name="ADC1 Volume" value="3" />
+        <ctl name="MultiMedia1 Mixer PRI_MI2S_TX" value="1" />
+    </path>
+
+    <!-- Headset mic -->
+    <path name="headset-mic">
+        <ctl name="ADC2 Volume" value="3" />
+        <ctl name="MultiMedia1 Mixer PRI_MI2S_TX" value="1" />
+    </path>
+
+    <!-- Voice call: speaker + mic -->
+    <path name="voice-speaker">
+        <ctl name="RX3 MIX1 INP1" value="RX1" />
+        <ctl name="RDAC3 MUX" value="RX3" />
+        <ctl name="SPK DAC Switch" value="1" />
+        <ctl name="PRI_MI2S_RX Voice Mixer CSVoice" value="1" />
+        <ctl name="ADC1 Volume" value="3" />
+        <ctl name="Voice Mixer PRI_MI2S_TX" value="1" />
+    </path>
+
+    <!-- Voice call: earpiece + mic -->
+    <path name="voice-earpiece">
+        <ctl name="RX1 MIX1 INP1" value="RX1" />
+        <ctl name="HPHL DAC Switch" value="1" />
+        <ctl name="PRI_MI2S_RX Voice Mixer CSVoice" value="1" />
+        <ctl name="ADC1 Volume" value="3" />
+        <ctl name="Voice Mixer PRI_MI2S_TX" value="1" />
+    </path>
+
+</mixer>
