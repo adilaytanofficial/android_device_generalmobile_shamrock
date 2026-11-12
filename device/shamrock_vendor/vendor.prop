@@ -42,3 +42,7 @@ ro.product.vendor.marketname=General Mobile GM 5 Plus
 ro.product.marketname=General Mobile GM 5 Plus
 ro.vndk.version=34
 ro.board.first_api_level=34
+
+# MDP5 on msm8952 has 4 pipes, 8 SMP blocks and one scaler (VIG0): composite layers that need scaling on the GPU
+# so the other layers can go to MDP planes (measured: failed test commits 23% -> 0.06%, GPU pixel share 70% -> 17%)
+vendor.hwc.drm.scale_with_gpu=1
