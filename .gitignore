@@ -22,3 +22,14 @@ hardware/partitions/
 build/
 *.log
 x.log
+
+# third-party clones (own .git), GSI images, build output, local logs
+external/
+gsi17/
+gsi_lineage24/
+out/
+lk2nd_boot_log.txt
+ramoops_console.txt
+*.orig*
+ril/
+src_drm_hwcomposer/
