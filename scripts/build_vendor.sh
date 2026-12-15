@@ -83,6 +83,7 @@ cp "$W/device/shamrock_vendor/ueventd.rc" "$OUT/etc/ueventd.rc"
 cp "$W/device/shamrock_vendor/Goodix_Capacitive_TouchScreen.idc" "$OUT/usr/idc/"
 cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_modules.sh"
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"
+install -m 0755 "$W/device/shamrock_vendor/start_shamrock_rproc.sh" "$OUT/bin/start_shamrock_rproc.sh"
 python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_vendor/vendor.prop"
 
 # Health + thermal HALs extracted from the db845c vendor APEXes (APEXes themselves
@@ -141,6 +142,7 @@ cat >> "$FC" <<'EOF'
 /vendor/bin/hw/android\.hardware\.thermal-service\.example u:object_r:hal_thermal_default_exec:s0
 /vendor/bin/hw/android\.hardware\.radio-service u:object_r:hal_radio_default_exec:s0
 /vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_file:s0
+/vendor/bin/start_shamrock_rproc\.sh u:object_r:vendor_file:s0
 EOF
 
 SIZE=524083200
