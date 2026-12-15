@@ -39,3 +39,16 @@ Device had 14% at 04:3x and 3-4% an hour later, while the UI kept showing "85%".
   profile integrity bit 1, `profile_matches_stock_l9300: yes`. The "profile lost" hypothesis is not needed for the 85% issue.
 - Framework still reports level 85 / 3600 mV / 25 C while kernel and the health HAL say 65% / 4.09 V / 43 C; the status bar
   shows "85". Nothing in the image sets it (no `cmd battery set` anywhere). Open: why BatteryService keeps its first values.
+
+## Fixed 2026-12-16 (7bedada): framework battery level was the cuttlefish HAL's fake values
+- Cause (proven): the vendor ships `android.hardware.health-service.cuttlefish` (db845c `com.google.cf.health.apex`),
+  class `aidl::...::health::HealthImpl`. Its `UpdateHealthInfo()` overwrites the sysfs readings with constants
+  (level 85, 3600 mV, 250 = 25 C, AC+USB online, max 500 mA / 5 V, charge counter 1900000), and getCapacity,
+  getChargeStatus, getChargeCounterUah, getCurrentNow/Average, getBatteryHealthData return fixed values
+  (source: `reference/mainline_generic/hals/health/CuttlefishHealth.cpp`; symbol names from the binary's `.gnu_debugdata`).
+  The healthd log line (`battery l=77 v=3834 ...`) is printed before the overwrite, which is why it looked right.
+- Fix: `scripts/patch_health_hal.py` points the 7 overridden vtable slots of HealthImpl back to the base
+  `Health` methods in the same binary (12 bytes, md5-checked input). Called from `build_vendor.sh`.
+- Result after flashing the rebuilt vendor (no bind mount): `dumpsys battery` level 75 = sysfs 75, voltage 3820,
+  temp 39.0 C, AC false / USB true. Charge counter now 0 (no `charge_counter` in sysfs), max charging voltage 0.
+- Previous vendor image kept as `build/vendor_shamrock.img.before-healthfix`.
