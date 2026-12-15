@@ -88,6 +88,11 @@ python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_
 # Health + thermal HALs extracted from the db845c vendor APEXes (APEXes themselves
 # target the VanillaIceCream dev SDK and crash system_server, so ship them flat)
 cp -a "$W/prebuilt/apex_hals/." "$OUT/"
+# Cuttlefish health HAL overwrites the real battery with fixed values (85%, 3600 mV, 25 C);
+# repoint its overrides to the base Health implementation (see the script).
+python3 "$W/scripts/patch_health_hal.py" \
+    "$W/prebuilt/apex_hals/bin/hw/android.hardware.health-service.cuttlefish" \
+    "$OUT/bin/hw/android.hardware.health-service.cuttlefish"
 
 # A17 compat libs (libapexsupport, libvndksupport needed by libbinder in vendor namespace)
 cp -a "$W/prebuilt/a17_libs/lib64/." "$OUT/lib64/"
