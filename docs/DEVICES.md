@@ -32,3 +32,10 @@ Rules: pin the serial on every command (`ANDROID_SERIAL=<serial>`, `fastboot -s 
   `kernel/android_kernel_generalmobile_shamrock/drivers/gpu/drm/msm/msm.ko`; original saved as the vendor copy.
 - Re-run the 10-launch GEM test (see PERF-ANDROID.md) to confirm the leak is gone.
 - Log battery `capacity`, `voltage_now`, `current_now` over a few minutes (charge reporting check).
+
+## 2026-12-16: 7bedada boots Android without a PC
+- lk2nd exposes `lk2nd` (0x80000) and `boot` (0x3f80000, starts after lk2nd), so `fastboot flash boot` from lk2nd
+  does not touch lk2nd. Flashed `build/boot-android-shamrock-fgdbg.img` (md5 dfb1425a5cfaa6a51392a1732147d629) to boot;
+  a plain reboot came up in Android (kernel #32, boot_completed=1). Owner allowed this.
+- Vendor on 7bedada = rebuilt image with the health HAL fix (CHARGING-ANDROID.md).
+- lk2nd quirks: `getvar all` hangs lk2nd; the first fastboot command after connecting often fails, the second works.
