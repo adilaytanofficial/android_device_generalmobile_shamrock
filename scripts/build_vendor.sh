@@ -104,6 +104,14 @@ cp "$W/ril/qrild/android.hardware.radio-service" "$OUT/bin/hw/"
 chmod 0755 "$OUT/bin/hw/android.hardware.radio-service"
 cp "$W/ril/qrild/android.hardware.radio.rc" "$OUT/etc/init/"
 cp "$W/ril/qrild/android.hardware.radio.xml" "$OUT/etc/vintf/manifest/"
+
+# Lights HAL (panel backlight only), built with device/shamrock_vendor/lights/build.sh (NDK).
+# Named *.example so the existing hal_light_default_exec file context applies.
+LH=$W/device/shamrock_vendor/lights
+[ -x "$LH/out/android.hardware.lights-service.example" ] || "$LH/build.sh"
+install -m 0755 "$LH/out/android.hardware.lights-service.example" "$OUT/bin/hw/"
+cp "$LH/android.hardware.lights-service.shamrock.rc" "$OUT/etc/init/"
+cp "$LH/android.hardware.lights-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
 cp -a "$W/ril/qrild/sysroot/lib64/libqrtr.so" "$OUT/lib64/"
 ln -sf libqrtr.so "$OUT/lib64/libqrtr.so.1"
 

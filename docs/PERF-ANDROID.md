@@ -142,3 +142,13 @@ Before the fix the same test went 15 -> 67 -> 105 buffers and force-stop freed 1
   Fix: `fastboot reboot-bootloader` first (reason becomes Hard Reset), then `fastboot boot`.
 - Brightness: no lights HAL in the vendor (`dumpsys lights` NPE, nothing under /vendor/bin/hw). Panel `1a98000.dsi.0`
   stays at 225/225 while Android's setting is 59/255. Needs a light HAL or a sysfs bridge. Not done.
+
+## Brightness fixed 2026-12-16 (7bedada): lights HAL
+- Physical backlight = `/sys/class/backlight/1a98000.dsi.0` (0..225). Measured with the screen on: 225 -> 40 cut battery
+  drain from ~445 mA to ~123 mA. `/sys/class/backlight/backlight` (2048/4095) is not the one that changes the current.
+- New AIDL lights HAL (`device/shamrock_vendor/lights/`, V2 NDK sources from vndk-v33-headers, built with NDK r27c by
+  `build.sh`, linked against the phone's libbinder_ndk). Installed as `android.hardware.lights-service.example` so the
+  existing `hal_light_default_exec` context applies; VINTF fragment declares ILights/default v2.
+- Result: `dumpsys lights` works (`Light id=0 ... color=ff3c3c3c`); setting 255/128/10 -> panel 225/113/9;
+  battery current at the same moments -43 / +449 / +807 mA (USB 1.5 A input).
+- Fixed the stale `dsi0` path in `init.shamrock.rc`.
