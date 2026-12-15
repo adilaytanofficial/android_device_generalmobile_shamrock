@@ -1,0 +1,63 @@
+# GM 5 Plus (shamrock) Android 17 özellik listesi
+
+Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32, LineageOS 24.0 GSI, `build/vendor_shamrock.img` (16 Ara).
+İşaretler: [x] çalışıyor (ölçüldü), [~] kısmen, [ ] çalışmıyor, [?] test edilmedi, [-] donanımda yok.
+
+## Açılış ve sistem
+- [x] Bilgisayarsız açılış (lk2nd -> boot bölümündeki Android imajı)
+- [ ] Kapalıyken kablo takınca açılırsa siyah ekran (şarj modu çalışmıyor): yalnızca kablo ile açılınca (PON1); güç tuşuyla açılış sorunsuz
+- [x] /data, /metadata ext4; system_server kararlı
+- [x] adb (USB ve Wi-Fi, `adb tcpip`)
+- [x] Uzak işlemciler (modem, ADSP, WCNSS) ada göre başlatılıyor (remoteprocN numarası açılıştan açılışa değişiyor)
+- [?] MTP (USB dosya aktarımı): USB yapılandırması yalnızca `adb`; denenmedi
+- [?] Uyku (suspend): `suspend_stats` success 0 / fail 0, mem_sleep yalnızca `s2idle`; ekran kapalı uzun süre ölçülmedi
+- [~] Termal: `thermal-example` HAL çalışıyor (örnek HAL, gerçek kısıtlama kernel trip'lerinde)
+
+## Ekran ve grafik
+- [x] Ekran 1080x1920, dokunmatik (Goodix gt970)
+- [x] GPU (Adreno 405, Mesa freedreno), GEM sızıntısı düzeltildi
+- [~] Akıcılık: Ayarlar kaydırma ~30 fps (hedef 60)
+- [~] HWC overlay: Natural renk modunda çalışıyor; Boosted modda her şey GPU'ya gidiyor
+- [x] Parlaklık slider'ı (yeni ışık HAL'i, `1a98000.dsi.0`)
+- [ ] Otomatik parlaklık: sensör yok (aşağıya bakın)
+
+## Güç
+- [x] Pil yüzdesi, voltaj, sıcaklık Android'de gerçek (sağlık HAL patch'i)
+- [x] USB şarj: 500 mA (SDP) ve 1500 mA port; ekran açıkken +0,6-1 A ölçüldü
+- [?] Duvar adaptörü (DCP) akım sınırı ölçülmedi
+- [ ] Charge counter / çevrim sayısı: kernel sağlamıyor (0)
+
+## Kablosuz
+- [x] Wi-Fi (wcnss): bağlanıyor, 2,4 GHz 802.11n
+- [x] Wi-Fi açılışta kendiliğinden açılıyor (16 Ara düzeltildi: WCNSS artık post-fs'te başlıyor; önce boot_completed sonrası açılıyordu, wlan0 71 sn'de geliyordu ve Android Wi-Fi'yi "başarısız" sayıp kapalı bırakıyordu)
+- [?] Wi-Fi 5 GHz: denenmedi
+- [?] Wi-Fi hotspot (tethering): denenmedi
+- [ ] Bluetooth: ayar açık ama durum OFF, adres yok. HAL (`bluetooth-default`) çalışıyor; WCNSS erken başlatılsa da açılmıyor, neden henüz bilinmiyor
+- [ ] Hücresel (arama, SMS, mobil veri): `radio-service` `android.hardware.radio.config-V1-ndk.so` bulamıyor, çökme döngüsünde
+- [ ] Modem (MSS): yaklaşık 50 sn'de bir `Watchdog detects stalled initialization` ile çöküp yeniden başlıyor
+- [ ] SIM: görünmüyor (radio HAL çalışmadığı için)
+- [ ] GPS: GNSS HAL yok
+- [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
+- [ ] FM radyo: /dev/radio yok
+
+## Ses
+- [ ] Hoparlör, ahize, mikrofon, kulaklık: ALSA ses kartı yok (`/proc/asound/cards` boş), audio HAL boşta çalışıyor
+- [?] Bluetooth ses: Bluetooth açılmadığı için denenemez
+
+## Kamera ve medya
+- [ ] Arka kamera: kernel'de CAMSS + imx258 var, Android kamera HAL'i yok (0 kamera)
+- [ ] Ön kamera: sensör kernel'de algılanmamış
+- [ ] Fener (flash LED): `white:flash` LED'leri kernel'de var; Android feneri kamera HAL'i ister
+- [~] Video oynatma: yalnızca yazılım codec'leri (c2 software); Venus donanım çözücü cihazı yok
+
+## Sensörler
+- [ ] İvmeölçer, jiroskop, pusula, ışık, yakınlık, adım: Android'de hiç sensör yok. Stokta sensörler ADSP üzerinden
+      (Qualcomm sensör sistemi) çalışıyor; mainline'da hazır değil
+- [ ] Otomatik ekran döndürme: ivmeölçer olmadığı için yok
+
+## Diğer donanım
+- [x] Güç ve ses tuşları (pm8941_pwrkey, resin, gpio-keys) kernel'de var
+- [ ] Titreşim: kernel'de `spmi_haptics` var, vibrator HAL yok
+- [ ] Bildirim LED'i (sn3193 RGB): kernel'de var, ışık HAL'i henüz göstermiyor
+- [ ] SD kart: 64 GB kart algılanıyor (`mmcblk1`), Android bağlamıyor (vold/fstab girdisi yok)
+- [?] USB OTG: denenmedi

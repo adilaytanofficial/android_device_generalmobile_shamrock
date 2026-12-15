@@ -10,12 +10,14 @@ on post-fs
     mount ext4 /dev/block/by-name/persist /mnt/vendor/persist ro
     mount ext4 /dev/block/by-name/dsp /mnt/vendor/dsp ro
     exec -- /vendor/bin/sh /vendor/bin/load_shamrock_modules.sh
+    # WCNSS (Wi-Fi/BT) early: wlan0 must exist before the Wi-Fi service starts, otherwise
+    # Android marks Wi-Fi as failed and leaves it off after boot (wlan0 came at 71 s, system_server at 38 s).
+    exec -- /vendor/bin/sh /vendor/bin/start_shamrock_rproc.sh a204000.remoteproc
 
 on property:sys.boot_completed=1 && property:vendor.shamrock.rproc=""
     setprop vendor.shamrock.rproc started
-    write /sys/class/remoteproc/remoteproc0/state start
-    write /sys/class/remoteproc/remoteproc1/state start
-    write /sys/class/remoteproc/remoteproc2/state start
+    # By name: remoteprocN numbering differs between boots. WCNSS again in case it was not registered yet at post-fs.
+    exec -- /vendor/bin/sh /vendor/bin/start_shamrock_rproc.sh 4080000.remoteproc adsp a204000.remoteproc
 
 on init
     write /sys/block/zram0/comp_algorithm lz4
