@@ -46,3 +46,7 @@ ro.board.first_api_level=34
 # MDP5 on msm8952 has 4 pipes, 8 SMP blocks and one scaler (VIG0): composite layers that need scaling on the GPU
 # so the other layers can go to MDP planes (measured: failed test commits 23% -> 0.06%, GPU pixel share 70% -> 17%)
 vendor.hwc.drm.scale_with_gpu=1
+
+# WCNSS Bluetooth has no Android LE vendor extensions: the stack sent LE_ADV_FILTER (0xfd57), the controller
+# answered with opcode 0x0157 and com.android.bluetooth aborted. Do not probe vendor capabilities.
+bluetooth.core.le.vendor_capabilities.enabled=false

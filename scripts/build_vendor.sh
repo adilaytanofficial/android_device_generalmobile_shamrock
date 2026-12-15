@@ -94,6 +94,10 @@ cp -a "$W/prebuilt/apex_hals/." "$OUT/"
 python3 "$W/scripts/patch_health_hal.py" \
     "$W/prebuilt/apex_hals/bin/hw/android.hardware.health-service.cuttlefish" \
     "$OUT/bin/hw/android.hardware.health-service.cuttlefish"
+# Bluetooth HAL soft-blocks hci0 before binding the user channel, which this kernel refuses (-ERFKILL).
+python3 "$W/scripts/patch_bt_hal.py" \
+    "$W/prebuilt-vendor/db845c/vendor_x/bin/hw/android.hardware.bluetooth-service.default" \
+    "$OUT/bin/hw/android.hardware.bluetooth-service.default"
 
 # A17 compat libs (libapexsupport, libvndksupport needed by libbinder in vendor namespace)
 cp -a "$W/prebuilt/a17_libs/lib64/." "$OUT/lib64/"
