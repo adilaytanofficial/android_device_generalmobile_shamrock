@@ -39,6 +39,10 @@ done < "$W/device/shamrock_vendor/fw_modem_links.txt"
 mkdir -p "$OUT/firmware/wlan/prima"
 ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin"
 ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/WCNSS_qcom_wlan_nv.bin"
+# Sensor registry for the ADSP sensor manager: qcom_sns_reg (kernel) loads it as firmware
+# qcom/sensors/sns.reg and serves it over QMI (service 271). Per-device file on persist.
+mkdir -p "$OUT/firmware/qcom/sensors"
+ln -sf /mnt/vendor/persist/sensors/sns.reg "$OUT/firmware/qcom/sensors/sns.reg"
 
 # Kernel modules (db845c has a symlink to /vendor_dlkm here; shamrock has no vendor_dlkm)
 rm -f "$OUT/lib/modules"
