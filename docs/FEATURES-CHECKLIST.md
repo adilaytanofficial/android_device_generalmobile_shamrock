@@ -54,8 +54,12 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [~] Video oynatma: yalnızca yazılım codec'leri (c2 software); Venus donanım çözücü cihazı yok
 
 ## Sensörler
-- [ ] İvmeölçer, jiroskop, pusula, ışık, yakınlık, adım: Android'de hiç sensör yok. Stokta sensörler ADSP üzerinden
-      (Qualcomm sensör sistemi) çalışıyor; mainline'da hazır değil
+- [~] İvmeölçer, jiroskop, manyetometre, yakınlık: kernel'de çalışıyor (16 Ara). Sensörler ADSP'de (SMGR, QMI 256);
+      SMGR önce sensör kayıt defterini (registry, QMI 271) bekliyor. `qcom_sns_reg` bunu `qcom/sensors/sns.reg` firmware'inden
+      sunuyor -> vendor'da `/mnt/vendor/persist/sensors/sns.reg`'e bağlantı. IIO: qcom-smgr-accel/gyro/mag/prox; ivmeölçer
+      200 Hz, düz dururken z = -9,68 m/s². Android'de henüz yok: AIDL sensör HAL'i (v2-3) gerekiyor
+- [?] Işık sensörü: IIO'da ayrı kanal görünmüyor (yakınlık cihazı `prox-light` olarak kaydoluyor), incelenecek
+- [x] Kernel düzeltmesi: `qcom_smgr` probe hata yolunda QMI soketini kapatmıyordu; geç gelen cevap kernel panic yapıyordu
 - [ ] Otomatik ekran döndürme: ivmeölçer olmadığı için yok
 
 ## Diğer donanım
