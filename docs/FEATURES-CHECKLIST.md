@@ -32,7 +32,10 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] Wi-Fi açılışta kendiliğinden açılıyor (16 Ara düzeltildi: WCNSS artık post-fs'te başlıyor; önce boot_completed sonrası açılıyordu, wlan0 71 sn'de geliyordu ve Android Wi-Fi'yi "başarısız" sayıp kapalı bırakıyordu)
 - [?] Wi-Fi 5 GHz: denenmedi
 - [?] Wi-Fi hotspot (tethering): denenmedi
-- [ ] Bluetooth: ayar açık ama durum OFF, adres yok. HAL (`bluetooth-default`) çalışıyor; WCNSS erken başlatılsa da açılmıyor, neden henüz bilinmiyor
+- [x] Bluetooth açılıyor (16 Ara düzeltildi): açılıştan sonra durum ON, adres atanıyor, tarama başlıyor. İki neden vardı:
+      (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
+      (2) yığın Android'e özgü LE komutu (0xfd57) gönderince WCNSS yanlış opcode'la cevap veriyordu -> `bluetooth.core.le.vendor_capabilities.enabled=false`
+- [?] Bluetooth cihaz bulma, eşleşme, kulaklık/ses: kullanıcı testi bekliyor
 - [ ] Hücresel (arama, SMS, mobil veri): `radio-service` `android.hardware.radio.config-V1-ndk.so` bulamıyor, çökme döngüsünde
 - [ ] Modem (MSS): yaklaşık 50 sn'de bir `Watchdog detects stalled initialization` ile çöküp yeniden başlıyor
 - [ ] SIM: görünmüyor (radio HAL çalışmadığı için)
