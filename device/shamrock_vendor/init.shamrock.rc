@@ -48,8 +48,8 @@ on post-fs-data
 on early-boot
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
-    chown system graphics /sys/class/backlight/dsi0/brightness
-    chmod 0664 /sys/class/backlight/dsi0/brightness
+    chown system graphics /sys/class/backlight/1a98000.dsi.0/brightness
+    chmod 0664 /sys/class/backlight/1a98000.dsi.0/brightness
 
 on boot
     # USB gadget (adb)
