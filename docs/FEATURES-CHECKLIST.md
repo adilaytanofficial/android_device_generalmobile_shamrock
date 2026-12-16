@@ -80,7 +80,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       kalıyordu. Vendor overlay `ShamrockFrameworks.apk` eğriyi ekliyor; panel ışıkla 8-225 arasında değişti (16 Ara).
       Hızlı ayarlardaki yuvarlak A/M düğmesi aç/kapa; çubuktaki güneş simgesi sadece gösterge
 - [x] Kernel düzeltmesi: `qcom_smgr` probe hata yolunda QMI soketini kapatmıyordu; geç gelen cevap kernel panic yapıyordu
-- [ ] Otomatik ekran döndürme: ivmeölçer olmadığı için yok
+- [x] Otomatik ekran döndürme (16 Ara): ivmeölçer çalışıyordu; `/data/system/display_settings.xml` içinde `fixedToUserRotation=2` kalmıştı, `wm fixed-to-user-rotation default` ile düzeldi (yalnızca veri ayarı, imajda bir şey yok)
 
 ## Diğer donanım
 - [x] Güç ve ses tuşları (pm8941_pwrkey, resin, gpio-keys) kernel'de var
@@ -91,5 +91,5 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). HAL üzerinden doğrulandı (16 Ara). LineageOS
       overlay `ShamrockLeds.apk` ile `config_deviceLightCapabilities`=235. Şarjda %99 yeşil yandı (16 Ara); bildirim ışığı
       sadece ışık isteyen bildirim kanallarında yanar, gerçek mesajla test edilmedi
-- [ ] SD kart: 64 GB kart algılanıyor (`mmcblk1`), Android bağlamıyor (vold/fstab girdisi yok)
+- [ ] SD kart (16 Ara): kart başka bir Android kurulumunda **dahili depolama** olarak biçimlenmiş (GPT android_meta + android_expand, şifreli); anahtar bu kurulumda yok -> vold birim oluşturmuyor. Taşınabilir olarak biçimlemek veriyi siler
 - [?] USB OTG: denenmedi
