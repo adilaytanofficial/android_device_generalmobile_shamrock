@@ -12,7 +12,9 @@ on post-fs
     exec -- /vendor/bin/sh /vendor/bin/load_shamrock_modules.sh
     # WCNSS (Wi-Fi/BT) early: wlan0 must exist before the Wi-Fi service starts, otherwise
     # Android marks Wi-Fi as failed and leaves it off after boot (wlan0 came at 71 s, system_server at 38 s).
-    exec -- /vendor/bin/sh /vendor/bin/start_shamrock_rproc.sh a204000.remoteproc
+    # ADSP early too: it hosts all sensors (SMGR); the sensors HAL waits for its IIO devices
+    # and sensorservice reads the sensor list only once (ADSP at boot_completed = 62 s -> no sensors).
+    exec -- /vendor/bin/sh /vendor/bin/start_shamrock_rproc.sh a204000.remoteproc adsp
 
 on property:sys.boot_completed=1 && property:vendor.shamrock.rproc=""
     setprop vendor.shamrock.rproc started

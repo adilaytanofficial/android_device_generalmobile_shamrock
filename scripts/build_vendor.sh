@@ -124,6 +124,12 @@ LH=$W/device/shamrock_vendor/lights
 install -m 0755 "$LH/out/android.hardware.lights-service.example" "$OUT/bin/hw/"
 cp "$LH/android.hardware.lights-service.shamrock.rc" "$OUT/etc/init/"
 cp "$LH/android.hardware.lights-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
+# Sensors HAL (AIDL V2) on top of the qcom_smgr IIO devices
+SH=$W/device/shamrock_vendor/sensors
+[ -x "$SH/out/android.hardware.sensors-service.example" ] || "$SH/build.sh"
+install -m 0755 "$SH/out/android.hardware.sensors-service.example" "$OUT/bin/hw/"
+cp "$SH/android.hardware.sensors-service.shamrock.rc" "$OUT/etc/init/"
+cp "$SH/android.hardware.sensors-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
 cp -a "$W/ril/qrild/sysroot/lib64/libqrtr.so" "$OUT/lib64/"
 ln -sf libqrtr.so "$OUT/lib64/libqrtr.so.1"
 
