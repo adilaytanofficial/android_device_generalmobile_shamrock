@@ -198,7 +198,7 @@ struct IioSensor {
     int64_t periodNs = 200000000;
     std::atomic<bool> stop{false};
     std::thread thread;
-    float lastProx = -1;
+    float lastProx = -1;  // last on-change value (prox cm / light lux)
 };
 
 int storageBytes(const std::string& type) {  // "le:s32/32>>0" -> 4
@@ -268,6 +268,9 @@ class Sensors : public BnSensors {
             0.15f, 0.5f, false, false);
         add(4, "qcom-smgr-prox", "in_proximity", SensorType::PROXIMITY, "Proximity", kProxFarCm,
             kProxFarCm, 0.1f, true, true);
+        // Secondary data type of the SMGR prox/light sensor (kernel: qcom-smgr-light), lux.
+        add(5, "qcom-smgr-light", "in_illuminance", SensorType::LIGHT, "Ambient Light", 10000.0f,
+            1.0f, 0.1f, false, true);
     }
 
     ndk::ScopedAStatus getSensorsList(std::vector<SensorInfo>* out) override {
@@ -445,6 +448,14 @@ class Sensors : public BnSensors {
         ev.timestamp = ts;
         ev.sensorHandle = s.handle;
         ev.sensorType = s.type;
+        if (s.type == SensorType::LIGHT) {
+            float lux = std::max(0.0f, v[0] * kQ16);
+            if (lux == s.lastProx) return;  // on-change
+            s.lastProx = lux;
+            ev.payload.set<Event::EventPayload::scalar>(lux);
+            post(ev, false);
+            return;
+        }
         if (s.type == SensorType::PROXIMITY) {
             // Driver: distance = range * (1 - raw/65536). Report near (0) / far (maxRange).
             float distM = s.proxOffsetM * (1.0f - v[0] * kQ16);
@@ -513,7 +524,11 @@ class Sensors : public BnSensors {
 
 // sensorservice reads the list once: wait (bounded) until the ADSP sensors have shown up.
 void waitForIio() {
-    const char* names[] = {"qcom-smgr-accel", "qcom-smgr-gyro", "qcom-smgr-mag", "qcom-smgr-prox"};
+    // The light device is optional (only if SMGR reports a secondary data type): wait for all
+    // five, but go on 3 s after the four main ones are there.
+    const char* names[] = {"qcom-smgr-accel", "qcom-smgr-gyro", "qcom-smgr-mag", "qcom-smgr-prox",
+                           "qcom-smgr-light"};
+    int fourSince = -1;
     for (int t = 0; t < 300; t++) {
         int found = 0;
         if (DIR* d = opendir("/sys/bus/iio/devices")) {
@@ -523,7 +538,12 @@ void waitForIio() {
             }
             closedir(d);
         }
-        if (found == 4) { ALOGI("all IIO sensors present after %d ms", t * 100); return; }
+        if (found == 5) { ALOGI("all IIO sensors present after %d ms", t * 100); return; }
+        if (found == 4 && fourSince < 0) fourSince = t;
+        if (fourSince >= 0 && t - fourSince >= 30) {
+            ALOGW("no ambient light device, going on with %d sensors", found);
+            return;
+        }
         usleep(100000);
     }
     ALOGW("timed out waiting for IIO sensors");
