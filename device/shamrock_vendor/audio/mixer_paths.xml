@@ -1,64 +1,46 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- GM 5 Plus (shamrock, MSM8952) - card "gm-shamrock" (qcom,msm8916-qdsp6-sndcard)
+     Playback: MultiMedia1 (pcm 0) -> PRI_MI2S_RX -> msm8916 digital codec RX1/RX2
+               -> RDAC2 -> HPH_R -> AW8738 speaker amp (DT: "Speaker Amp IN" <- HPH_R).
+     Capture:  AMIC1 (main mic) -> ADC1 -> DEC1 -> TERT_MI2S_TX -> MultiMedia2 (pcm 1).
+     Path names are the ones the db845c ("yukawa") audio HAL applies:
+     "hdmi_db845c" when an output stream opens, "builtin_mic" for input.
+     Speaker verified by ear on 7bedada (440 Hz tone via tinyplay, 2026-12-16). -->
 <mixer>
-    <!-- MSM8952 / APQ8016 (gm-shamrock) mixer paths
-         Card: snd_soc_apq8016_sbc / lpass
-         Codec: msm8916-wcd (analog + digital)
-    -->
+    <!-- defaults: everything off -->
+    <!-- front-end routes stay connected: with qdsp6 DPCM an unrouted front end cannot be opened -->
+    <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    <ctl name="RX1 MIX1 INP1" value="ZERO" />
+    <ctl name="RX2 MIX1 INP1" value="ZERO" />
+    <ctl name="RDAC2 MUX" value="RX1" />
+    <ctl name="HPHL" value="ZERO" />
+    <ctl name="HPHR" value="ZERO" />
+    <ctl name="Speaker Switch" value="0" />
+    <ctl name="RX1 Digital Volume" value="84" />
+    <ctl name="RX2 Digital Volume" value="84" />
+    <ctl name="MultiMedia2 Mixer TERT_MI2S_TX" value="1" />
+    <ctl name="DEC1 MUX" value="ZERO" />
+    <ctl name="CIC1 MUX" value="AMIC" />
+    <ctl name="TX1 Digital Volume" value="84" />
+    <ctl name="ADC1 Volume" value="0" />
 
-    <!-- Speaker playback via primary MI2S -->
     <path name="speaker">
-        <ctl name="RX3 MIX1 INP1" value="RX1" />
-        <ctl name="RX4 MIX1 INP1" value="RX2" />
-        <ctl name="RDAC3 MUX" value="RX3" />
-        <ctl name="RDAC4 MUX" value="RX4" />
-        <ctl name="SPK DAC Switch" value="1" />
         <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+        <ctl name="RX2 MIX1 INP1" value="RX1" />
+        <ctl name="RDAC2 MUX" value="RX2" />
+        <ctl name="HPHR" value="Switch" />
+        <ctl name="Speaker Switch" value="1" />
     </path>
 
-    <!-- Earpiece playback -->
-    <path name="earpiece">
-        <ctl name="RX1 MIX1 INP1" value="RX1" />
-        <ctl name="HPHL DAC Switch" value="1" />
-        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    <!-- the db845c HAL applies this one for every output stream -->
+    <path name="hdmi_db845c">
+        <path name="speaker" />
     </path>
 
-    <!-- Headphone playback -->
-    <path name="headphones">
-        <ctl name="RX1 MIX1 INP1" value="RX1" />
-        <ctl name="RX2 MIX1 INP1" value="RX2" />
-        <ctl name="HPHL DAC Switch" value="1" />
-        <ctl name="HPHR DAC Switch" value="1" />
-        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
+    <path name="builtin_mic">
+        <ctl name="MultiMedia2 Mixer TERT_MI2S_TX" value="1" />
+        <ctl name="DEC1 MUX" value="ADC1" />
+        <ctl name="CIC1 MUX" value="AMIC" />
+        <ctl name="ADC1 Volume" value="6" />
     </path>
-
-    <!-- Built-in mic capture -->
-    <path name="mic">
-        <ctl name="ADC1 Volume" value="3" />
-        <ctl name="MultiMedia1 Mixer PRI_MI2S_TX" value="1" />
-    </path>
-
-    <!-- Headset mic -->
-    <path name="headset-mic">
-        <ctl name="ADC2 Volume" value="3" />
-        <ctl name="MultiMedia1 Mixer PRI_MI2S_TX" value="1" />
-    </path>
-
-    <!-- Voice call: speaker + mic -->
-    <path name="voice-speaker">
-        <ctl name="RX3 MIX1 INP1" value="RX1" />
-        <ctl name="RDAC3 MUX" value="RX3" />
-        <ctl name="SPK DAC Switch" value="1" />
-        <ctl name="PRI_MI2S_RX Voice Mixer CSVoice" value="1" />
-        <ctl name="ADC1 Volume" value="3" />
-        <ctl name="Voice Mixer PRI_MI2S_TX" value="1" />
-    </path>
-
-    <!-- Voice call: earpiece + mic -->
-    <path name="voice-earpiece">
-        <ctl name="RX1 MIX1 INP1" value="RX1" />
-        <ctl name="HPHL DAC Switch" value="1" />
-        <ctl name="PRI_MI2S_RX Voice Mixer CSVoice" value="1" />
-        <ctl name="ADC1 Volume" value="3" />
-        <ctl name="Voice Mixer PRI_MI2S_TX" value="1" />
-    </path>
-
 </mixer>
