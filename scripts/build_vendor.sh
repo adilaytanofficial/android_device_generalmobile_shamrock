@@ -91,6 +91,8 @@ install -m 0755 "$W/device/shamrock_vendor/start_shamrock_rproc.sh" "$OUT/bin/st
 # Static RRO: LineageOS LED capabilities (RGB battery + notification LED). Prebuilt by
 # device/shamrock_vendor/overlay/ShamrockLeds/build.sh (needs aapt2).
 install -D -m 0644 "$W/device/shamrock_vendor/overlay/ShamrockLeds.apk" "$OUT/overlay/ShamrockLeds.apk"
+# Static RRO for android: auto-brightness curve (the GSI has none). Prebuilt by overlay/ShamrockFrameworks/build.sh.
+install -D -m 0644 "$W/device/shamrock_vendor/overlay/ShamrockFrameworks.apk" "$OUT/overlay/ShamrockFrameworks.apk"
 python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_vendor/vendor.prop"
 
 # Health + thermal HALs extracted from the db845c vendor APEXes (APEXes themselves
