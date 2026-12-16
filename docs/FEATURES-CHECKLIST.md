@@ -36,9 +36,14 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
       (2) yığın Android'e özgü LE komutu (0xfd57) gönderince WCNSS yanlış opcode'la cevap veriyordu -> `bluetooth.core.le.vendor_capabilities.enabled=false`
 - [?] Bluetooth cihaz bulma, eşleşme, kulaklık/ses: kullanıcı testi bekliyor
-- [ ] Hücresel (arama, SMS, mobil veri): `radio-service` `android.hardware.radio.config-V1-ndk.so` bulamıyor, çökme döngüsünde
-- [ ] Modem (MSS): yaklaşık 50 sn'de bir `Watchdog detects stalled initialization` ile çöküp yeniden başlıyor
-- [ ] SIM: görünmüyor (radio HAL çalışmadığı için)
+- [~] Hücresel (arama, SMS, mobil veri): qrild radio-service (AIDL V1) çalışıyor (16 Ara); eksik `radio*-V1-ndk.so`
+      kütüphaneleri qrild sysroot'undan vendor'a kopyalandı. Telefon servisi konuşuyor, WCDMA hücre ve -73 dBm görüyor;
+      kayıt yok (SIM okunmuyor). Framework 3-4 istiyor, V1 ile arama/veri denenmedi
+- [x] Modem (MSS): 50 sn'de bir "Watchdog detects stalled initialization" çökmesi düzeldi (16 Ara). Neden: vendor'a
+      glibc `libqrtr.so` kopyalanıyordu -> rmtfs/tqftpserv başlayamıyordu -> modem EFS'ini okuyamıyordu. db845c'nin
+      bionic libqrtr'ı geri; kullanıcı alanı pd-mapper kapalı (kernel qcom_pd_mapper var). 190 sn'de 0 çökme, modem
+      NAS/WDS/UIM/voice/WMS/LOC/IMS servislerini yayınlıyor
+- [ ] SIM: `CARD_IO_ERROR` (16 Ara) - kart takılı mı bilinmiyor; takılıysa qrild/UIM tarafı incelenecek
 - [ ] GPS: GNSS HAL yok
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
 - [ ] FM radyo: /dev/radio yok
