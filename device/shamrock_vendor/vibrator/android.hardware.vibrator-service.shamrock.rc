@@ -1,0 +1,4 @@
+service vendor.vibrator-shamrock /vendor/bin/hw/android.hardware.vibrator-service.example
+    class hal
+    user system
+    group system input
