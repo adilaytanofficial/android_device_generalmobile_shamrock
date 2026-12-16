@@ -61,5 +61,7 @@ mod evdev
 mod uhid
 mod uinput
 mod tun
+# rmnet: QMAP mux links on rmnet_ipa0 for mobile data (qrild creates rmnet_data0)
+mod rmnet
 
 exit 0
