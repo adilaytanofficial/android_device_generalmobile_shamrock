@@ -60,8 +60,11 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       Kendi AIDL sensör HAL'imiz (`device/shamrock_vendor/sensors`, V2, FMQ elle) IIO buffer'larını okuyor.
       Doğrulandı: masada yüzü yukarı ivmeölçer z=+9,71; yakınlık yakın/uzak olayları; AOSP füzyon sensörleri geldi.
       Ekran döndürme kullanıcı tarafından denenmedi
-- [~] Işık sensörü: SMGR prox/light sensörünün ikincil veri türü; kernel'de `qcom-smgr-light` olarak açıldı (16 Ara),
-      HAL'de LIGHT (on-change). Android otomatik parlaklık dinliyor. Karanlık odada 0-2 lux; ışık altında birim doğrulanmadı
+- [x] Işık sensörü (LTR579 ALSPS, LiteOn): SMGR prox/light sensörünün ikincil veri türü; kernel'de `qcom-smgr-light`,
+      HAL'de LIGHT (on-change, lux = ham/65536). Doğrulandı (16 Ara): ışık/el ile 0-174 lux anlık değişiyor
+- [x] Otomatik parlaklık: GSI'da lux->parlaklık eğrisi yoktu (`mAutoBrightnessAvailable=false`), açılsa da manuelde
+      kalıyordu. Vendor overlay `ShamrockFrameworks.apk` eğriyi ekliyor; panel ışıkla 8-225 arasında değişti (16 Ara).
+      Hızlı ayarlardaki yuvarlak A/M düğmesi aç/kapa; çubuktaki güneş simgesi sadece gösterge
 - [x] Kernel düzeltmesi: `qcom_smgr` probe hata yolunda QMI soketini kapatmıyordu; geç gelen cevap kernel panic yapıyordu
 - [ ] Otomatik ekran döndürme: ivmeölçer olmadığı için yok
 

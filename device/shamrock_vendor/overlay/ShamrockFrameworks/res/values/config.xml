@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The GSI ships no auto-brightness curve (mAutoBrightnessAvailable=false, empty levels),
+         so adaptive brightness did nothing. Lux thresholds (N) -> backlight 0..255 (N+1),
+         applied through the shamrock lights HAL to the DSI panel (max 225). -->
+    <bool name="config_automatic_brightness_available">true</bool>
+    <integer-array name="config_autoBrightnessLevels">
+        <item>2</item>
+        <item>5</item>
+        <item>10</item>
+        <item>30</item>
+        <item>60</item>
+        <item>100</item>
+        <item>200</item>
+        <item>400</item>
+        <item>800</item>
+        <item>1500</item>
+        <item>3000</item>
+        <item>6000</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>8</item>
+        <item>14</item>
+        <item>22</item>
+        <item>32</item>
+        <item>48</item>
+        <item>64</item>
+        <item>84</item>
+        <item>110</item>
+        <item>140</item>
+        <item>175</item>
+        <item>210</item>
+        <item>240</item>
+        <item>255</item>
+    </integer-array>
+</resources>
