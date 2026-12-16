@@ -1,0 +1,7 @@
+# Runs as root: needs the IIO sysfs nodes and /dev/iio:device* (numbering varies per boot).
+service vendor.sensors-shamrock /vendor/bin/hw/android.hardware.sensors-service.example
+    class hal
+    user root
+    group system input wakelock
+    capabilities BLOCK_SUSPEND
+    rlimit rtprio 10 10
