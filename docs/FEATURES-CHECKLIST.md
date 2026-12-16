@@ -28,9 +28,13 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [ ] Charge counter / çevrim sayısı: kernel sağlamıyor (0)
 
 ## Kablosuz
-- [x] Wi-Fi (wcnss): bağlanıyor, 2,4 GHz 802.11n
+- [x] Wi-Fi (wcnss): 2,4 ve 5 GHz (16 Ara). Büyük paketler gidemiyordu (>= 800 B ping ~%100 kayıp, tarayıcı
+      TLS'te ERR_CONNECTION_ABORTED). Kernel'de iki düzeltme: wcnss_ctrl NV'yi 4 bayt kaymış gönderiyordu
+      (stok gibi geçerlilik bit haritası atlanıyor -> firmware kalibrasyon/güç tablolarını okuyor) ve RF PA
+      stoktaki gibi l9 3,3 V'tan besleniyor (l17 2,85 V'tu). Sonra: 1472 B'ye kadar %0 kayıp, 2,4 GHz ~13-19
+      Mbit/s indirme, 5 GHz ~10 Mbit/s
 - [x] Wi-Fi açılışta kendiliğinden açılıyor (16 Ara düzeltildi: WCNSS artık post-fs'te başlıyor; önce boot_completed sonrası açılıyordu, wlan0 71 sn'de geliyordu ve Android Wi-Fi'yi "başarısız" sayıp kapalı bırakıyordu)
-- [?] Wi-Fi 5 GHz: denenmedi
+- [x] Wi-Fi 5 GHz: çalışıyor (HT40, MCS 4-6)
 - [?] Wi-Fi hotspot (tethering): denenmedi
 - [x] Bluetooth açılıyor (16 Ara düzeltildi): açılıştan sonra durum ON, adres atanıyor, tarama başlıyor. İki neden vardı:
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
