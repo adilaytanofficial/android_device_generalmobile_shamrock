@@ -50,3 +50,7 @@ vendor.hwc.drm.scale_with_gpu=1
 # WCNSS Bluetooth has no Android LE vendor extensions: the stack sent LE_ADV_FILTER (0xfd57), the controller
 # answered with opcode 0x0157 and com.android.bluetooth aborted. Do not probe vendor capabilities.
 bluetooth.core.le.vendor_capabilities.enabled=false
+
+# Audio: use the db845c (yukawa) tinyalsa HAL; without this the HAL loader falls back
+# to audio.primary.default (stub, discards all sound) because ro.hardware=shamrock.
+ro.hardware.audio.primary=db845c

@@ -88,6 +88,10 @@ cp "$W/device/shamrock_vendor/Goodix_Capacitive_TouchScreen.idc" "$OUT/usr/idc/"
 cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_modules.sh"
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"
 install -m 0755 "$W/device/shamrock_vendor/start_shamrock_rproc.sh" "$OUT/bin/start_shamrock_rproc.sh"
+install -m 0755 "$W/device/shamrock_vendor/shamrock_audio_init.sh" "$OUT/bin/shamrock_audio_init.sh"
+# audio HAL is started by init.shamrock.rc once the sound card is ready
+grep -q "^    disabled" "$OUT/etc/init/android.hardware.audio.service.rc" || \
+    sed -i '/^service vendor.audio-hal /a\    disabled' "$OUT/etc/init/android.hardware.audio.service.rc"
 # Static RRO: LineageOS LED capabilities (RGB battery + notification LED). Prebuilt by
 # device/shamrock_vendor/overlay/ShamrockLeds/build.sh (needs aapt2).
 install -D -m 0644 "$W/device/shamrock_vendor/overlay/ShamrockLeds.apk" "$OUT/overlay/ShamrockLeds.apk"
@@ -177,6 +181,7 @@ cat >> "$FC" <<'EOF'
 /vendor/bin/hw/android\.hardware\.radio-service u:object_r:hal_radio_default_exec:s0
 /vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_file:s0
 /vendor/bin/start_shamrock_rproc\.sh u:object_r:vendor_file:s0
+/vendor/bin/shamrock_audio_init\.sh u:object_r:vendor_file:s0
 EOF
 
 SIZE=524083200

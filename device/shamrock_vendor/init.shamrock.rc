@@ -114,3 +114,18 @@ on property:vendor.fd.apply=1
     restart surfaceflinger
     restart zygote
     restart zygote_secondary
+
+# Audio: the HAL is "disabled" in its rc (build_vendor.sh) and started here once the
+# sound card exists and the qdsp6 front ends are routed (see shamrock_audio_init.sh).
+service vendor.shamrock-audio-init /vendor/bin/sh /vendor/bin/shamrock_audio_init.sh
+    class core
+    user root
+    group audio system
+    disabled
+    oneshot
+
+on post-fs-data
+    start vendor.shamrock-audio-init
+
+on property:vendor.shamrock.audio=ready
+    start vendor.audio-hal

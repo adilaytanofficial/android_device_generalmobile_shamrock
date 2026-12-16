@@ -49,7 +49,12 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [ ] FM radyo: /dev/radio yok
 
 ## Ses
-- [ ] Hoparlör, ahize, mikrofon, kulaklık: ALSA ses kartı yok (`/proc/asound/cards` boş), audio HAL boşta çalışıyor
+- [x] Hoparlör (16 Ara): ses kartı "gm-shamrock" geliyor (kernel q6afe yaması: ADSP 2.6'da codec saati Primary MI2S
+      portundan açılıyor, port yoktu -> codec bağlanmıyordu). db845c HAL seçiliyor (`ro.hardware.audio.primary`),
+      açılışta kart bekleniyor ve qdsp6 ön uçları bağlanıyor (`shamrock_audio_init.sh`). Kullanıcı tonu duydu;
+      Android'den çalma (Twelve) PCM'i RUNNING yaptı
+- [~] Mikrofon: ham kayıt çalışıyor (AMIC1 -> TERT_MI2S_TX; hoparlör tonu çalarken rms 6 -> 621); Android kaydı denenmedi
+- [ ] Ahize (arama hoparlörü), kulaklık (TPA6130A2 + jak algılama): yol yazılmadı; db845c HAL tek yol uyguluyor
 - [?] Bluetooth ses: Bluetooth açılmadığı için denenemez
 
 ## Kamera ve medya
