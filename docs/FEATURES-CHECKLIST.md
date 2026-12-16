@@ -19,7 +19,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [~] Akıcılık: Ayarlar kaydırma ~30 fps (hedef 60)
 - [~] HWC overlay: Natural renk modunda çalışıyor; Boosted modda her şey GPU'ya gidiyor
 - [x] Parlaklık slider'ı (yeni ışık HAL'i, `1a98000.dsi.0`)
-- [ ] Otomatik parlaklık: sensör yok (aşağıya bakın)
+- [x] Otomatik parlaklık: çalışıyor (aşağıda "Otomatik parlaklık" ve "Işık sensörü")
 
 ## Güç
 - [x] Pil yüzdesi, voltaj, sıcaklık Android'de gerçek (sağlık HAL patch'i)
