@@ -52,6 +52,12 @@ on early-boot
     chmod 0755 /sys/kernel/debug
     chown system graphics /sys/class/backlight/1a98000.dsi.0/brightness
     chmod 0664 /sys/class/backlight/1a98000.dsi.0/brightness
+    chown system system /sys/class/leds/red:status/brightness
+    chmod 0664 /sys/class/leds/red:status/brightness
+    chown system system /sys/class/leds/green:status/brightness
+    chmod 0664 /sys/class/leds/green:status/brightness
+    chown system system /sys/class/leds/blue:status/brightness
+    chmod 0664 /sys/class/leds/blue:status/brightness
 
 on boot
     # USB gadget (adb)

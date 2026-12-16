@@ -65,6 +65,8 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 ## Diğer donanım
 - [x] Güç ve ses tuşları (pm8941_pwrkey, resin, gpio-keys) kernel'de var
 - [ ] Titreşim: kernel'de `spmi_haptics` var, vibrator HAL yok
-- [ ] Bildirim LED'i (sn3193 RGB): kernel'de var, ışık HAL'i henüz göstermiyor
+- [~] Bildirim/şarj LED'i (RGB, red/green/blue:status): ışık HAL'i ATTENTION > NOTIFICATIONS > BATTERY lambalarını
+      sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). HAL üzerinden doğrulandı (16 Ara). LineageOS
+      `config_deviceLightCapabilities` GSI'da 8 (pil LED'i yok) -> pil ışığı yanmıyor; vendor overlay (235) gerekiyor
 - [ ] SD kart: 64 GB kart algılanıyor (`mmcblk1`), Android bağlamıyor (vold/fstab girdisi yok)
 - [?] USB OTG: denenmedi

@@ -1,6 +1,9 @@
 // AIDL lights HAL for General Mobile GM 5 Plus (shamrock), mainline 7.1 kernel.
-// Only the panel backlight: Android's brightness (ARGB color from LightsService)
-// is mapped to /sys/class/backlight/<dsi>/brightness (0..max_brightness).
+// Panel backlight: Android's brightness (ARGB color from LightsService) is mapped
+// to /sys/class/backlight/<dsi>/brightness (0..max_brightness).
+// RGB status LED (is31fl319x): /sys/class/leds/{red,green,blue}:status, shared by
+// the ATTENTION > NOTIFICATIONS > BATTERY lights (first non-black one wins).
+// The kernel has no "timer" LED trigger, so FlashMode::TIMED blinks from a thread.
 // The DSI node is the one that changes the panel current (measured 2026-12-16:
 // 225 -> 40 cut battery drain by ~320 mA); /sys/class/backlight/backlight is not used.
 
@@ -16,14 +19,18 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #define LOG_TAG "lights.shamrock"
 #define ALOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define ALOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 using aidl::android::hardware::light::BnLights;
+using aidl::android::hardware::light::FlashMode;
 using aidl::android::hardware::light::HwLight;
 using aidl::android::hardware::light::HwLightState;
 using aidl::android::hardware::light::LightType;
@@ -31,6 +38,21 @@ using aidl::android::hardware::light::LightType;
 namespace {
 
 constexpr int kBacklightId = 0;
+// LED lights in priority order (highest first).
+constexpr int kAttentionId = 1;
+constexpr int kNotificationsId = 2;
+constexpr int kBatteryId = 3;
+const char* const kLedColors[3] = {"red", "green", "blue"};
+
+bool writeInt(const std::string& path, int value) {
+    int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    char buf[16];
+    int len = snprintf(buf, sizeof(buf), "%d\n", value);
+    bool ok = write(fd, buf, len) == len;
+    close(fd);
+    return ok;
+}
 
 bool readInt(const std::string& path, int* out) {
     int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
@@ -68,9 +90,23 @@ class Lights : public BnLights {
         } else {
             ALOGI("backlight %s, max %d", dir_.c_str(), max_);
         }
+        hasLed_ = true;
+        for (int i = 0; i < 3; i++) {
+            ledPath_[i] = std::string("/sys/class/leds/") + kLedColors[i] + ":status/brightness";
+            if (access(ledPath_[i].c_str(), W_OK) != 0) hasLed_ = false;
+        }
+        ALOGI("status LED %s", hasLed_ ? "present" : "missing/not writable");
+        if (hasLed_) ledThread_ = std::thread(&Lights::ledLoop, this);
     }
 
     ndk::ScopedAStatus setLightState(int32_t id, const HwLightState& state) override {
+        if (hasLed_ && id >= kAttentionId && id <= kBatteryId) {
+            std::lock_guard<std::mutex> lock(ledLock_);
+            ledState_[id - kAttentionId] = state;
+            ledGen_++;
+            ledCv_.notify_all();
+            return ndk::ScopedAStatus::ok();
+        }
         if (id != kBacklightId || max_ <= 0)
             return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
         uint32_t c = static_cast<uint32_t>(state.color);
@@ -106,10 +142,68 @@ class Lights : public BnLights {
             l.type = LightType::BACKLIGHT;
             lights->push_back(l);
         }
+        if (hasLed_) {
+            const LightType types[3] = {LightType::ATTENTION, LightType::NOTIFICATIONS,
+                                        LightType::BATTERY};
+            for (int i = 0; i < 3; i++) {
+                HwLight l;
+                l.id = kAttentionId + i;
+                l.ordinal = 0;
+                l.type = types[i];
+                lights->push_back(l);
+            }
+        }
         return ndk::ScopedAStatus::ok();
     }
 
   private:
+    void setLed(uint32_t rgb) {
+        if (rgb == ledShown_) return;
+        for (int i = 0; i < 3; i++) writeInt(ledPath_[i], (rgb >> (16 - 8 * i)) & 0xff);
+        ledShown_ = rgb;
+    }
+
+    // Applies the highest-priority active LED state; blinks TIMED states.
+    void ledLoop() {
+        std::unique_lock<std::mutex> lock(ledLock_);
+        setLed(0);
+        for (;;) {
+            HwLightState st;
+            bool active = false;
+            for (auto& s : ledState_) {
+                if (static_cast<uint32_t>(s.color) & 0xffffff) { st = s; active = true; break; }
+            }
+            uint32_t c = static_cast<uint32_t>(st.color);
+            uint32_t alpha = (c >> 24) & 0xff;
+            if (alpha == 0) alpha = 0xff;  // callers commonly pass 0x00RRGGBB
+            uint32_t rgb = 0;
+            for (int sh = 0; sh <= 16; sh += 8)
+                rgb |= ((((c >> sh) & 0xff) * alpha / 255) & 0xff) << sh;
+            if (!active) rgb = 0;
+            uint64_t gen = ledGen_;
+            if (active && st.flashMode != FlashMode::NONE && st.flashOnMs > 0 && st.flashOffMs > 0) {
+                // Blink until the state changes.
+                for (bool on = true; ledGen_ == gen; on = !on) {
+                    setLed(on ? rgb : 0);
+                    ledCv_.wait_for(lock, std::chrono::milliseconds(on ? st.flashOnMs : st.flashOffMs),
+                                    [&] { return ledGen_ != gen; });
+                }
+            } else {
+                setLed(rgb);
+                ledCv_.wait(lock, [&] { return ledGen_ != gen; });
+            }
+        }
+    }
+
+    bool hasLed_ = false;
+    std::string ledPath_[3];
+    HwLightState ledState_[3];  // attention, notifications, battery
+    uint64_t ledGen_ = 0;
+    uint32_t ledShown_ = 0xffffffff;
+    std::mutex ledLock_;
+    std::condition_variable ledCv_;
+    std::thread ledThread_;
+
     std::string dir_;
     int max_ = 0;
     int last_ = -1;
