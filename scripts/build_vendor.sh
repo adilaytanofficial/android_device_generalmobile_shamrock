@@ -36,6 +36,9 @@ cp -a "$W/vendor_root/firmware/a420_pfp.fw" "$W/vendor_root/firmware/a420_pm4.fw
 while read -r f; do
     ln -sf "/mnt/vendor/modem/image/$f" "$OUT/firmware/$f"
 done < "$W/device/shamrock_vendor/fw_modem_links.txt"
+# wireless-regdb (signed, ISC): without it cfg80211 stays in world regdomain 00 and
+# ignores the country code, so most 5 GHz channels are "no IR"
+cp -a "$W/device/shamrock_vendor/firmware/regulatory.db" "$W/device/shamrock_vendor/firmware/regulatory.db.p7s" "$OUT/firmware/"
 mkdir -p "$OUT/firmware/wlan/prima"
 ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin"
 ln -sf /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin "$OUT/firmware/WCNSS_qcom_wlan_nv.bin"
