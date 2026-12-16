@@ -26,6 +26,8 @@
 #define PORT_INTERNAL_SPEAKER 1
 /* shamrock: capture is MultiMedia2 = pcm 1 (db845c used 3) */
 #define PORT_BUILTIN_MIC 1
+/* VoiceMMode1 front end (q6voice); opening it starts the modem voice stream */
+#define PORT_VOICE 6
 
 #define MIXER_XML_PATH "/vendor/etc/mixer_paths.xml"
 /* Minimum granularity - Arbitrary but small value */
@@ -81,6 +83,11 @@ struct alsa_audio_device {
     struct aec_t *aec;
     const char *out_path;   /* mixer path applied for the routed output device */
     const char *in_path;    /* mixer path applied for the routed input device */
+    /* shamrock: CS voice calls (modem DSP <-> codec, no PCM data through the HAL) */
+    audio_mode_t mode;
+    audio_devices_t out_devices;  /* last routing of the primary output */
+    struct pcm *voice_rx, *voice_tx;
+    float voice_volume;
 };
 
 struct alsa_stream_in {

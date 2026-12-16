@@ -58,7 +58,8 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       açılışta kart bekleniyor ve qdsp6 ön uçları bağlanıyor (`shamrock_audio_init.sh`). Kullanıcı tonu duydu;
       Android'den çalma (Twelve) PCM'i RUNNING yaptı
 - [x] Mikrofon (16 Ara): Android kaydı çalışıyor (AAudio -> audioserver -> shamrock HAL, `builtin_mic` yolu). db845c HAL yanlış PCM aygıtı (3) ve 32 bit format kullanıyordu; pcm 1 + S16_LE yapıldı. Hoparlör tonu sırasında rms 3 -> 60
-- [~] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA) yazıldı, DAPM EAR PA'yı açıyor, mikrofon tam seste zayıf sinyal alıyor (rms 2.4 -> 7); kulakla onay bekliyor. Arama sesi (voice) ayrı iş
+- [x] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA); kullanıcı kulakla duydu
+- [~] Arama sesi (16 Ara): HAL `IN_CALL` modunda pmOS q6voiced gibi VoiceMMode1'i (pcm 6) açıyor, `voice-call` yolu (PRI_MI2S_RX Voice Mixer + VoiceMMode1 Capture TERT_MI2S_TX) + ahize/hoparlör/kulaklık ve mikrofon yolu. Arama sesi seviyesi RX dijital kazançla (-30..0 dB), mikrofon kapatma TX1 ile. Doğrudan HAL testiyle doğrulandı; SIM olmadığı için gerçek aramada denenmedi
 - [~] Kulaklık (16 Ara): `headphones` / `speaker-and-headphones` yolları (stok: HPHL+HPHR -> TPA6130A2, ses 63) ve `headset_mic` (ADC2/INP2) yazıldı; jak, giriş olayı ile algılanıyor (overlay `config_useDevInputEventForAudioJack`). Kulaklık takılarak denenmedi
 - [?] Bluetooth ses: Bluetooth açılmadığı için denenemez
 

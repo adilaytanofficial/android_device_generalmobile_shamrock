@@ -32,6 +32,8 @@
     <ctl name="TX1 Digital Volume" value="84" />
     <ctl name="ADC1 Volume" value="0" />
     <ctl name="ADC2 Volume" value="0" />
+    <ctl name="PRI_MI2S_RX Voice Mixer VoiceMMode1" value="0" />
+    <ctl name="VoiceMMode1 Capture Mixer TERT_MI2S_TX" value="0" />
 
     <path name="speaker">
         <ctl name="RX2 MIX1 INP1" value="RX1" />
@@ -72,5 +74,12 @@
         <ctl name="DEC1 MUX" value="ADC2" />
         <ctl name="CIC1 MUX" value="AMIC" />
         <ctl name="ADC2 Volume" value="6" />
+    </path>
+    <!-- CS voice call: modem DSP voice (VoiceMMode1, pcm 6) <-> codec back ends, as in the
+         postmarketOS shamrock UCM. The HAL adds the device path (earpiece/speaker/headphones)
+         and mic path, then opens pcm 6 to start the stream. -->
+    <path name="voice-call">
+        <ctl name="PRI_MI2S_RX Voice Mixer VoiceMMode1" value="1" />
+        <ctl name="VoiceMMode1 Capture Mixer TERT_MI2S_TX" value="1" />
     </path>
 </mixer>

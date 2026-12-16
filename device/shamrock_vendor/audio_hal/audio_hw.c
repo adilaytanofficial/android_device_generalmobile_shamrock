@@ -87,6 +87,9 @@ static const char *in_path_for(audio_devices_t d) {
     return "builtin_mic";
 }
 
+static bool voice_active(const struct alsa_audio_device *adev);
+static void voice_route(struct alsa_audio_device *adev);
+
 /* must be called with adev->lock held */
 static void select_path(struct alsa_audio_device *adev, const char **cur, const char *next) {
     if (*cur && !strcmp(*cur, next))
@@ -340,6 +343,11 @@ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
             if (!out->standby)
                 select_path(adev, &adev->out_path, out_path_for(out->devices));
         }
+        if (val != 0) {
+            adev->out_devices = val;
+            if (voice_active(adev))
+                voice_route(adev);
+        }
         pthread_mutex_unlock(&out->lock);
         pthread_mutex_unlock(&adev->lock);
     }
@@ -480,7 +488,8 @@ static int start_input_stream(struct alsa_stream_in *in)
     unsigned int pcm_retry_count = PCM_OPEN_RETRIES;
     int in_card = get_audio_card(PCM_IN, PORT_BUILTIN_MIC);
 
-    select_path(adev, &adev->in_path, in_path_for(in->devices));
+    if (!voice_active(adev))
+        select_path(adev, &adev->in_path, in_path_for(in->devices));
 
     while (1) {
         in->pcm = pcm_open(in_card, PORT_BUILTIN_MIC, PCM_IN | PCM_MONOTONIC, &in->config);
@@ -955,6 +964,66 @@ static void adev_close_output_stream(struct audio_hw_device *dev,
     free(stream);
 }
 
+/* ---- shamrock voice call support (same approach as postmarketOS q6voiced) ---- */
+static struct pcm_config voice_config = {
+    /* no audio data is written: opening VoiceMMode1 starts the DSP voice session */
+    .channels = 1, .rate = 8000, .period_size = 160, .period_count = 2,
+    .format = PCM_FORMAT_S16_LE,
+};
+
+static bool voice_active(const struct alsa_audio_device *adev) {
+    return adev->voice_rx != NULL;
+}
+
+static void set_ctl_int(struct alsa_audio_device *adev, const char *name, int v) {
+    struct mixer_ctl *ctl = mixer_get_ctl_by_name(adev->mixer, name);
+    if (ctl)
+        mixer_ctl_set_value(ctl, 0, v);
+}
+
+/* RX digital volume: 84 = 0 dB, 1 dB per step; voice volume 0..1 -> -30..0 dB */
+static void apply_voice_gains(struct alsa_audio_device *adev) {
+    int rx = voice_active(adev) ? 84 - (int)((1.0f - adev->voice_volume) * 30.0f + 0.5f) : 84;
+    set_ctl_int(adev, "RX1 Digital Volume", rx);
+    set_ctl_int(adev, "RX2 Digital Volume", rx);
+    set_ctl_int(adev, "TX1 Digital Volume", (voice_active(adev) && adev->mic_mute) ? 0 : 84);
+}
+
+/* must be called with adev->lock held */
+static void voice_route(struct alsa_audio_device *adev) {
+    audio_devices_t d = adev->out_devices ? adev->out_devices : AUDIO_DEVICE_OUT_EARPIECE;
+    select_path(adev, &adev->out_path, out_path_for(d));
+    select_path(adev, &adev->in_path,
+                (d & AUDIO_DEVICE_OUT_WIRED_HEADSET) ? "headset_mic" : "builtin_mic");
+}
+
+static void start_voice(struct alsa_audio_device *adev) {
+    if (voice_active(adev))
+        return;
+    int card = get_audio_card(PCM_OUT, PORT_HDMI);
+    voice_route(adev);
+    audio_route_apply_and_update_path(adev->audio_route, "voice-call");
+    adev->voice_tx = pcm_open(card, PORT_VOICE, PCM_IN, &voice_config);
+    adev->voice_rx = pcm_open(card, PORT_VOICE, PCM_OUT, &voice_config);
+    if (!pcm_is_ready(adev->voice_tx) || pcm_prepare(adev->voice_tx))
+        ALOGE("voice tx: %s", pcm_get_error(adev->voice_tx));
+    if (!pcm_is_ready(adev->voice_rx) || pcm_prepare(adev->voice_rx))
+        ALOGE("voice rx: %s", pcm_get_error(adev->voice_rx));
+    apply_voice_gains(adev);
+    ALOGI("voice call audio started (%s / %s)", adev->out_path, adev->in_path);
+}
+
+static void stop_voice(struct alsa_audio_device *adev) {
+    if (!voice_active(adev))
+        return;
+    pcm_close(adev->voice_rx);
+    pcm_close(adev->voice_tx);
+    adev->voice_rx = adev->voice_tx = NULL;
+    audio_route_reset_and_update_path(adev->audio_route, "voice-call");
+    apply_voice_gains(adev);
+    ALOGI("voice call audio stopped");
+}
+
 static int adev_set_parameters(struct audio_hw_device *dev, const char *kvpairs)
 {
     ALOGV("adev_set_parameters");
@@ -987,8 +1056,13 @@ static int adev_init_check(const struct audio_hw_device *dev)
 
 static int adev_set_voice_volume(struct audio_hw_device *dev, float volume)
 {
-    ALOGV("adev_set_voice_volume: %f", volume);
-    return -ENOSYS;
+    struct alsa_audio_device *adev = (struct alsa_audio_device *)dev;
+    pthread_mutex_lock(&adev->lock);
+    adev->voice_volume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume);
+    if (voice_active(adev))
+        apply_voice_gains(adev);
+    pthread_mutex_unlock(&adev->lock);
+    return 0;
 }
 
 static int adev_set_master_volume(struct audio_hw_device *dev, float volume)
@@ -1017,7 +1091,15 @@ static int adev_get_master_mute(struct audio_hw_device *dev, bool *muted)
 
 static int adev_set_mode(struct audio_hw_device *dev, audio_mode_t mode)
 {
-    ALOGV("adev_set_mode: %d", mode);
+    struct alsa_audio_device *adev = (struct alsa_audio_device *)dev;
+    ALOGI("adev_set_mode: %d", mode);
+    pthread_mutex_lock(&adev->lock);
+    adev->mode = mode;
+    if (mode == AUDIO_MODE_IN_CALL)
+        start_voice(adev);
+    else
+        stop_voice(adev);
+    pthread_mutex_unlock(&adev->lock);
     return 0;
 }
 
@@ -1027,6 +1109,8 @@ static int adev_set_mic_mute(struct audio_hw_device *dev, bool state)
     struct alsa_audio_device *adev = (struct alsa_audio_device *)dev;
     pthread_mutex_lock(&adev->lock);
     adev->mic_mute = state;
+    if (voice_active(adev))
+        apply_voice_gains(adev);
     pthread_mutex_unlock(&adev->lock);
     return 0;
 }
@@ -1163,6 +1247,7 @@ static int adev_close(hw_device_t *device)
     ALOGV("adev_close");
 
     struct alsa_audio_device *adev = (struct alsa_audio_device *)device;
+    stop_voice(adev);
     release_aec(adev->aec);
     audio_route_free(adev->audio_route);
     mixer_close(adev->mixer);
@@ -1230,6 +1315,8 @@ static int adev_open(const hw_module_t* module, const char* name,
     /* shamrock: paths are chosen per routed device when a stream starts */
     adev->out_path = NULL;
     adev->in_path = NULL;
+    adev->mode = AUDIO_MODE_NORMAL;
+    adev->voice_volume = 1.0f;
 
     pthread_mutex_lock(&adev->lock);
     if (init_aec(CAPTURE_CODEC_SAMPLING_RATE, NUM_AEC_REFERENCE_CHANNELS,
