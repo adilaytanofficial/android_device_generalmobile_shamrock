@@ -60,7 +60,8 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       Kendi AIDL sensör HAL'imiz (`device/shamrock_vendor/sensors`, V2, FMQ elle) IIO buffer'larını okuyor.
       Doğrulandı: masada yüzü yukarı ivmeölçer z=+9,71; yakınlık yakın/uzak olayları; AOSP füzyon sensörleri geldi.
       Ekran döndürme kullanıcı tarafından denenmedi
-- [?] Işık sensörü: IIO'da ayrı kanal görünmüyor (yakınlık cihazı `prox-light` olarak kaydoluyor), incelenecek
+- [~] Işık sensörü: SMGR prox/light sensörünün ikincil veri türü; kernel'de `qcom-smgr-light` olarak açıldı (16 Ara),
+      HAL'de LIGHT (on-change). Android otomatik parlaklık dinliyor. Karanlık odada 0-2 lux; ışık altında birim doğrulanmadı
 - [x] Kernel düzeltmesi: `qcom_smgr` probe hata yolunda QMI soketini kapatmıyordu; geç gelen cevap kernel panic yapıyordu
 - [ ] Otomatik ekran döndürme: ivmeölçer olmadığı için yok
 
