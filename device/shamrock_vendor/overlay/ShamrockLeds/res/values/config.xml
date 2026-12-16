@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RGB status LED (is31fl319x), driven by the shamrock lights HAL.
+         RGB_NOTIFICATION(1) | RGB_BATTERY(2) | PULSATING(8) | ADJUSTABLE_NOTIFICATION_BRIGHTNESS(32)
+         | BATTERY_LED(64) | ADJUSTABLE_BATTERY_BRIGHTNESS(128). The GSI default (8) has no battery LED. -->
+    <integer name="config_deviceLightCapabilities">235</integer>
+</resources>
