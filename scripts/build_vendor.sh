@@ -132,6 +132,12 @@ SH=$W/device/shamrock_vendor/sensors
 install -m 0755 "$SH/out/android.hardware.sensors-service.example" "$OUT/bin/hw/"
 cp "$SH/android.hardware.sensors-service.shamrock.rc" "$OUT/etc/init/"
 cp "$SH/android.hardware.sensors-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
+# Vibrator HAL (AIDL V2) on the qcom_spmi_haptics force-feedback input device
+VH=$W/device/shamrock_vendor/vibrator
+[ -x "$VH/out/android.hardware.vibrator-service.example" ] || "$VH/build.sh"
+install -m 0755 "$VH/out/android.hardware.vibrator-service.example" "$OUT/bin/hw/"
+cp "$VH/android.hardware.vibrator-service.shamrock.rc" "$OUT/etc/init/"
+cp "$VH/android.hardware.vibrator-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
 cp -a "$W/ril/qrild/sysroot/lib64/libqrtr.so" "$OUT/lib64/"
 ln -sf libqrtr.so "$OUT/lib64/libqrtr.so.1"
 

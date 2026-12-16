@@ -70,7 +70,9 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 
 ## Diğer donanım
 - [x] Güç ve ses tuşları (pm8941_pwrkey, resin, gpio-keys) kernel'de var
-- [ ] Titreşim: kernel'de `spmi_haptics` var, vibrator HAL yok
+- [~] Titreşim: kendi AIDL vibrator HAL'imiz (V2, `device/shamrock_vendor/vibrator`), `spmi_haptics` force-feedback
+      cihazına FF_RUMBLE yazıyor; genlik, TICK/CLICK/HEAVY_CLICK/DOUBLE_CLICK. Android 1 sn titreşim ve çift tıkı
+      "finished" kaydetti (16 Ara); kullanıcının hissettiği ve bildirimde titreme henüz doğrulanmadı
 - [x] Bildirim/şarj LED'i (RGB, red/green/blue:status): ışık HAL'i ATTENTION > NOTIFICATIONS > BATTERY lambalarını
       sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). HAL üzerinden doğrulandı (16 Ara). LineageOS
       overlay `ShamrockLeds.apk` ile `config_deviceLightCapabilities`=235. Şarjda %99 yeşil yandı (16 Ara); bildirim ışığı
