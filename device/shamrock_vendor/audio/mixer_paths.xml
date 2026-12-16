@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <!-- GM 5 Plus (shamrock, MSM8952) - card "gm-shamrock" (qcom,msm8916-qdsp6-sndcard)
-     Playback: MultiMedia1 (pcm 0) -> PRI_MI2S_RX -> msm8916 digital codec RX1/RX2
-               -> RDAC2 -> HPH_R -> AW8738 speaker amp (DT: "Speaker Amp IN" <- HPH_R).
-     Capture:  AMIC1 (main mic) -> ADC1 -> DEC1 -> TERT_MI2S_TX -> MultiMedia2 (pcm 1).
-     Path names are the ones the db845c ("yukawa") audio HAL applies:
-     "hdmi_db845c" when an output stream opens, "builtin_mic" for input.
-     Speaker verified by ear on 7bedada (440 Hz tone via tinyplay, 2026-12-16). -->
+     Playback: MultiMedia1 (pcm 0) -> PRI_MI2S_RX -> msm8916 digital codec RX1/RX2/RX3.
+       speaker:    RX2 <- RX1 -> RDAC2 -> HPH_R -> AW8738 amp (DT "Speaker Amp IN" <- HPH_R)
+       headphones: RX1/RX2 -> HPH_L/HPH_R -> TPA6130A2 -> jack (stock "headphones" path)
+       earpiece:   RX1 -> RDAC2=RX1 -> EAR PA (stock "handset" path)
+     Capture: MultiMedia2 (pcm 1) <- TERT_MI2S_TX <- DEC1
+       builtin_mic: AMIC1 -> ADC1 (stock "handset-mic"/adc1)
+       headset_mic: AMIC2 -> ADC2, ADC2 MUX=INP2 (stock "headset-mic"/adc2)
+     Path names are the ones the shamrock audio HAL (device/shamrock_vendor/audio_hal) applies
+     for the routed device. Values follow the stock mixer_paths_mtp.xml. -->
 <mixer>
     <!-- defaults: everything off -->
     <!-- front-end routes stay connected: with qdsp6 DPCM an unrouted front end cannot be opened -->
@@ -15,32 +18,59 @@
     <ctl name="RDAC2 MUX" value="RX1" />
     <ctl name="HPHL" value="ZERO" />
     <ctl name="HPHR" value="ZERO" />
+    <ctl name="EAR_S" value="ZERO" />
     <ctl name="Speaker Switch" value="0" />
+    <ctl name="Headphone Jack Switch" value="0" />
+    <!-- TPA6130A2: stock driver leaves the volume register at 0x3f -->
+    <ctl name="Headphone Playback Volume" value="63" />
     <ctl name="RX1 Digital Volume" value="84" />
     <ctl name="RX2 Digital Volume" value="84" />
     <ctl name="MultiMedia2 Mixer TERT_MI2S_TX" value="1" />
     <ctl name="DEC1 MUX" value="ZERO" />
     <ctl name="CIC1 MUX" value="AMIC" />
+    <ctl name="ADC2 MUX" value="ZERO" />
     <ctl name="TX1 Digital Volume" value="84" />
     <ctl name="ADC1 Volume" value="0" />
+    <ctl name="ADC2 Volume" value="0" />
 
     <path name="speaker">
-        <ctl name="PRI_MI2S_RX Audio Mixer MultiMedia1" value="1" />
         <ctl name="RX2 MIX1 INP1" value="RX1" />
         <ctl name="RDAC2 MUX" value="RX2" />
         <ctl name="HPHR" value="Switch" />
         <ctl name="Speaker Switch" value="1" />
     </path>
 
-    <!-- the db845c HAL applies this one for every output stream -->
-    <path name="hdmi_db845c">
-        <path name="speaker" />
+    <path name="headphones">
+        <ctl name="RX1 MIX1 INP1" value="RX1" />
+        <ctl name="RX2 MIX1 INP1" value="RX2" />
+        <ctl name="RDAC2 MUX" value="RX2" />
+        <ctl name="HPHL" value="Switch" />
+        <ctl name="HPHR" value="Switch" />
+        <ctl name="Headphone Jack Switch" value="1" />
+    </path>
+
+    <!-- ringtones/alarms with a headset plugged: both (the speaker amp hears HPH_R) -->
+    <path name="speaker-and-headphones">
+        <path name="headphones" />
+        <ctl name="Speaker Switch" value="1" />
+    </path>
+
+    <path name="earpiece">
+        <ctl name="RX1 MIX1 INP1" value="RX1" />
+        <ctl name="RDAC2 MUX" value="RX1" />
+        <ctl name="EAR_S" value="Switch" />
     </path>
 
     <path name="builtin_mic">
-        <ctl name="MultiMedia2 Mixer TERT_MI2S_TX" value="1" />
         <ctl name="DEC1 MUX" value="ADC1" />
         <ctl name="CIC1 MUX" value="AMIC" />
         <ctl name="ADC1 Volume" value="6" />
+    </path>
+
+    <path name="headset_mic">
+        <ctl name="ADC2 MUX" value="INP2" />
+        <ctl name="DEC1 MUX" value="ADC2" />
+        <ctl name="CIC1 MUX" value="AMIC" />
+        <ctl name="ADC2 Volume" value="6" />
     </path>
 </mixer>
