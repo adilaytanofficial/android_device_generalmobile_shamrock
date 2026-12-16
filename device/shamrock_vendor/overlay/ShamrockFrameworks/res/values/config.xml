@@ -33,4 +33,7 @@
         <item>240</item>
         <item>255</item>
     </integer-array>
+    <!-- Mainline has no h2w switch class; the headset jack is an input device
+         ("gm-shamrock Headset Jack", SW_HEADPHONE_INSERT/SW_MICROPHONE_INSERT). -->
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
 </resources>

@@ -71,6 +71,10 @@ done)
 mkdir -p "$OUT/etc"
 cp "$W/device/shamrock_vendor/audio/audio_policy_configuration.xml" "$OUT/etc/audio_policy_configuration.xml"
 cp "$W/device/shamrock_vendor/audio/mixer_paths.xml" "$OUT/etc/mixer_paths.xml"
+# Audio HAL: db845c HAL + speaker/headphone/earpiece and builtin/headset mic paths (NDK build).
+AH=$W/device/shamrock_vendor/audio_hal
+[ -f "$AH/out/audio.primary.shamrock.so" ] || "$AH/build.sh"
+install -m 0644 "$AH/out/audio.primary.shamrock.so" "$OUT/lib/hw/audio.primary.shamrock.so"
 
 # Input
 mkdir -p "$OUT/usr/keylayout" "$OUT/usr/idc"
@@ -118,6 +122,10 @@ cp -a "$W/prebuilt/a17_libs/lib/." "$OUT/lib/"
 
 # RIL (qrild / AIDL radio HAL)
 mkdir -p "$OUT/bin/hw" "$OUT/etc/init" "$OUT/etc/vintf/manifest" "$OUT/lib64"
+# db845c's device matrix asks for system-sdk "VanillaIceCream" (a codename); the GSI framework
+# manifest lists numbers only (29..37), so VINTF failed and Android showed the "internal problem"
+# dialog at every boot. 35 is VanillaIceCream's API level.
+sed -i 's|<version>VanillaIceCream</version>|<version>35</version>|' "$OUT/etc/vintf/compatibility_matrix.xml"
 cp "$W/ril/qrild/android.hardware.radio-service" "$OUT/bin/hw/"
 chmod 0755 "$OUT/bin/hw/android.hardware.radio-service"
 cp "$W/ril/qrild/android.hardware.radio.rc" "$OUT/etc/init/"

@@ -57,8 +57,9 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       portundan açılıyor, port yoktu -> codec bağlanmıyordu). db845c HAL seçiliyor (`ro.hardware.audio.primary`),
       açılışta kart bekleniyor ve qdsp6 ön uçları bağlanıyor (`shamrock_audio_init.sh`). Kullanıcı tonu duydu;
       Android'den çalma (Twelve) PCM'i RUNNING yaptı
-- [~] Mikrofon: ham kayıt çalışıyor (AMIC1 -> TERT_MI2S_TX; hoparlör tonu çalarken rms 6 -> 621); Android kaydı denenmedi
-- [ ] Ahize (arama hoparlörü), kulaklık (TPA6130A2 + jak algılama): yol yazılmadı; db845c HAL tek yol uyguluyor
+- [x] Mikrofon (16 Ara): Android kaydı çalışıyor (AAudio -> audioserver -> shamrock HAL, `builtin_mic` yolu). db845c HAL yanlış PCM aygıtı (3) ve 32 bit format kullanıyordu; pcm 1 + S16_LE yapıldı. Hoparlör tonu sırasında rms 3 -> 60
+- [~] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA) yazıldı, DAPM EAR PA'yı açıyor, mikrofon tam seste zayıf sinyal alıyor (rms 2.4 -> 7); kulakla onay bekliyor. Arama sesi (voice) ayrı iş
+- [~] Kulaklık (16 Ara): `headphones` / `speaker-and-headphones` yolları (stok: HPHL+HPHR -> TPA6130A2, ses 63) ve `headset_mic` (ADC2/INP2) yazıldı; jak, giriş olayı ile algılanıyor (overlay `config_useDevInputEventForAudioJack`). Kulaklık takılarak denenmedi
 - [?] Bluetooth ses: Bluetooth açılmadığı için denenemez
 
 ## Kamera ve medya
@@ -93,3 +94,6 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       sadece ışık isteyen bildirim kanallarında yanar, gerçek mesajla test edilmedi
 - [x] SD kart (16 Ara): başka cihazda "dahili depolama" olarak şifrelenmişti; kullanıcı onayıyla taşınabilir (FAT32) biçimlendi, 58 GB, yazma 24 MB/s, okuma 79 MB/s. exFAT kernel'de yok
 - [?] USB OTG: denenmedi
+
+## Açılış uyarısı
+- [x] "Cihazınızla ilgili dahili bir sorun oluştu" (16 Ara): VINTF uyumsuzluğu. db845c cihaz matrisi system-sdk "VanillaIceCream" (kod adı) istiyordu, GSI sayı listeliyor (29..37); build_vendor.sh 35 yazıyor. Kalan kernel 7.1 uyumsuzluğu (`vintf` aracında görünür) açılış kontrolünü etkilemiyor
