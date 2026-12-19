@@ -2,7 +2,7 @@
 set -e
 
 SERIAL="7bedada"
-WORKDIR="/mnt/storage/android17_shamrock"
+WORKDIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 
 echo "=== Shamrock (GM 5 Plus) Android 17 Flashing & Boot Script ==="
 echo "Target device: $SERIAL"

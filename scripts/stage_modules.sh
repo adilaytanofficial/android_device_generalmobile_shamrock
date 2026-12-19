@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stage kernel modules for /vendor/lib/modules (uncompressed, flat android layout via modules.dep)
 set -e
-K=/mnt/storage/android17_shamrock/kernel
+K=${W:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}/kernel
 SRC=$K/modules_out/lib/modules/7.1.3-shamrock+
 DST=$K/vendor_modules
 KVER=7.1.3-shamrock+
