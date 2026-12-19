@@ -28,7 +28,7 @@ Temel kurallar:
 
 ## 3. Kurulum (yeni bilgisayar)
 
-Gerekenler (Arch/Debian paket adları farklı olabilir): `git`, `gh` (giriş yapılmış), `zstd`,
+Gerekenler (Arch/Debian paket adları farklı olabilir): `git`, `gh` (giriş yapılmış: `gh auth login`), `zstd`,
 `aarch64-linux-gnu-gcc`, `make bc flex bison`, libssl ve libelf başlıkları, `kmod`, `python3`,
 `mkbootimg`, `mke2fs.android`, `e2fsdroid`, `e2fsprogs`, `adb`, `fastboot`.
 

@@ -3,7 +3,7 @@
 #  - clone the kernel into kernel/android_kernel_generalmobile_shamrock
 #  - download and unpack the build inputs that are not in git (db845c vendor base,
 #    HWC3, firmware, HALs, plat_file_contexts) from this repo's GitHub release
-# Needs: git, gh (logged in, the repos are private), zstd, tar.
+# Needs: git, gh (logged in: gh auth login), zstd, tar.
 set -e
 W=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 DEVICE_REPO=bukkitcraft/android_device_generalmobile_shamrock

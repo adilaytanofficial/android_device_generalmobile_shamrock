@@ -25,7 +25,7 @@ Details: `release/README.md`, `docs/FEATURES-CHECKLIST.md`, `docs/PERF-ANDROID.m
 
 ## Set up on a new PC
 
-Needs: `git`, `gh` (logged in; the repos are private), `zstd`, `aarch64-linux-gnu-gcc`, kernel build
+Needs: `git`, `gh` (logged in), `zstd`, `aarch64-linux-gnu-gcc`, kernel build
 deps (`bc flex bison libssl-dev libelf-dev kmod`), `mkbootimg`, `mke2fs.android`, `e2fsdroid`,
 `e2fsprogs` (`debugfs`, `resize2fs`), `python3`, `adb`/`fastboot`.
 
