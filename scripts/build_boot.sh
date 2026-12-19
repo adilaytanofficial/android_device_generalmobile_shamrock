@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build an Android boot.img for shamrock: 7.1.3 kernel + DTB + Android first-stage ramdisk.
 set -e
-W=/mnt/storage/android17_shamrock
+W=${W:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 K=$W/kernel/android_kernel_generalmobile_shamrock
 GKI=$W/prebuilt-vendor/db845c/gki_rd
 MODS=$W/kernel/vendor_modules/lib/modules/7.1.3-shamrock+

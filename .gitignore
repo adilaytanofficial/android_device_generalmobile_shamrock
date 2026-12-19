@@ -33,3 +33,11 @@ ramoops_console.txt
 *.orig*
 ril/
 src_drm_hwcomposer/
+
+# prepared GSI images, release outputs, benchmark binaries
+gsi_lineage24_1210/
+release/*.zip
+release/*.zip.sha256
+release/parts/
+tools/gpubench/*
+!tools/gpubench/*.c

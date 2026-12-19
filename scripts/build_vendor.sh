@@ -2,7 +2,7 @@
 # Build /vendor for shamrock from the Linaro db845c Android 15 vendor (Mesa freedreno,
 # minigbm, drm_hwcomposer) plus shamrock config, firmware and 7.1.3 kernel modules.
 set -e
-W=/mnt/storage/android17_shamrock
+W=${W:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 DB=$W/prebuilt-vendor/db845c/vendor_x
 OUT=$W/build/vendor_shamrock_$(date +%Y%m%d_%H%M%S)
 IMG=$W/build/vendor_shamrock.img
@@ -147,10 +147,14 @@ mkdir -p "$OUT/bin/hw" "$OUT/etc/init" "$OUT/etc/vintf/manifest" "$OUT/lib64"
 # manifest lists numbers only (29..37), so VINTF failed and Android showed the "internal problem"
 # dialog at every boot. 35 is VanillaIceCream's API level.
 sed -i 's|<version>VanillaIceCream</version>|<version>35</version>|' "$OUT/etc/vintf/compatibility_matrix.xml"
-cp "$W/ril/qrild/android.hardware.radio-service" "$OUT/bin/hw/"
-chmod 0755 "$OUT/bin/hw/android.hardware.radio-service"
-cp "$W/ril/qrild/android.hardware.radio.rc" "$OUT/etc/init/"
-cp "$W/ril/qrild/android.hardware.radio.xml" "$OUT/etc/vintf/manifest/"
+if [ -f "$W/ril/qrild/android.hardware.radio-service" ]; then
+    cp "$W/ril/qrild/android.hardware.radio-service" "$OUT/bin/hw/"
+    chmod 0755 "$OUT/bin/hw/android.hardware.radio-service"
+    cp "$W/ril/qrild/android.hardware.radio.rc" "$OUT/etc/init/"
+    cp "$W/ril/qrild/android.hardware.radio.xml" "$OUT/etc/vintf/manifest/"
+else
+    echo "WARNING: ril/qrild not found, building vendor without the radio HAL (no modem services)" >&2
+fi
 
 # Lights HAL (panel backlight only), built with device/shamrock_vendor/lights/build.sh (NDK).
 # Named *.example so the existing hal_light_default_exec file context applies.

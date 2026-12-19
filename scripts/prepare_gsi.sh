@@ -7,7 +7,7 @@
 set -e
 SRC=${1:?usage: prepare_gsi.sh <gsi system.img> <out.img>}
 OUT=${2:?}
-W=/mnt/storage/android17_shamrock
+W=${W:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 TMP=$W/build/gsi_rc_$$
 SZ_BLOCKS=786432   # 3 GiB / 4K, partition p18 is 3221453312 bytes
 

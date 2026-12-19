@@ -1,76 +1,95 @@
-# Android 17 (AOSP CP2A GSI) — General Mobile GM 5 Plus (`shamrock`)
+# Android 17 on mainline Linux — General Mobile GM 5 Plus (`shamrock`)
 
-Port of Android 17 (AOSP CP2A, ARM64 Vanilla GSI) to the General Mobile GM 5 Plus
-using a mainline Linux 7.1.3 kernel, booted via `lk2nd` fastboot RAM boot, without
-vendor blobs (100% open source Mesa/freedreno GPU stack).
+Android 17 (LineageOS 24.0 / any arm64 GSI) on the GM 5 Plus with a **mainline Linux 7.1.3**
+kernel, booted by **lk2nd**, with an open source graphics stack (Mesa freedreno + drm_hwcomposer HWC3).
 
-**SoC:** Qualcomm MSM8952 · **GPU:** Adreno 405 (Mesa freedreno) · **Kernel:** 7.1.3
+**SoC:** Qualcomm MSM8952 · **GPU:** Adreno 405 · **RAM:** 3 GB · **Kernel:** 7.1.3
 
----
+Mainline kernel port, vendor and device bring-up by **bukkitcraft** — https://github.com/bukkitcraft
 
-## ⚠️ Device Safety — Read Before Flashing
+## Repositories
 
-- **Never flash the `boot` partition** — lk2nd lives there and must be preserved.
-  Always use `fastboot boot lk2nd.img` to chainload, then `fastboot flash vendor`.
-- **Never touch any other device in the workspace** — only the GM5 Plus target.
-- All work stays inside `/mnt/storage/android17_shamrock`. Never modify
-  `/mnt/storage/kernel-port` or `/mnt/storage/pmos-build`.
-
-### Flash procedure
-```bash
-fastboot boot lk2nd.img                     # chainload lk2nd
-fastboot flash vendor vendor_shamrock.img
-# Do NOT: fastboot flash boot <anything>
-```
-
----
+| Repo | Branch | What |
+|---|---|---|
+| `bukkitcraft/android_device_generalmobile_shamrock` (this) | `lineage-24.0` | vendor image, init/rc, props, HAL configs, build scripts, TWRP installer |
+| `bukkitcraft/android_kernel_generalmobile_shamrock` | `lineage-24.0-dec` | Linux 7.1.3 kernel (`shamrock_a17_defconfig`) |
+| GitHub release `build-inputs-20261219` of this repo | — | build inputs that are too big for git or not ours (see below) |
 
 ## Status
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| Boot | ✅ | Boots to Android 17 Settings |
-| GPU / Display | ✅ | Mesa freedreno, minigbm_msm, drm_hwcomposer |
-| ADB / USB | ✅ | adb, mtp, ptp gadget |
-| Battery / Health / Thermal | ✅ | |
-| Touchscreen | 🔧 | Goodix GT970/GT911 — modprobe order fixed, needs fresh flash |
-| WiFi | 🔧 | cfg80211 OCE scan fix applied; wlan0 UP still failing |
-| RIL / Voice call | ❌ | qrild not yet compiled |
-| Audio | ❌ | Policy XML written, not yet deployed |
-| Bluetooth | ❓ | wcnss present, untested |
+Works: display and touch, GPU (GLES), HWC3 hardware composition, Wi-Fi 2.4/5 GHz, Bluetooth,
+audio, sensors, charging, LED, SD card, modem services.
+Not yet: SIM / calls / mobile data are unreliable, camera, GPS, FM, off-mode charging screen,
+UI is not a steady 60 fps yet (CPU bound in HWUI + Mesa). SELinux is permissive.
+Details: `release/README.md`, `docs/FEATURES-CHECKLIST.md`, `docs/PERF-ANDROID.md`.
 
----
+## Set up on a new PC
 
-## Building the vendor image
+Needs: `git`, `gh` (logged in; the repos are private), `zstd`, `aarch64-linux-gnu-gcc`, kernel build
+deps (`bc flex bison libssl-dev libelf-dev kmod`), `mkbootimg`, `mke2fs.android`, `e2fsdroid`,
+`e2fsprogs` (`debugfs`, `resize2fs`), `python3`, `adb`/`fastboot`.
 
 ```bash
-cd /mnt/storage/android17_shamrock
-bash scripts/build_vendor.sh
-# Output: build/vendor_shamrock.img (512 MB ext4)
+gh repo clone bukkitcraft/android_device_generalmobile_shamrock -- -b lineage-24.0
+cd android_device_generalmobile_shamrock
+scripts/setup_workspace.sh     # clones the kernel, downloads + unpacks the build inputs
 ```
 
-Requires: `e2fsdroid`, `mke2fs.android`, `aarch64-linux-gnu` toolchain.
+The scripts find the workspace from their own location, so the clone can live anywhere.
 
----
+## Build
 
-## Repo layout
-
-```
-device/shamrock_vendor/   device-specific configs, rc files, keylayout
-scripts/                  build_vendor.sh, patch_vendor_prop.py
-kernel/                   vendor_modules/ (7.1.3-shamrock+ .ko tree)
-prebuilt-vendor/          db845c vendor base (Mesa, minigbm, HWC)
-prebuilt/                 apex_hals/, a17_libs/
-external/                 qrild, libqril, qrtr (RIL stack, not yet built)
+```bash
+scripts/build_kernel.sh        # Image.gz + dtb + modules -> kernel/vendor_modules
+scripts/build_boot.sh          # -> build/boot-android-shamrock.img
+scripts/build_vendor.sh        # -> build/vendor_shamrock.img (500 MB ext4)
+scripts/prepare_gsi.sh <gsi system.img> <out.img>   # make a GSI fit the 3 GB system partition
 ```
 
----
+Mesa (optional, the db845c base already ships one): `NDK=/path/to/android-ndk-r27c scripts/build_mesa.sh`,
+patches in `patches/mesa/`.
 
-## Known issues / TODO
+### Build inputs (release asset, not in git)
 
-1. **Vendor image rebuild** — relative `.ko` symlink fix needs a fresh `build_vendor.sh` run + flash.
-2. **WiFi wlan0 UP** — wcnss firmware timing or wificond `setupInterface` binder failure.
-3. **RIL** — compile `qrild` with VNDK v33 headers; wire into vendor image + VINTF manifest.
-4. **Audio** — deploy `audio_policy_configuration.xml` + `mixer_paths.xml` via `build_vendor.sh`.
-5. **Touchscreen** — Goodix GT970/GT911 probe depends on remoteproc; should work after #1.
-6. **`traced`** — perfetto APEX version mismatch causes restart loop (cosmetic, does not block boot).
+`shamrock-build-inputs-20261219.tar.zst` unpacks to:
+
+| Path | What |
+|---|---|
+| `prebuilt-vendor/db845c/vendor_x` | AOSP db845c (Dragonboard 845c) Android vendor tree, the base of our vendor (Mesa, minigbm, HALs) |
+| `prebuilt-vendor/db845c/gki_rd` | db845c first-stage ramdisk, the base of our boot ramdisk |
+| `prebuilt-vendor/hwc3` | drm_hwcomposer HWC3 service + NDK libs (built in the drm_hwcomposer aospless CI container) |
+| `prebuilt/a17_libs`, `prebuilt/apex_hals` | Android 17 compat libs, health/thermal HALs |
+| `vendor_root/firmware` | device firmware (GPU, Venus, touch) |
+| `build/plat_file_contexts` | platform SELinux file contexts used to label the vendor image |
+
+The RIL (`ril/qrild`) is not included; without it `build_vendor.sh` builds without the radio HAL.
+
+## Flash
+
+**Easiest:** the TWRP zip (lk2nd + kernel + vendor + GSI), see `release/README.md`.
+
+**Manual, from lk2nd fastboot** (send `fastboot getvar version` twice first, lk2nd drops the first command):
+
+```bash
+fastboot flash boot   build/boot-android-shamrock.img   # lk2nd writes this after itself (boot+512K)
+fastboot flash vendor build/vendor_shamrock.img
+fastboot flash system <prepared GSI>.img
+```
+
+Do not `dd` over the start of the `boot` partition: lk2nd lives there.
+
+## Layout
+
+```
+device/shamrock_vendor/   rc, fstab, props, audio, HAL sources (lights, sensors, vibrator), overlays, sepolicy
+scripts/                  build_*, setup_workspace.sh, prepare_gsi.sh, helpers
+release/                  TWRP installer (zip/), release README
+patches/                  Mesa patches, reverted experiments
+tools/gpubench/           small GPU/memory benchmarks (source)
+docs/                     notes: charging, perf, devices, features
+```
+
+## Contributing
+
+Fork, branch off `lineage-24.0` (device) or `lineage-24.0-dec` (kernel), open a PR.
+Say which device and GSI you tested on, and include before/after numbers for performance changes.

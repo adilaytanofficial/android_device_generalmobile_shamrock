@@ -2,7 +2,7 @@
 # Create a pushable, self-contained branch from the shallow kernel clone:
 # one squashed base commit (tree of shamrock-fixes) + Android commits replayed on top.
 set -e
-cd /mnt/storage/android17_shamrock/kernel/android_kernel_generalmobile_shamrock
+cd "${W:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}/kernel/android_kernel_generalmobile_shamrock"
 G="git -c user.name=bukkitcraft -c user.email=bukkitcraft@users.noreply.github.com"
 
 BASE=shamrock-fixes
