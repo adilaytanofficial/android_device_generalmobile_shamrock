@@ -202,3 +202,25 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
   range moves to static layers and SurfaceFlinger reuses its client target. Shade open 40-42 -> 52 fps.
   `vendor.hwc.drm.activity_aware_client=0` turns it off. `prebuilt-vendor/hwc3` (release asset) still has the
   old binary until the asset is updated.
+
+## 2026-12-20: measuring GPU time correctly, and the shade-open stall (THP for GEM)
+
+- Measurement fix: `msm_gpu_submit` is traced at the start of the submit ioctl, not when the job reaches the
+  GPU, and a4xx writes no GPU timestamps (`elapsed=0`). "retire - max(submit, prev retire)" therefore counted
+  ioctl CPU time and scheduler waits as GPU time. Use `gpu_scheduler/drm_sched_job_run` as the start
+  (k-th run pairs with the k-th `msm_gpu_submit_retired`, single ring). With that, the shade frame is
+  15.4-15.8 ms median / ~17 ms p90 on the GPU (the older "p90 21-25 ms" included waits).
+- `IR3_SHADER_DEBUG=fullnop` (a nop before every instruction) does not change shade GPU time, so it is not
+  shader ALU bound. A GL microbenchmark: a 1080x1920 GMEM pass with a clear and one small draw is ~4.4 ms,
+  and each full-screen blended layer adds ~1.2 ms. sysmem is slower (21-22 ms vs 17 ms).
+- The stall: the first 3 SystemUI frames after the shade opens spent 17-20 ms inside `msm_ioctl_gem_submit`
+  (and SurfaceFlinger once 17.7 ms, waiting on the same buffer's reservation lock). function_graph: pinning a
+  new 8 MB window buffer = `drm_gem_get_pages` (~2000 shmem 4K allocations) + `dma_map_sgtable` + 4K IOMMU
+  map. Android frees the shade's buffers when it is hidden, so it happens on every open.
+  Kernel `drm/msm: back GEM shmem objects with transparent hugepages`: worst submit 17-20 -> 5-9 ms,
+  SurfaceFlinger 17.7 -> <0.6 ms. The rest is zeroing + cache clean of 8 MB. `msm.transparent_hugepage=0` turns
+  it off. qcom_iommu only advertises SZ_4K, so the IOMMU still maps 4K pages.
+- SystemUI framestats during the shade: UI thread 10-16 ms per frame (20-63 ms in the first frames), on the
+  1651 MHz cluster, SystemUI is `speed` compiled. RenderThread waits 5-11 ms in dequeueBuffer. GPU busy
+  69-78% over the gesture (SurfaceFlinger 6-7%). Shade 44-51 fps, drawer 54-56 fps.
+- Not checked yet: the CPU CCI mux (a53mux@b1d1000) stays at 400 MHz, nothing scales it.
