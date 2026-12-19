@@ -1,5 +1,8 @@
 # GM 5 Plus (shamrock): Android 17 on a mainline kernel (VERY EXPERIMENTAL)
 
+**Mainline kernel port, vendor and device bring-up by bukkitcraft:** https://github.com/bukkitcraft
+Device tree / vendor: https://github.com/bukkitcraft/android_device_generalmobile_shamrock
+
 **Türkçe aşağıda.**
 
 This zip installs Android 17 on the General Mobile GM 5 Plus (shamrock, MSM8952, Adreno 405), running on a **mainline Linux 7.1** kernel:
@@ -57,6 +60,8 @@ To go back to stock, flash your stock boot and vendor backups.
 
 # GM 5 Plus (shamrock): Mainline kernel ile Android 17 (ÇOK DENEYSEL)
 
+**Mainline kernel portu, vendor ve cihaz uyarlaması: bukkitcraft** - https://github.com/bukkitcraft
+
 Bu zip, GM 5 Plus'a **mainline Linux 7.1** kernel ile Android 17 kurar:
 
 - **lk2nd**: `boot` bölümünün başına
@@ -98,3 +103,11 @@ Bu zip, GM 5 Plus'a **mainline Linux 7.1** kernel ile Android 17 kurar:
 4. Yeniden başlat. İlk açılış yaklaşık 5 dakika sürer. Kurulumda işlemci olarak **Other** seç (Qualcomm değil), sonra GApps / microG / Vanilla seç.
 
 Kullanmak riskli; sorumluluk sende.
+
+## Credits / Emeği geçenler
+
+- **bukkitcraft** (https://github.com/bukkitcraft): mainline Linux 7.1 port for MSM8952 / GM 5 Plus, kernel patches, vendor, HALs, Mesa and HWC integration
+- **eyzner**: LineageOS 24.0 GSI (https://github.com/eyzner/LineageOS-GSI)
+- LineageOS, TrebleDroid (phhusson), RestlessOS
+- lk2nd (msm8916-mainline), Mesa freedreno, drm_hwcomposer, postmarketOS / msm8953-mainline communities
+
