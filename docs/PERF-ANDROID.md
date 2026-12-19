@@ -196,3 +196,9 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
   a4xx and skips/limits the restore to the uncovered strip (drawer: 30/30 -> ~0 tiles restored).
 - Checked and ruled out: hw binning (`nobin`) and `sysmem` do not change drawer fps; fps right after a
   framework restart is 10-15 fps lower (background work), wait ~1 min before measuring.
+- drm_hwcomposer (`patches/drm_hwcomposer/0001-...`): with 5 layers and 4 MDP pipes during the shade pull-down,
+  the client range was chosen by pixel count only and took the animating shade, so SurfaceFlinger did a ~7 ms
+  GPU composition every frame. Static layers (no buffer/geometry change for 250 ms) now count 1/64, the client
+  range moves to static layers and SurfaceFlinger reuses its client target. Shade open 40-42 -> 52 fps.
+  `vendor.hwc.drm.activity_aware_client=0` turns it off. `prebuilt-vendor/hwc3` (release asset) still has the
+  old binary until the asset is updated.

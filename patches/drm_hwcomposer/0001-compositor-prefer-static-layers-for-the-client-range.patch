@@ -1,0 +1,188 @@
+From 84f886d355f6c2e28a1f8ab2d0a713fccb4377d8 Mon Sep 17 00:00:00 2001
+From: bukkitcraft <bukkitcraft@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 16:00:41 +0300
+Subject: [PATCH] compositor: prefer static layers for the client range
+
+When there are more layers than planes, GetExtraClientRange() picks the
+client range with the fewest pixels. That often puts the animating layer
+into the client range (e.g. the notification shade being dragged), so
+SurfaceFlinger runs a GPU composition every frame, while static layers
+(launcher, status bar) sit on planes.
+
+Track the last time a layer's buffer or geometry (display frame, crop,
+alpha, transform, z) changed, and count layers that did not change in the
+last 250 ms at 1/64 of their area. SurfaceFlinger reuses an unchanged
+client target without GPU work, so the client range moves to the static
+layers while something animates.
+
+Disable with vendor.hwc.drm.activity_aware_client=0.
+
+On MSM8952/Adreno 405 (MDP5, 4 SMP pipes), shade pull-down at 1080p:
+SurfaceFlinger GPU work per frame ~7 ms -> 0, 40-42 fps -> 52 fps.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ compositor/GenericCompositionPlanner.cpp | 14 +++++++++++++-
+ hwc/HwcLayer.cpp                         | 13 +++++++++++++
+ hwc/HwcLayer.h                           | 11 +++++++++++
+ utils/properties.cpp                     |  5 +++++
+ utils/properties.h                       |  1 +
+ 5 files changed, 43 insertions(+), 1 deletion(-)
+
+diff --git a/compositor/GenericCompositionPlanner.cpp b/compositor/GenericCompositionPlanner.cpp
+index 9508236..98beb1f 100644
+--- a/compositor/GenericCompositionPlanner.cpp
++++ b/compositor/GenericCompositionPlanner.cpp
+@@ -16,6 +16,10 @@
+ 
+ #include "GenericCompositionPlanner.h"
+ 
++#include <chrono>
++
++#include "utils/properties.h"
++
+ #include <algorithm>
+ #include <cstddef>
+ #include <cstdint>
+@@ -187,9 +191,17 @@ uint32_t GenericCompositionPlanner::CalcPixOps(
+   uint32_t pixops = 0;
+   ALOGE_IF(first_z + size > layers.size(),
+            "CalcPixOps provided range outside of layers");
++  // shamrock: a layer that has not changed recently costs (almost) nothing
++  // in the client range, SurfaceFlinger reuses the client target. Keep 1/64
++  // of its area so ties still prefer smaller layers.
++  static const bool activity_aware = Properties::ActivityAwareClient();
+   for (size_t z_order = first_z;
+        z_order < std::min(first_z + size, layers.size()); ++z_order) {
+-    pixops += layers[z_order]->GetPixOps();
++    uint32_t po = layers[z_order]->GetPixOps();
++    if (activity_aware &&
++        !layers[z_order]->ChangedWithin(std::chrono::milliseconds(250)))
++      po /= 64;
++    pixops += po;
+   }
+   return pixops;
+ }
+diff --git a/hwc/HwcLayer.cpp b/hwc/HwcLayer.cpp
+index 59bf85b..c82bd09 100644
+--- a/hwc/HwcLayer.cpp
++++ b/hwc/HwcLayer.cpp
+@@ -31,9 +31,11 @@ HwcLayer::HwcLayer(ICompositorDisplay* parent_display)
+ }
+ 
+ void HwcLayer::SetLayerProperties(const LayerProperties& layer_properties) {
++  bool changed = false;
+   if (layer_properties.buffer) {
+     if (layer_data_.fb != layer_properties.buffer->fb) {
+       layer_data_.frame_time_history.AddFrameTime();
++      changed = true;
+     }
+ 
+     has_buffer_set_ = true;
+@@ -60,21 +62,28 @@ void HwcLayer::SetLayerProperties(const LayerProperties& layer_properties) {
+     sf_type_ = layer_properties.composition_type.value();
+   }
+   if (layer_properties.display_frame) {
++    changed |= layer_data_.pi.display_frame != layer_properties.display_frame.value();
+     layer_data_.pi.display_frame = layer_properties.display_frame.value();
+   }
+   if (layer_properties.solid_color) {
+     layer_data_.solid_color = layer_properties.solid_color.value();
+   }
+   if (layer_properties.alpha) {
++    changed |= layer_data_.pi.alpha != layer_properties.alpha.value();
+     layer_data_.pi.alpha = layer_properties.alpha.value();
+   }
+   if (layer_properties.source_crop) {
++    changed |= layer_data_.pi.source_crop != layer_properties.source_crop.value();
+     layer_data_.pi.source_crop = layer_properties.source_crop.value();
+   }
+   if (layer_properties.transform) {
++    const auto& t = layer_properties.transform.value();
++    const auto& o = layer_data_.pi.transform;
++    changed |= t.hflip != o.hflip || t.vflip != o.vflip || t.rotate90 != o.rotate90;
+     layer_data_.pi.transform = layer_properties.transform.value();
+   }
+   if (layer_properties.z_order) {
++    changed |= z_order_ != layer_properties.z_order.value();
+     z_order_ = layer_properties.z_order.value();
+   }
+   if (layer_properties.damage) {
+@@ -84,6 +93,10 @@ void HwcLayer::SetLayerProperties(const LayerProperties& layer_properties) {
+     brightness_ = layer_properties.brightness;
+   }
+ 
++  if (changed) {
++    last_change_ = std::chrono::steady_clock::now();
++  }
++
+   if (has_buffer_set_) {
+     PopulateLayerData();
+   }
+diff --git a/hwc/HwcLayer.h b/hwc/HwcLayer.h
+index f36e630..9b054bc 100644
+--- a/hwc/HwcLayer.h
++++ b/hwc/HwcLayer.h
+@@ -16,6 +16,7 @@
+ 
+ #pragma once
+ 
++#include <chrono>
+ #include <cstdint>
+ #include <memory>
+ #include <optional>
+@@ -115,6 +116,14 @@ class HwcLayer {
+   // client-composited.
+   uint32_t GetPixOps() const;
+ 
++  // shamrock: true if the layer's buffer or geometry (frame, crop, alpha,
++  // transform, z) changed within |window|.  Used to keep static layers in the
++  // client range: SurfaceFlinger reuses an unchanged client target without
++  // GPU work, while an animating layer in it costs a GPU pass every frame.
++  bool ChangedWithin(std::chrono::milliseconds window) const {
++    return std::chrono::steady_clock::now() - last_change_ < window;
++  }
++
+  private:
+   void PopulateLayerData();
+ 
+@@ -150,6 +159,8 @@ class HwcLayer {
+ 
+   bool has_buffer_set_ = false;
+ 
++  std::chrono::steady_clock::time_point last_change_{};
++
+  public:
+   void InvalidateBuffer();
+   bool IsLayerUsableAsDevice() const;
+diff --git a/utils/properties.cpp b/utils/properties.cpp
+index a66164f..a233971 100644
+--- a/utils/properties.cpp
++++ b/utils/properties.cpp
+@@ -181,6 +181,11 @@ auto Properties::ScaleWithGpu() -> bool {
+   return (property_get_bool("vendor.hwc.drm.scale_with_gpu", 0) != 0);
+ }
+ 
++// shamrock: weigh the GPU cost of the client range by layer activity
++auto Properties::ActivityAwareClient() -> bool {
++  return (property_get_bool("vendor.hwc.drm.activity_aware_client", 1) != 0);
++}
++
+ auto Properties::EnableVirtualDisplay() -> bool {
+   return (property_get_bool("vendor.hwc.drm.enable_virtual_display", 0) != 0);
+ }
+diff --git a/utils/properties.h b/utils/properties.h
+index be16b3f..ba84c0c 100644
+--- a/utils/properties.h
++++ b/utils/properties.h
+@@ -32,6 +32,7 @@ class Properties {
+   static auto InternalDisplayNames() -> std::string;
+   static auto UseOverlayPlanes() -> bool;
+   static auto ScaleWithGpu() -> bool;
++  static auto ActivityAwareClient() -> bool;
+   static auto EnableVirtualDisplay() -> bool;
+   static auto EnableExternalDisplays() -> bool;
+   static auto EnableTiledDisplays() -> bool;
+-- 
+2.56.1
+
