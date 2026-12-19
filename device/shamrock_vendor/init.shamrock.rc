@@ -93,6 +93,11 @@ on boot
 on property:sys.boot_completed=1
     write /dev/cpuset/background/cpus 1-4
     write /dev/cpuset/foreground/cpus 0-7
+    # GPU devfreq (simple_ondemand): the default 50 ms polling and 19.2 MHz floor make the first frames
+    # after idle run at low clock (shade pull-down: first frames 45-90 ms GPU). 16 ms polling and a
+    # 240 MHz floor: <= ~30 ms. The floor only applies while the GPU is awake (it power-collapses when idle).
+    write /sys/class/devfreq/1c00000.gpu/polling_interval 16
+    write /sys/class/devfreq/1c00000.gpu/min_freq 240000000
 
 service wpa_supplicant /vendor/bin/hw/wpa_supplicant -Dnl80211 -g@android:wpa_wlan0
     interface aidl android.hardware.wifi.supplicant.ISupplicant/default
