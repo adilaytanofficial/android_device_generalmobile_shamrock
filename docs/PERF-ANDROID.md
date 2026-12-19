@@ -224,3 +224,16 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
   1651 MHz cluster, SystemUI is `speed` compiled. RenderThread waits 5-11 ms in dequeueBuffer. GPU busy
   69-78% over the gesture (SurfaceFlinger 6-7%). Shade 44-51 fps, drawer 54-56 fps.
 - Not checked yet: the CPU CCI mux (a53mux@b1d1000) stays at 400 MHz, nothing scales it.
+- CCI: kernel `arm64: dts: msm8952: run the CPU CCI at its top level` (400 -> 595.2 MHz, the APC rail is fixed at
+  1.225 V). A/B at 1080p: no measurable fps/jank change (shade 40-49 vs 42-48, drawer 44-57 vs 53-59).
+- 720p (wm size 720x1280) gives the same fps as 1080p (shade 44-53, drawer 45-54): pixels are not the limit.
+  simpleperf on the SystemUI main thread: 46% SystemUI code, 20% boot.oat, 15% libart, 6% kernel; no hotspot.
+- 2M IOMMU blocks: the first GPU-only try hard-locked the SoC ~73 s after boot (nothing in ramoops). Not the
+  hardware: `qcom_iommu_map()` took no runtime PM reference. Mapping a 2M block over an old empty 4K table makes
+  io-pgtable free the table and invalidate the walk cache from inside map, so with the GPU idle it wrote TLB
+  registers of an unclocked IOMMU and hung the bus. With 4K only, map never touches the TLB, so it stayed hidden.
+  Fixed in `iommu/qcom: keep the IOMMU powered while mapping`; 2M is a DT opt-in (`qcom,large-pages`), enabled
+  on gpu_iommu only, and msm aligns objects >= 2M to 2M IOVA. Verified: big buffers map as single 2M blocks,
+  7 min of app launches and 6 screen-off/on cycles (GPU runtime suspend) with no fault or warning.
+  Effect: raw GPU frame cost unchanged (glbench within noise); fewer PTEs and cheaper maps. apps_iommu stays 4K
+  (the old IPA breakage was likely this same bug; retest with the modem work).
