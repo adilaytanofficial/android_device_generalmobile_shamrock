@@ -28,6 +28,7 @@ for dir in /system/etc/init /system/etc/init/hw; do
         # capture metadata, replace file, restore metadata
         mode=$(debugfs -R "stat $p" "$OUT" 2>/dev/null | awk '/Mode:/{print $4; exit}')
         label=$(debugfs -R "ea_get $p security.selinux" "$OUT" 2>/dev/null | tr -d '\0' | tail -1)
+        [ -n "$label" ] || label=u:object_r:system_file:s0  # newer debugfs prints nothing usable here
         debugfs -w -R "rm $p" "$OUT" >/dev/null 2>&1
         debugfs -w -f - "$OUT" >/dev/null 2>&1 <<EOF
 cd $dir
