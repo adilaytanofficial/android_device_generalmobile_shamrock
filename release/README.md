@@ -2,7 +2,7 @@
 
 **Türkçe aşağıda.**
 
-This zip installs the kernel side for any Android 17 arm64 GSI on the General Mobile GM 5 Plus (shamrock, MSM8952, Adreno 405):
+This zip installs Android 17 on the General Mobile GM 5 Plus (shamrock, MSM8952, Adreno 405), running on a **mainline Linux 7.1** kernel:
 
 - **lk2nd** (second-stage bootloader) at the start of the `boot` partition
 - **Mainline Linux 7.1** kernel (Android boot image) right after lk2nd, at boot +512 KiB
@@ -11,7 +11,12 @@ This zip installs the kernel side for any Android 17 arm64 GSI on the General Mo
   - upstream drm_hwcomposer (HWC3)
   - the HALs, firmware and kernel modules the phone needs
 
-There is no system image in the zip. You flash the GSI you want yourself.
+- **system**: **LineageOS 24.0 GSI (Android 17) by eyzner**, build 2026-12-10, EXT4 universal (`lineage-24.0-20261210-UNOFFICIAL-EXT4-arm64_buN4`)
+  - Source: https://github.com/eyzner/LineageOS-GSI (release `lineage-24.0-20261210`). All credit for the system image goes to eyzner and the LineageOS, TrebleDroid and RestlessOS projects.
+  - The only changes are a resize to the partition size and commented-out `reboot_on_failure` lines in 5 init rc files (`scripts/prepare_gsi.sh`).
+  - GApps, microG or Vanilla is chosen in the setup wizard.
+
+You can also flash another Android 17 arm64 GSI over system afterwards.
 
 ## This is very experimental
 
@@ -36,16 +41,15 @@ It boots and the UI works, but it is not a daily driver.
 - **The UI is not a smooth 60 fps yet.** The app drawer runs at about 35 fps.
 - **The first boot after a wipe stutters and gets very hot** while apps compile. With GApps, Play Store updates make it worse. This settles after a while.
 - **SELinux is permissive.**
-- **Unwanted Poco M5 overlay:** Some GSIs ship a TrebleDroid overlay for the Xiaomi Poco M5 (`treble-overlay-xiaomi-pocom5`). It matches any device name containing "rock", so it also turns on for shamrock. It adds rounded corners and a cutout that the phone does not have, which costs performance.
-- **Some GSIs reboot to the bootloader on first boot.** Commenting out `reboot_on_failure` in the GSI's `init.rc` and its `apexd`, `vold`, `netd` and `netbpfload` rc files helps. `tools/prepare_gsi.sh` in the project does this on a PC.
+- **Device name in vendor:** The vendor reports `ro.product.vendor.device=GM5Plus`, while `ro.product.device` stays `shamrock`. TrebleDroid's Poco M5 overlay matches any vendor device name containing "rock" and would add rounded corners, a cutout and wrong brightness curves.
+- **If you flash another GSI, it may reboot to the bootloader on first boot.** Commenting out `reboot_on_failure` in the GSI's `init.rc` and its `apexd`, `vold`, `netd` and `netbpfload` rc files helps. `scripts/prepare_gsi.sh` in the project does this on a PC.
 
 ## Install (TWRP)
 
-1. Back up everything. **This replaces boot (your stock boot / lk2nd), vendor and metadata.**
-2. Flash this zip in TWRP.
-3. Install > Install Image > pick an **Android 17 arm64 A/B GSI** (ext4) > **System Image**. Tested with LineageOS 24.0 GSI by eyzner, 2026-12-10, EXT4.
-4. Wipe > **Format Data**.
-5. Reboot. The first boot takes about 5 minutes.
+1. Back up everything. **This replaces boot (your stock boot / lk2nd), vendor, system and metadata.**
+2. Flash this zip in TWRP. Verification and writing take a few minutes.
+3. Wipe > **Format Data**.
+4. Reboot. The first boot takes about 5 minutes. In the setup wizard choose processor **Other**, not Qualcomm. Then pick GApps, microG or Vanilla.
 
 To go back to stock, flash your stock boot and vendor backups.
 
@@ -53,7 +57,7 @@ To go back to stock, flash your stock boot and vendor backups.
 
 # GM 5 Plus (shamrock): Mainline kernel ile Android 17 (ÇOK DENEYSEL)
 
-Bu zip, GM 5 Plus'a herhangi bir Android 17 arm64 GSI ile kullanılmak üzere kernel tarafını kurar:
+Bu zip, GM 5 Plus'a **mainline Linux 7.1** kernel ile Android 17 kurar:
 
 - **lk2nd**: `boot` bölümünün başına
 - **Mainline Linux 7.1 kernel**: lk2nd'nin arkasına (boot +512 KB)
@@ -62,7 +66,10 @@ Bu zip, GM 5 Plus'a herhangi bir Android 17 arm64 GSI ile kullanılmak üzere ke
   - upstream drm_hwcomposer (HWC3)
   - telefonun ihtiyaç duyduğu HAL'ler, firmware ve kernel modülleri
 
-Zip'te sistem imajı yok. İstediğin GSI'ı kendin yazarsın.
+- **system**: **eyzner'in LineageOS 24.0 GSI'ı (Android 17)**, 10 Aralık 2026 sürümü, EXT4
+  - Kaynak: https://github.com/eyzner/LineageOS-GSI (`lineage-24.0-20261210`). Sistem imajının bütün emeği eyzner'e ve LineageOS, TrebleDroid, RestlessOS projelerine ait.
+  - Tek değişiklik: bölüme göre büyütüldü ve 5 init dosyasında `reboot_on_failure` satırları kapatıldı.
+  - GApps / microG / Vanilla seçimi kurulum sihirbazında yapılır.
 
 **Çalışanlar:**
 - ekran
@@ -81,14 +88,13 @@ Zip'te sistem imajı yok. İstediğin GSI'ı kendin yazarsın.
 - **Arayüz henüz 60 fps akıcı değil.** Uygulama çekmecesi ~35 fps.
 - **Sıfırlamadan sonraki ilk açılış çok kasar ve ısınır.** Uygulamalar derlenirken olur; GApps varsa Play Store güncellemeleri de eklenir. Bir süre sonra düzelir.
 - **SELinux permissive.**
-- **İstenmeyen Poco M5 overlay'i:** Bazı GSI'lardaki Poco M5 overlay'i, adında "rock" geçen her cihazda açıldığı için shamrock'ta da açılıyor. Telefonda olmayan yuvarlak köşe ve çentik ekliyor, bu da performansı düşürüyor.
-- **Bazı GSI'lar ilk açılışta lk2nd'ye geri döner.** GSI'daki `reboot_on_failure` satırlarını kapatmak gerekir (`tools/prepare_gsi.sh`).
+- **Vendor'daki cihaz adı:** Vendor `GM5Plus` diyor, `ro.product.device` ise `shamrock` kalıyor. TrebleDroid'in Poco M5 paketi adında "rock" geçen her cihazda açılıp yanlış ayarlar uyguladığı için bu gerekli.
+- **Başka bir GSI yazarsan ilk açılışta lk2nd.ye geri dönebilir.** GSI'daki `reboot_on_failure` satırlarını kapatmak gerekir (`scripts/prepare_gsi.sh`).
 
 **Kurulum:**
-1. Her şeyi yedekle. **Bu zip boot, vendor ve metadata bölümlerinin üzerine yazar.**
-2. TWRP'de bu zip'i yükle.
-3. Install > Install Image > Android 17 arm64 GSI > System Image.
-4. Wipe > **Format Data**.
-5. Yeniden başlat. İlk açılış yaklaşık 5 dakika sürer.
+1. Her şeyi yedekle. **Bu zip boot, vendor, system ve metadata bölümlerinin üzerine yazar.**
+2. TWRP'de bu zip'i yükle. Doğrulama ve yazma birkaç dakika sürer.
+3. Wipe > **Format Data**.
+4. Yeniden başlat. İlk açılış yaklaşık 5 dakika sürer. Kurulumda işlemci olarak **Other** seç (Qualcomm değil), sonra GApps / microG / Vanilla seç.
 
 Kullanmak riskli; sorumluluk sende.

@@ -105,6 +105,24 @@ install -D -m 0644 "$W/device/shamrock_vendor/overlay/ShamrockLeds.apk" "$OUT/ov
 # Static RRO for android: auto-brightness curve (the GSI has none). Prebuilt by overlay/ShamrockFrameworks/build.sh.
 install -D -m 0644 "$W/device/shamrock_vendor/overlay/ShamrockFrameworks.apk" "$OUT/overlay/ShamrockFrameworks.apk"
 python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_vendor/vendor.prop"
+# Upstream drm_hwcomposer HWC3 (AIDL composer3 V5), built in the drm_hwcomposer CI "aospless" container
+# (registry.freedesktop.org/drm-hwcomposer/drm-hwcomposer/ubuntu/x86_64_aospless); replaces db845c's HIDL 2.3 HWC.
+H=$W/prebuilt-vendor/hwc3
+install -m 0755 "$H/android.hardware.composer.hwc3-service.drm" "$OUT/bin/hw/"
+install -m 0644 "$H/hwc3-drm.rc" "$OUT/etc/init/"
+install -m 0644 "$H/hwc3-drm.xml" "$OUT/etc/vintf/manifest/"
+install -m 0644 "$H"/android.hardware.*-ndk.so "$OUT/lib64/"
+rm -f "$OUT/etc/init/android.hardware.graphics.composer@2.3-service.rc"
+python3 - "$OUT/etc/vintf/manifest.xml" <<'PY'
+import re,sys
+p=sys.argv[1]; s=open(p).read()
+s2=re.sub(r'\s*<hal format="hidl">\s*<name>android.hardware.graphics.composer</name>.*?</hal>','',s,flags=re.S)
+assert s2!=s, "composer@2.3 entry not found"; open(p,'w').write(s2)
+PY
+# odm identity: db845c leftovers -> shamrock (ro.product.device is taken from odm first, see vendor.prop)
+sed -i -e 's/^ro.product.odm.brand=.*/ro.product.odm.brand=GeneralMobile/' -e 's/^ro.product.odm.device=.*/ro.product.odm.device=shamrock/' \
+    -e 's/^ro.product.odm.manufacturer=.*/ro.product.odm.manufacturer=General Mobile/' -e 's/^ro.product.odm.model=.*/ro.product.odm.model=GM 5 Plus/' \
+    -e 's/^ro.product.odm.name=.*/ro.product.odm.name=shamrock/' "$OUT/odm/etc/build.prop"
 
 # Health + thermal HALs extracted from the db845c vendor APEXes (APEXes themselves
 # target the VanillaIceCream dev SDK and crash system_server, so ship them flat)
