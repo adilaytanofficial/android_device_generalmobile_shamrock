@@ -96,3 +96,9 @@ Full guide (Turkish): `CONTRIBUTING.md`.
 
 Fork, branch off `lineage-24.0` (device) or `lineage-24.0-dec` (kernel), open a PR.
 Say which device and GSI you tested on, and include before/after numbers for performance changes.
+
+## License
+
+This repository: Apache-2.0 (see `LICENSE`). The kernel is GPL-2.0. Third-party parts keep their own
+licenses: the embedded GSI (LineageOS / AOSP), the db845c vendor base, drm_hwcomposer, Mesa,
+lk2nd, and the device firmware in the build-inputs release (redistributed as-is for this device).
