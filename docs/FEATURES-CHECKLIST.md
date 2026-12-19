@@ -16,8 +16,8 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 ## Ekran ve grafik
 - [x] Ekran 1080x1920, dokunmatik (Goodix gt970)
 - [x] GPU (Adreno 405, Mesa freedreno), GEM sızıntısı düzeltildi
-- [~] Akıcılık: Ayarlar kaydırma ~30 fps (hedef 60)
-- [~] HWC overlay: Natural renk modunda çalışıyor; Boosted modda her şey GPU'ya gidiyor
+- [~] Akıcılık (19 Ara, 1080p, soğuk): çekmece 37-40, bildirim paneli 37-42, Ayarlar 36-46 fps (hedef 60); darboğaz CPU (HWUI + Mesa)
+- [x] HWC overlay (19 Ara): drm_hwcomposer HWC3 + kernel mdp5 pipe düzeltmesi; katmanlar MDP düzlemlerine gidiyor (Boosted renk modunda hâlâ GPU)
 - [x] Parlaklık slider'ı (yeni ışık HAL'i, `1a98000.dsi.0`)
 - [x] Otomatik parlaklık: çalışıyor (aşağıda "Otomatik parlaklık" ve "Işık sensörü")
 

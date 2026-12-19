@@ -17,11 +17,44 @@ Mainline kernel port, vendor and device bring-up by **bukkitcraft** — https://
 
 ## Status
 
-Works: display and touch, GPU (GLES), HWC3 hardware composition, Wi-Fi 2.4/5 GHz, Bluetooth,
-audio, sensors, charging, LED, SD card, modem services.
-Not yet: SIM / calls / mobile data are unreliable, camera, GPS, FM, off-mode charging screen,
-UI is not a steady 60 fps yet (CPU bound in HWUI + Mesa). SELinux is permissive.
-Details: `release/README.md`, `docs/FEATURES-CHECKLIST.md`, `docs/PERF-ANDROID.md`.
+Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
+✅ works · 🟡 partly / not fully tested · ❌ does not work · ➖ no such hardware
+
+| Area | Feature | Status | Notes |
+|---|---|---|---|
+| Boot | Boot without a PC (lk2nd → Android) | ✅ | ~70 s to home screen |
+| Boot | Off-mode charging screen | ❌ | plugging in a powered-off phone gives a black screen; power button boot is fine |
+| Boot | TWRP install zip | ✅ | installs lk2nd + kernel + vendor + GSI, verifies every write |
+| Display | 1080x1920 panel, touch (Goodix GT970) | ✅ | |
+| Display | GPU (Adreno 405, Mesa freedreno, GLES) | ✅ | no Vulkan |
+| Display | Hardware composition (drm_hwcomposer HWC3, MDP5 planes) | ✅ | |
+| Display | Brightness, auto brightness | ✅ | light sensor curve via vendor overlay |
+| Display | Smoothness | 🟡 | ~37-46 fps at 1080p in drawer/shade/settings, goal 60; CPU bound (HWUI + Mesa) |
+| Display | Auto rotation | ✅ | |
+| Power | Battery %, voltage, temperature | ✅ | |
+| Power | USB charging | ✅ | 500 mA / 1.5 A ports |
+| Power | Suspend | 🟡 | s2idle only, not measured |
+| Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | WPA3-SAE on 5 GHz not working yet |
+| Wireless | Bluetooth | 🟡 | turns on and scans; pairing / audio not tested |
+| Wireless | Wi-Fi hotspot | 🟡 | not tested |
+| Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
+| Cellular | Mobile data | 🟡 | worked with a SIM on 16 Dec; SIM reading is flaky (`CARD_IO_ERROR`) |
+| Cellular | Voice calls, SMS | ❌ | audio path ready, qrild has no QMI voice/SMS yet |
+| Audio | Speaker, earpiece, microphone | ✅ | |
+| Audio | Headphones / headset mic | 🟡 | paths written, jack detected, not tested with headphones |
+| Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
+| Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258, no camera HAL |
+| Media | Video playback | 🟡 | software codecs only (no Venus) |
+| Other | GPS | ❌ | no GNSS HAL |
+| Other | FM radio | ❌ | |
+| Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
+| Other | Notification / charging LED | ✅ | RGB |
+| Other | SD card | ✅ | FAT32 (no exFAT) |
+| Other | USB file transfer (MTP), USB OTG | 🟡 | not tested |
+| Other | NFC, fingerprint | ➖ | |
+| Security | SELinux | 🟡 | permissive |
+
+Details and history: `docs/FEATURES-CHECKLIST.md` (Turkish), performance notes: `docs/PERF-ANDROID.md`.
 
 ## Set up on a new PC
 
