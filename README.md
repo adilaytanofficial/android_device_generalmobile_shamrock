@@ -49,7 +49,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
 | Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |
 | Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
-| Other | FM radio | ❌ | |
+| Other | FM radio | ➖ | the Wi-Fi chip has FM, but the phone was sold without radio |
 | Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
 | Other | Notification / charging LED | ✅ | RGB |
 | Other | SD card | ✅ | FAT32 (no exFAT) |
@@ -57,7 +57,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Other | NFC, fingerprint | ➖ | |
 | Security | SELinux | 🟡 | permissive |
 
-Details and history: `docs/FEATURES-CHECKLIST.md` (Turkish), performance notes: `docs/PERF-ANDROID.md`.
+Details and history: `docs/FEATURES-CHECKLIST.md` (Turkish), chips on the board: `docs/HARDWARE.md`, performance notes: `docs/PERF-ANDROID.md`.
 
 ## Set up on a new PC
 
