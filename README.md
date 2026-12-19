@@ -29,7 +29,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Display | GPU (Adreno 405, Mesa freedreno, GLES) | ✅ | Qualcomm lists OpenGL ES 3.1; the version Mesa exposes here is not checked yet. No Vulkan (not supported by the chip either) |
 | Display | Hardware composition (drm_hwcomposer HWC3, MDP5 planes) | ✅ | |
 | Display | Brightness, auto brightness | ✅ | light sensor curve via vendor overlay |
-| Display | Smoothness | 🟡 | ~37-46 fps at 1080p in drawer/shade/settings, goal 60; CPU bound (HWUI + Mesa) |
+| Display | Smoothness | 🟡 | ~37-46 fps at 1080p in drawer/shade/settings, goal 60; per frame ~15-20 ms CPU (HWUI + Mesa) and ~14 ms GPU |
 | Display | Auto rotation | ✅ | |
 | Power | Battery %, voltage, temperature | ✅ | |
 | Power | USB charging | ✅ | 500 mA / 1.5 A ports |

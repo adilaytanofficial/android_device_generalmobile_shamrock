@@ -128,8 +128,9 @@ Her hareketi en az 3 kere ölç, telefon soğukken ve 1080p'de. PR'a önce/sonra
 | Bildirim paneli | 37-42 |
 | Ayarlar kaydırma | 36-46 |
 
-Darboğaz CPU: HWUI ve Mesa sürücüsünün CPU yükü (ör. `fd4_program_emit`, RenderThread).
-720p'de bile 60'a çıkmıyor; yani sorun piksel sayısı değil.
+Kare başına ölçülenler: RenderThread CPU ~15-20 ms (HWUI/Skia + Mesa), GPU ~14 ms (çekmece).
+İkisi tek tek 16,7 ms'ye yakın; toplamları ~30 ms, yani ölçülen ~33 fps'e denk geliyor.
+CPU ve GPU üst üste binmeden sırayla çalışıyor olabilir; ilk bakılacak yer bu (bölüm 8).
 
 ## 7. Bilinen tuzaklar (bunlara bir kere düştük)
 
@@ -156,7 +157,9 @@ Darboğaz CPU: HWUI ve Mesa sürücüsünün CPU yükü (ör. `fd4_program_emit`
 
 Kabaca öncelik sırasıyla:
 
-1. **60 fps (1080p).** HWUI ve Mesa freedreno (a4xx) tarafında CPU yükünü azaltmak.
+1. **60 fps (1080p).** Önce CPU ile GPU'nun aynı anda mı yoksa sırayla mı çalıştığını trace ile ölçmek;
+   sırayla çalışıyorsa bekleten yeri bulmak (Mesa fence beklemesi, msm submit, buffer kuyruğu). Sonra HWUI/Mesa CPU
+   yükü ve çekmecedeki offscreen katmanın her karede GMEM'e geri yüklenmesi.
    Bildirim paneli daha önce 51-58 fps'ti, şimdi 37-42; bu gerilemenin sebebi bilinmiyor.
 2. **SIM / arama / mobil veri.** `CARD_IO_ERROR` görülüyor. RIL (qrild) bu repoda değil.
 3. **Kamera HAL**, GPS, FM.
