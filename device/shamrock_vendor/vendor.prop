@@ -61,3 +61,9 @@ bluetooth.core.le.vendor_capabilities.enabled=false
 # to audio.primary.default (stub, discards all sound) because ro.hardware=shamrock.
 # shamrock HAL (device/shamrock_vendor/audio_hal): db845c HAL with per-device mixer paths
 ro.hardware.audio.primary=shamrock
+
+# Default color mode = Natural. Without this, ColorDisplayService picks Boosted on a fresh install
+# (it only picks Natural when persist.sys.sf.color_saturation is "1.0"). Boosted adds a CTM that
+# MDP5 cannot apply in hardware, so drm_hwcomposer flattens every frame to the GPU: app drawer
+# 32-34 fps vs 39-41 fps in Natural (2026-12-19). The user can still choose Boosted in Settings.
+persist.sys.sf.color_saturation=1.0
