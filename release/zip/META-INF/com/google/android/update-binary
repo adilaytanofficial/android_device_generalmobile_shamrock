@@ -11,6 +11,8 @@ BN=/dev/block/bootdevice/by-name
 ui "=============================================="
 ui " GM 5 Plus - Android 17 - mainline Linux 7.1"
 ui " COK DENEYSEL / VERY EXPERIMENTAL"
+ui " mainline port: bukkitcraft"
+ui " github.com/bukkitcraft"
 ui " system: LineageOS 24.0 GSI by eyzner"
 ui " github.com/eyzner/LineageOS-GSI (20261210)"
 ui "=============================================="
