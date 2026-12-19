@@ -86,10 +86,13 @@ scripts/                  build_*, setup_workspace.sh, prepare_gsi.sh, helpers
 release/                  TWRP installer (zip/), release README
 patches/                  Mesa patches, reverted experiments
 tools/gpubench/           small GPU/memory benchmarks (source)
+tools/perf/               on-screen fps measurement (ftrace)
 docs/                     notes: charging, perf, devices, features
 ```
 
 ## Contributing
+
+Full guide (Turkish): `CONTRIBUTING.md`.
 
 Fork, branch off `lineage-24.0` (device) or `lineage-24.0-dec` (kernel), open a PR.
 Say which device and GSI you tested on, and include before/after numbers for performance changes.

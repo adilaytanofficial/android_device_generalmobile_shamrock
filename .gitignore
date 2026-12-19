@@ -41,3 +41,7 @@ release/*.zip.sha256
 release/parts/
 tools/gpubench/*
 !tools/gpubench/*.c
+ramoops_*.log
+NEXT-CHAT-PROMPT.md
+PROJECT_MISSION.md
+docs/NEXT-AGENT-PROMPT.md
