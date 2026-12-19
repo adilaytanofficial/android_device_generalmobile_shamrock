@@ -35,8 +35,8 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Power | USB charging | ✅ | 500 mA / 1.5 A ports |
 | Power | Fast charging (Quick Charge 3.0 / HVDCP) | 🟡 | supported by the SoC, not implemented / not tested |
 | Power | Suspend | 🟡 | s2idle only, not measured |
-| Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | WPA3-SAE on 5 GHz not working yet |
-| Wireless | Bluetooth | 🟡 | turns on and scans; pairing / audio not tested |
+| Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | 802.11n HT40 in use; the chip can do 802.11ac 80 MHz (up to 433 Mbps), we measured only ~10-19 Mbit/s. WPA3-SAE on 5 GHz not working yet |
+| Wireless | Bluetooth 4.1 / LE | 🟡 | turns on and scans; pairing / audio not tested |
 | Wireless | Wi-Fi hotspot | 🟡 | not tested |
 | Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
 | Cellular | Mobile data | 🟡 | worked with a SIM on 16 Dec; SIM reading is flaky (`CARD_IO_ERROR`) |
