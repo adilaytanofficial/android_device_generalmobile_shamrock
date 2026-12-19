@@ -152,6 +152,9 @@ CPU ve GPU üst üste binmeden sırayla çalışıyor olabilir; ilk bakılacak y
 - **`fastboot boot` ile Android RAM'den açılmıyor.** TWRP RAM'den açılıyor, bizim boot imajımız açılmıyor.
   Kernel denemek için `fastboot flash boot` kullan.
 - **TWRP'deki busybox `dd`'de `conv=` seçeneği yok.** Kurucu betikleri buna göre yazıldı.
+- **"Canlı" (Boosted) renk modu her kareyi GPU'ya atıyor.** Temiz kurulumda varsayılan bu. Renk matrisini MDP5
+  donanımda uygulayamadığımız için HWC her kareyi düzleştiriyor; çekmece 32-34 fps'e düşüyor (Doğal: 39-41).
+  Ölçüm yapmadan önce Ayarlar > Ekran > Renkler > Doğal seç. Ayrıntı: `docs/PERF-ANDROID.md`.
 
 ## 8. Açık işler
 

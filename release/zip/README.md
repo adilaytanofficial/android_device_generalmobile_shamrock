@@ -41,7 +41,7 @@ It boots and the UI works, but it is not a daily driver.
 - **SIM is not read, so no calls or mobile data.**
 - **No camera** (no camera HAL), **no GPS**, no FM radio.
 - **Off-mode charging does not work:** plugging in a powered-off phone gives a black screen.
-- **The UI is not a smooth 60 fps yet.** The app drawer runs at about 35 fps.
+- **The UI is not a smooth 60 fps yet.** The app drawer runs at about 35-40 fps. **Set Settings > Display > Colors to Natural:** the default Boosted mode sends every frame through the GPU and costs ~7 fps.
 - **The first boot after a wipe stutters and gets very hot** while apps compile. With GApps, Play Store updates make it worse. This settles after a while.
 - **SELinux is permissive.**
 - **Device name in vendor:** The vendor reports `ro.product.vendor.device=GM5Plus`, while `ro.product.device` stays `shamrock`. TrebleDroid's Poco M5 overlay matches any vendor device name containing "rock" and would add rounded corners, a cutout and wrong brightness curves.
@@ -90,7 +90,7 @@ Bu zip, GM 5 Plus'a **mainline Linux 7.1** kernel ile Android 17 kurar:
 - **SIM okunmuyor, bu yüzden arama ve mobil veri yok.**
 - **Kamera yok, GPS yok.**
 - **Kapalıyken şarj modu çalışmıyor** (siyah ekran).
-- **Arayüz henüz 60 fps akıcı değil.** Uygulama çekmecesi ~35 fps.
+- **Arayüz henüz 60 fps akıcı değil.** Uygulama çekmecesi ~35-40 fps. **Ayarlar > Ekran > Renkler > Doğal seçin:** varsayılan Canlı (Boosted) mod her kareyi GPU'dan geçiriyor, ~7 fps kaybettiriyor.
 - **Sıfırlamadan sonraki ilk açılış çok kasar ve ısınır.** Uygulamalar derlenirken olur; GApps varsa Play Store güncellemeleri de eklenir. Bir süre sonra düzelir.
 - **SELinux permissive.**
 - **Vendor'daki cihaz adı:** Vendor `GM5Plus` diyor, `ro.product.device` ise `shamrock` kalıyor. TrebleDroid'in Poco M5 paketi adında "rock" geçen her cihazda açılıp yanlış ayarlar uyguladığı için bu gerekli.

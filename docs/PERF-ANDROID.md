@@ -152,3 +152,33 @@ Before the fix the same test went 15 -> 67 -> 105 buffers and force-stop freed 1
 - Result: `dumpsys lights` works (`Light id=0 ... color=ff3c3c3c`); setting 255/128/10 -> panel 225/113/9;
   battery current at the same moments -43 / +449 / +807 mA (USB 1.5 A input).
 - Fixed the stale `dsi0` path in `init.shamrock.rc`.
+
+## 2026-12-19 (7bedada, 1080p, LineageOS 24.0 GSI 20261210, HWC3): where a drawer frame goes
+
+Raw ftrace (msm_gpu_submit / msm_gpu_submit_retired, sched_switch of RenderThread and surfaceflinger,
+dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf`.
+
+### Boosted color mode puts every frame on the GPU (again)
+- A fresh install defaults to Settings > Display > Colors = Boosted (`dumpsys color_display`: `Color mode: 1`,
+  `display_color_mode` unset). SurfaceFlinger then has a saturation `colorTransformMatrix`
+  (`[[1.079,-0.072,-0.007],...]`).
+- drm_hwcomposer HWC3 cannot apply a CTM on MDP5 (mainline mdp5 has no CTM property), so every frame is
+  flattened (`CtmByGpu` → all layers CLIENT): HWC3 stats showed 61/61 frames flattened while scrolling.
+- Cost: SurfaceFlinger RenderEngine submits a GPU job every frame, ~10.5-10.8 ms each, on top of the app.
+- Measured, same gesture, two runs each:
+
+| Color mode | drawer fps | SF GPU jobs in the trace |
+|---|---|---|
+| Boosted (1) | 32-34 | 81-87 |
+| Natural (0) | 39-41 | 20-23 |
+
+- Workaround: Natural. Real fix (kernel): expose MDP5 color correction (PCC) as the DRM CTM property so the
+  HWC can apply the matrix in hardware. Alternative (vendor): make Natural the default.
+
+### What is left in Natural: GPU bound in the app
+- GPU is busy back to back while scrolling. Per drawer frame (in-order ring, start = max(submit, previous retire)):
+  main pass (97 BOs) ~18 ms + offscreen layer pass (68 BOs) ~7 ms ≈ 25 ms → ~40 fps ceiling.
+- RenderThread CPU per frame is ~15-17 ms, mostly overlapping the previous frame's GPU work, so CPU/GPU
+  serialization is NOT the limit; the GPU time is.
+- devfreq reads 550 MHz while scrolling. Earlier tests: locking 550 MHz gave no gain, so the GPU time is
+  probably not core-clock bound (memory/bus or per-bin overhead) — next thing to measure.
