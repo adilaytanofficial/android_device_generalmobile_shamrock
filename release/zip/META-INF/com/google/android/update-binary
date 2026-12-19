@@ -35,15 +35,24 @@ done
 
 umount /vendor /system /system_root /metadata 2>/dev/null
 
-ui "- lk2nd -> boot +0"
-dd if=/dev/zero of=$BN/boot bs=524288 count=1 2>/dev/null
-unzip -p "$ZIP" lk2nd.img | dd of=$BN/boot bs=4096 conv=notrunc,fsync 2>/dev/null || die "lk2nd"
+# TWRP's busybox dd has no "conv" option; on a block device dd does not truncate anyway.
+# Never erase first: if a write fails half-way the old lk2nd must still be there.
+chk() { # chk <file in zip> <offset in 512K blocks>
+  n=$(unzip -p "$ZIP" $1 | wc -c)
+  a=$(unzip -p "$ZIP" $1 | sha256sum | cut -d' ' -f1)
+  b=$(dd if=$BN/boot bs=524288 skip=$2 2>/dev/null | head -c $n | sha256sum | cut -d' ' -f1)
+  [ "$a" = "$b" ]
+}
 ui "- kernel -> boot +512K"
-unzip -p "$ZIP" boot.img | dd of=$BN/boot bs=524288 seek=1 conv=notrunc,fsync 2>/dev/null || die "boot"
+unzip -p "$ZIP" boot.img | dd of=$BN/boot bs=524288 seek=1 2>/dev/null || die "boot"
+sync; chk boot.img 1 || die "boot dogrulanamadi / boot verify failed"
+ui "- lk2nd -> boot +0"
+unzip -p "$ZIP" lk2nd.img | dd of=$BN/boot bs=4096 2>/dev/null || die "lk2nd"
+sync; chk lk2nd.img 0 || die "lk2nd dogrulanamadi / lk2nd verify failed - TEKRAR DENEYIN, yeniden baslatmayin"
 ui "- vendor"
-unzip -p "$ZIP" vendor.img.gz | gunzip -c | dd of=$BN/vendor bs=1048576 conv=fsync 2>/dev/null || die "vendor"
+unzip -p "$ZIP" vendor.img.gz | gunzip -c | dd of=$BN/vendor bs=1048576 2>/dev/null || die "vendor"
 ui "- system (LineageOS 24.0 GSI, ~3 GB)"
-unzip -p "$ZIP" system.img.gz | gunzip -c | dd of=$BN/system bs=1048576 conv=fsync 2>/dev/null || die "system"
+unzip -p "$ZIP" system.img.gz | gunzip -c | dd of=$BN/system bs=1048576 2>/dev/null || die "system"
 ui "- metadata -> ext4"
 mke2fs -F -t ext4 $BN/metadata >/dev/null 2>&1 || make_ext4fs $BN/metadata >/dev/null 2>&1 || ui "  (metadata formatlanamadi / could not format)"
 sync
