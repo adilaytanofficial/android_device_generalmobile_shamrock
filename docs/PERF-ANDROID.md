@@ -182,3 +182,17 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
   serialization is NOT the limit; the GPU time is.
 - devfreq reads 550 MHz while scrolling. Earlier tests: locking 550 MHz gave no gain, so the GPU time is
   probably not core-clock bound (memory/bus or per-bin overhead) — next thing to measure.
+
+## 2026-12-19 (later): blue flashes = MDP underruns, and a per-frame GMEM restore
+
+- Blue flash on lock/unlock and app switches = INTF1 underrun (mdp5 paints underflow frames 0xff = blue).
+  `echo Y > /sys/module/msm/parameters/dumpstate` dumps the KMS state at the underrun: always a single
+  1080x1920 plane that had just moved to another hwpipe (DMA0). Cause: mdp5_plane re-picks a hwpipe when
+  the SMP block count changes with src width. Fixed in the kernel (`drm/msm/mdp5: msm8952: fix blue-frame
+  underruns ...`): SMP sized for 2048px on rev 12 (2 MMBs x 4 pipes = all 8), plus the downstream QoS/panic/
+  VBIF settings. App switches: 7 underruns + 6 -ENOMEM HWC commits -> 0.
+- Mesa: HWUI clears offscreen layers with a scissor; without clear_scissored that became a quad draw and every
+  tile of the layer was restored (mem2gmem) every frame. `patches/mesa/0002-...` handles scissored clears on
+  a4xx and skips/limits the restore to the uncovered strip (drawer: 30/30 -> ~0 tiles restored).
+- Checked and ruled out: hw binning (`nobin`) and `sysmem` do not change drawer fps; fps right after a
+  framework restart is 10-15 fps lower (background work), wait ~1 min before measuring.

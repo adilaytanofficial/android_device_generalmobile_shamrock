@@ -1,0 +1,285 @@
+freedreno/a4xx: handle scissored clears, skip mem2gmem for tiles they cover
+
+HWUI clears its offscreen layers (saveLayer, RecyclerView fading edges) with
+glScissor set to the damaged region. Without PIPE_CAP clear_scissored the
+state tracker turns that into a quad draw, which freedreno treats as a normal
+draw: the buffer is not invalidated, so every tile of the layer gets a full
+mem2gmem restore every frame (1088x1728 layer in the launcher app drawer:
+30/30 tiles, 1088x1920: 35/35).
+
+Advertise clear_scissored on a4xx, do the clear as a scissored blitter rect,
+and remember the largest scissored clear of the batch. fd_gmem_needs_restore()
+skips tiles that lie fully inside it (the clear overwrites the whole tile,
+whatever was drawn before it), and for a partly covered tile whose uncovered
+part is a single strip (8px right edge of a 1088 wide surface, 27 rows at the
+top) a4xx mem2gmem only restores that strip (screen scissor; renderprep sets
+the full bin scissor again). Adreno 405, launcher drawer scroll: tiles fully
+restored per frame 30/30 -> 10/30 (1088x1728) and 35/35 -> 7/35 (1088x1920)
+before the strip step, ~0 after it.
+--- a/src/gallium/drivers/freedreno/freedreno_batch.h
++++ b/src/gallium/drivers/freedreno/freedreno_batch.h
+@@ -189,6 +189,14 @@
+     */
+    struct pipe_scissor_state max_scissor;
+ 
++   /* SHAMROCK: largest scissored clear seen in this batch (gallium
++    * convention, maxx/maxy exclusive) and the buffers it cleared.  A tile
++    * that lies entirely inside it is fully overwritten by the clear, so
++    * fd_gmem_needs_restore() can skip mem2gmem for it.
++    */
++   struct pipe_scissor_state partial_clear_scissor;
++   BITMASK_ENUM(fd_buffer_mask) partial_cleared;
++
+    /* Keep track of DRAW initiators that need to be patched up depending
+     * on whether we using binning or not:
+     */
+--- a/src/gallium/drivers/freedreno/freedreno_blitter.c
++++ b/src/gallium/drivers/freedreno/freedreno_blitter.c
+@@ -280,6 +280,16 @@
+                  const union pipe_color_union *color, double depth,
+                  unsigned stencil)
+ {
++   fd_blitter_clear_scissored(pctx, buffers, NULL, color, depth, stencil);
++}
++
++/* SHAMROCK: same as fd_blitter_clear(), optionally limited to a scissor rect */
++void
++fd_blitter_clear_scissored(struct pipe_context *pctx, unsigned buffers,
++                           const struct pipe_scissor_state *scissor,
++                           const union pipe_color_union *color, double depth,
++                           unsigned stencil)
++{
+    struct fd_context *ctx = fd_context(pctx);
+    struct pipe_framebuffer_state *pfb = &ctx->batch->framebuffer;
+    struct blitter_context *blitter = ctx->blitter;
+@@ -301,9 +311,10 @@
+    };
+    pctx->set_constant_buffer(pctx, MESA_SHADER_FRAGMENT, 0, &cb);
+ 
+-   unsigned rs_idx = pfb->samples > 1 ? 1 : 0;
++   unsigned rs_idx = (pfb->samples > 1 ? 1 : 0) | (scissor ? 2 : 0);
+    if (!ctx->clear_rs_state[rs_idx]) {
+       const struct pipe_rasterizer_state tmpl = {
++         .scissor = !!scissor,
+          .cull_face = PIPE_FACE_NONE,
+          .half_pixel_center = 1,
+          .bottom_edge_rule = 1,
+@@ -315,6 +326,8 @@
+       ctx->clear_rs_state[rs_idx] = pctx->create_rasterizer_state(pctx, &tmpl);
+    }
+    pctx->bind_rasterizer_state(pctx, ctx->clear_rs_state[rs_idx]);
++   if (scissor)
++      pctx->set_scissor_states(pctx, 0, 1, scissor);
+ 
+    struct pipe_viewport_state vp = {
+       .scale = {0.5f * pfb->width, -0.5f * pfb->height, depth},
+--- a/src/gallium/drivers/freedreno/freedreno_blitter.h
++++ b/src/gallium/drivers/freedreno/freedreno_blitter.h
+@@ -19,6 +19,10 @@
+ bool fd_blitter_blit(struct fd_context *ctx,
+                      const struct pipe_blit_info *info) assert_dt;
+ 
++void fd_blitter_clear_scissored(struct pipe_context *pctx, unsigned buffers,
++                                const struct pipe_scissor_state *scissor,
++                                const union pipe_color_union *color,
++                                double depth, unsigned stencil) assert_dt;
+ void fd_blitter_clear(struct pipe_context *pctx, unsigned buffers,
+                       const union pipe_color_union *color, double depth,
+                       unsigned stencil) assert_dt;
+--- a/src/gallium/drivers/freedreno/freedreno_context.h
++++ b/src/gallium/drivers/freedreno/freedreno_context.h
+@@ -272,7 +272,7 @@
+    struct fd_pipe *pipe;
+ 
+    struct blitter_context *blitter dt;
+-   void *clear_rs_state[2] dt;
++   void *clear_rs_state[4] dt; /* [samples>1 | scissor<<1] */
+ 
+    /* slab for pipe_transfer allocations: */
+    struct slab_child_pool transfer_pool dt;
+--- a/src/gallium/drivers/freedreno/freedreno_draw.c
++++ b/src/gallium/drivers/freedreno/freedreno_draw.c
+@@ -460,6 +460,43 @@
+ }
+ 
+ static void
++fd_clear_scissored(struct fd_context *ctx, unsigned buffers,
++                   const struct pipe_scissor_state *sc,
++                   const union pipe_color_union *color, double depth,
++                   unsigned stencil) assert_dt
++{
++   struct pipe_context *pctx = &ctx->base;
++
++   if (sc->minx >= sc->maxx || sc->miny >= sc->maxy)
++      return;
++
++   /* Goes through fd_draw_vbo(), so restore/resolve/dependency tracking is
++    * the same as for any other draw:
++    */
++   fd_blitter_clear_scissored(pctx, buffers, sc, color, depth, stencil);
++
++   struct fd_batch *batch = ctx->batch;
++   if (!batch)
++      return;
++
++   const struct pipe_framebuffer_state *pfb = &batch->framebuffer;
++   if (pfb->samples > 1 || pfb->layers > 1)
++      return;
++
++   unsigned area = (sc->maxx - sc->minx) * (sc->maxy - sc->miny);
++   const struct pipe_scissor_state *o = &batch->partial_clear_scissor;
++   unsigned old_area = batch->partial_cleared ?
++      (o->maxx - o->minx) * (o->maxy - o->miny) : 0;
++
++   if (batch->partial_cleared && !memcmp(o, sc, sizeof(*sc))) {
++      batch->partial_cleared |= buffers & FD_BUFFER_ALL;
++   } else if (area > old_area) {
++      batch->partial_clear_scissor = *sc;
++      batch->partial_cleared = buffers & FD_BUFFER_ALL;
++   }
++}
++
++static void
+ fd_clear(struct pipe_context *pctx, unsigned buffers,
+          uint32_t color_clear_mask, uint8_t stencil_clear_mask,
+          const struct pipe_scissor_state *scissor_state,
+@@ -474,6 +511,21 @@
+ 
+    struct fd_batch *batch = fd_context_batch_draw(ctx);
+ 
++   /* SHAMROCK: scissored clear (screen->caps.clear_scissored).  Without
++    * this the state tracker clears with a quad, which looks like a draw,
++    * so every tile gets a full mem2gmem restore.  Clear with a scissored
++    * blitter rect and remember the rect so tiles it covers skip mem2gmem.
++    */
++   if (scissor_state) {
++      const struct pipe_framebuffer_state *fb = &batch->framebuffer;
++      if (scissor_state->minx > 0 || scissor_state->miny > 0 ||
++          scissor_state->maxx < fb->width || scissor_state->maxy < fb->height) {
++         fd_batch_reference(&batch, NULL);
++         fd_clear_scissored(ctx, buffers, scissor_state, color, depth, stencil);
++         return;
++      }
++   }
++
+    batch_clear_tracking(batch, buffers);
+ 
+    while (unlikely(batch->flushed)) {
+--- a/src/gallium/drivers/freedreno/freedreno_gmem.c
++++ b/src/gallium/drivers/freedreno/freedreno_gmem.c
+@@ -825,6 +825,50 @@
+  * consider the last scissor rect for each buffer, since the common
+  * case would be a single clear.
+  */
++/* SHAMROCK: the part of a tile that mem2gmem has to bring in, in bin-local
++ * coordinates (maxx/maxy exclusive).  When every buffer being restored was
++ * covered by the batch's scissored clear and the uncovered part of the tile
++ * is a single strip (e.g. an 8px right edge from a 1088 wide surface with a
++ * 1080 wide clear), only that strip needs restoring; otherwise the whole tile.
++ */
++void
++fd_gmem_restore_rect(struct fd_batch *batch, const struct fd_tile *tile,
++                     struct pipe_scissor_state *r)
++{
++   const struct pipe_scissor_state *c = &batch->partial_clear_scissor;
++   unsigned x0 = tile->xoff, x1 = tile->xoff + tile->bin_w;
++   unsigned y0 = tile->yoff, y1 = tile->yoff + tile->bin_h;
++
++   r->minx = 0;
++   r->miny = 0;
++   r->maxx = tile->bin_w;
++   r->maxy = tile->bin_h;
++
++   if (!batch->partial_cleared ||
++       (batch->restore & FD_BUFFER_ALL & ~batch->partial_cleared))
++      return;
++
++   if (c->minx <= x0 && c->maxx >= x1) {
++      /* clear spans the tile horizontally: uncovered rows above/below */
++      bool above = c->miny > y0, below = c->maxy < y1;
++      if (c->miny >= y1 || c->maxy <= y0 || (above && below))
++         return;
++      if (above)
++         r->maxy = c->miny - y0;
++      else if (below)
++         r->miny = c->maxy - y0;
++   } else if (c->miny <= y0 && c->maxy >= y1) {
++      /* clear spans the tile vertically: uncovered columns left/right */
++      bool left = c->minx > x0, right = c->maxx < x1;
++      if (c->minx >= x1 || c->maxx <= x0 || (left && right))
++         return;
++      if (left)
++         r->maxx = c->minx - x0;
++      else if (right)
++         r->minx = c->maxx - x0;
++   }
++}
++
+ bool
+ fd_gmem_needs_restore(struct fd_batch *batch, const struct fd_tile *tile,
+                       uint32_t buffers)
+@@ -832,6 +876,18 @@
+    if (!(batch->restore & buffers))
+       return false;
+ 
++   /* SHAMROCK: a scissored clear that covers the whole tile overwrites
++    * everything mem2gmem would bring in (draws before it are overwritten,
++    * draws after it land on cleared pixels):
++    */
++   if (!(batch->restore & buffers & ~batch->partial_cleared)) {
++      const struct pipe_scissor_state *s = &batch->partial_clear_scissor;
++      if (tile->xoff >= s->minx && tile->yoff >= s->miny &&
++          tile->xoff + tile->bin_w <= s->maxx &&
++          tile->yoff + tile->bin_h <= s->maxy)
++         return false;
++   }
++
+    return true;
+ }
+ 
+--- a/src/gallium/drivers/freedreno/freedreno_gmem.h
++++ b/src/gallium/drivers/freedreno/freedreno_gmem.h
+@@ -73,6 +73,8 @@
+ 
+ void fd_gmem_render_tiles(struct fd_batch *batch) assert_dt;
+ unsigned fd_gmem_estimate_bins_per_pipe(struct fd_batch *batch);
++void fd_gmem_restore_rect(struct fd_batch *batch, const struct fd_tile *tile,
++                          struct pipe_scissor_state *r);
+ bool fd_gmem_needs_restore(struct fd_batch *batch, const struct fd_tile *tile,
+                            uint32_t buffers);
+ 
+--- a/src/gallium/drivers/freedreno/a4xx/fd4_gmem.c
++++ b/src/gallium/drivers/freedreno/a4xx/fd4_gmem.c
+@@ -411,11 +411,16 @@
+    OUT_RING(ring, A4XX_GRAS_SC_WINDOW_SCISSOR_TL_X(0) |
+                      A4XX_GRAS_SC_WINDOW_SCISSOR_TL_Y(0));
+ 
++   /* SHAMROCK: only the part of the tile not covered by a scissored clear
++    * (fd4_emit_tile_renderprep() sets the full bin scissor again):
++    */
++   struct pipe_scissor_state rr;
++   fd_gmem_restore_rect(batch, tile, &rr);
+    OUT_PKT0(ring, REG_A4XX_GRAS_SC_SCREEN_SCISSOR_TL, 2);
+-   OUT_RING(ring, A4XX_GRAS_SC_SCREEN_SCISSOR_TL_X(0) |
+-                     A4XX_GRAS_SC_SCREEN_SCISSOR_TL_Y(0));
+-   OUT_RING(ring, A4XX_GRAS_SC_SCREEN_SCISSOR_BR_X(bin_w - 1) |
+-                     A4XX_GRAS_SC_SCREEN_SCISSOR_BR_Y(bin_h - 1));
++   OUT_RING(ring, A4XX_GRAS_SC_SCREEN_SCISSOR_TL_X(rr.minx) |
++                     A4XX_GRAS_SC_SCREEN_SCISSOR_TL_Y(rr.miny));
++   OUT_RING(ring, A4XX_GRAS_SC_SCREEN_SCISSOR_BR_X(rr.maxx - 1) |
++                     A4XX_GRAS_SC_SCREEN_SCISSOR_BR_Y(rr.maxy - 1));
+ 
+    OUT_PKT0(ring, REG_A4XX_RB_MODE_CONTROL, 1);
+    OUT_RING(ring, A4XX_RB_MODE_CONTROL_WIDTH(gmem->bin_w) |
+--- a/src/gallium/drivers/freedreno/freedreno_screen.c
++++ b/src/gallium/drivers/freedreno/freedreno_screen.c
+@@ -408,6 +408,9 @@
+    caps->string_marker = true;
+    caps->mixed_color_depth_bits = true;
+    caps->texture_barrier = true;
++
++   /* SHAMROCK: fd_clear() handles scissored clears (see fd_clear_scissored()) */
++   caps->clear_scissored = is_a4xx(screen);
+    caps->invalidate_buffer = true;
+    caps->glsl_tess_levels_as_inputs = true;
+    caps->texture_mirror_clamp_to_edge = true;
