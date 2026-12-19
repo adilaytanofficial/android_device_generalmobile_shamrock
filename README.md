@@ -3,7 +3,7 @@
 Android 17 (LineageOS 24.0 / any arm64 GSI) on the GM 5 Plus with a **mainline Linux 7.1.3**
 kernel, booted by **lk2nd**, with an open source graphics stack (Mesa freedreno + drm_hwcomposer HWC3).
 
-**SoC:** Qualcomm MSM8952 · **GPU:** Adreno 405 · **RAM:** 3 GB · **Kernel:** 7.1.3
+**SoC:** Qualcomm Snapdragon 617 (MSM8952) · **GPU:** Adreno 405 · **RAM:** 3 GB · **Kernel:** 7.1.3
 
 Mainline kernel port, vendor and device bring-up by **bukkitcraft** — https://github.com/bukkitcraft
 
@@ -26,13 +26,14 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Boot | Off-mode charging screen | ❌ | plugging in a powered-off phone gives a black screen; power button boot is fine |
 | Boot | TWRP install zip | ✅ | installs lk2nd + kernel + vendor + GSI, verifies every write |
 | Display | 1080x1920 panel, touch (Goodix GT970) | ✅ | |
-| Display | GPU (Adreno 405, Mesa freedreno, GLES) | ✅ | no Vulkan |
+| Display | GPU (Adreno 405, Mesa freedreno, GLES) | ✅ | Qualcomm lists OpenGL ES 3.1; the version Mesa exposes here is not checked yet. No Vulkan (not supported by the chip either) |
 | Display | Hardware composition (drm_hwcomposer HWC3, MDP5 planes) | ✅ | |
 | Display | Brightness, auto brightness | ✅ | light sensor curve via vendor overlay |
 | Display | Smoothness | 🟡 | ~37-46 fps at 1080p in drawer/shade/settings, goal 60; CPU bound (HWUI + Mesa) |
 | Display | Auto rotation | ✅ | |
 | Power | Battery %, voltage, temperature | ✅ | |
 | Power | USB charging | ✅ | 500 mA / 1.5 A ports |
+| Power | Fast charging (Quick Charge 3.0 / HVDCP) | 🟡 | supported by the SoC, not implemented / not tested |
 | Power | Suspend | 🟡 | s2idle only, not measured |
 | Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | WPA3-SAE on 5 GHz not working yet |
 | Wireless | Bluetooth | 🟡 | turns on and scans; pairing / audio not tested |
@@ -40,12 +41,14 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
 | Cellular | Mobile data | 🟡 | worked with a SIM on 16 Dec; SIM reading is flaky (`CARD_IO_ERROR`) |
 | Cellular | Voice calls, SMS | ❌ | audio path ready, qrild has no QMI voice/SMS yet |
+| Cellular | VoLTE, VoWiFi | ❌ | |
+| Cellular | Dual SIM (second slot) | 🟡 | not tested |
 | Audio | Speaker, earpiece, microphone | ✅ | |
 | Audio | Headphones / headset mic | 🟡 | paths written, jack detected, not tested with headphones |
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
-| Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258, no camera HAL |
-| Media | Video playback | 🟡 | software codecs only (no Venus) |
-| Other | GPS | ❌ | no GNSS HAL |
+| Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
+| Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |
+| Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
 | Other | FM radio | ❌ | |
 | Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
 | Other | Notification / charging LED | ✅ | RGB |
