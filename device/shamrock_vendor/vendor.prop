@@ -1,5 +1,8 @@
 ro.product.vendor.brand=GeneralMobile
-ro.product.vendor.device=shamrock
+# Not "shamrock": TrebleDroid's Poco M5 overlay matches ro.product.vendor.device against the regex
+# (stone|rock) and would apply its rounded corners/cutout/brightness here. ro.product.device stays
+# "shamrock" via the odm props, which come first in property_source_order below.
+ro.product.vendor.device=GM5Plus
 ro.product.vendor.manufacturer=General Mobile
 ro.product.vendor.model=GM 5 Plus
 ro.product.vendor.name=shamrock
@@ -36,7 +39,7 @@ sys.use_memfd=true
 ro.surface_flinger.use_color_management=false
 vendor.minigbm.debug=nocompression
 ro.surface_flinger.primary_display_orientation=ORIENTATION_0
-ro.product.property_source_order=vendor,odm,product,system_ext,system
+ro.product.property_source_order=odm,vendor,product,system_ext,system
 ro.product.vendor.brand=General Mobile
 ro.product.vendor.manufacturer=General Mobile
 ro.product.vendor.model=GM 5 Plus

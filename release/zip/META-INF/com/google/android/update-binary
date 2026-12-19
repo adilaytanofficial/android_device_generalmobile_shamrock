@@ -1,5 +1,6 @@
 #!/sbin/sh
-# shamrock (GM 5 Plus) mainline Android 17 vendor + kernel installer - EXPERIMENTAL
+# GM 5 Plus (shamrock): Android 17 on mainline Linux 7.1 - VERY EXPERIMENTAL
+# Writes lk2nd + kernel (boot), vendor, system (LineageOS 24.0 GSI by eyzner) and formats metadata.
 OUTFD=/proc/self/fd/$2
 ZIP="$3"
 ui() { echo "ui_print $1" > $OUTFD; echo "ui_print" > $OUTFD; }
@@ -7,43 +8,47 @@ die() { ui "HATA / ERROR: $1"; exit 1; }
 BN=/dev/block/bootdevice/by-name
 [ -e $BN/boot ] || BN=/dev/block/by-name
 
-ui "=========================================="
-ui " shamrock mainline Android 17 (EXPERIMENTAL)"
-ui " kernel 7.1 + lk2nd + vendor"
-ui "=========================================="
+ui "=============================================="
+ui " GM 5 Plus - Android 17 - mainline Linux 7.1"
+ui " COK DENEYSEL / VERY EXPERIMENTAL"
+ui " system: LineageOS 24.0 GSI by eyzner"
+ui " github.com/eyzner/LineageOS-GSI (20261210)"
+ui "=============================================="
 
-# Only GM 5 Plus
 DEV=$(getprop ro.product.device)$(getprop ro.build.product)
-case "$DEV" in *shamrock*) ;; *) die "bu zip sadece GM 5 Plus (shamrock) icin / only for shamrock ($DEV)";; esac
-for p in boot vendor; do [ -e $BN/$p ] || die "$p bolumu yok / partition missing"; done
+case "$DEV" in *shamrock*) ;; *) die "sadece GM 5 Plus (shamrock) / only for shamrock ($DEV)";; esac
+for p in boot vendor system metadata; do [ -e $BN/$p ] || die "$p bolumu yok / partition missing"; done
 
-T=/tmp/shamrock_a17; rm -rf $T; mkdir -p $T
-cd $T && unzip -o "$ZIP" lk2nd.img boot.img vendor.img.gz sha256sums.txt >/dev/null || die "unzip"
-sha256sum -c sha256sums.txt >/dev/null 2>&1 || die "sha256 uyusmuyor / checksum mismatch"
+need() { [ "$(blockdev --getsize64 $BN/$1)" -ge "$2" ] || die "$1 bolumu kucuk / $1 too small"; }
+need boot 67108864
+need vendor 524083712
+need system 3221225472
 
-BOOTSZ=$(blockdev --getsize64 $BN/boot)
-[ "$BOOTSZ" -ge 67108864 ] || die "boot bolumu kucuk / boot too small"
-ui "- lk2nd -> boot (0)"
+ui "- dogrulaniyor / verifying (birkac dakika / a few minutes)"
+for f in lk2nd.img boot.img vendor.img.gz system.img.gz; do
+  want=$(unzip -p "$ZIP" sha256sums.txt | grep " $f\$" | cut -d' ' -f1)
+  got=$(unzip -p "$ZIP" $f | sha256sum | cut -d' ' -f1)
+  [ -n "$want" ] && [ "$want" = "$got" ] || die "$f bozuk / checksum mismatch"
+done
+
+umount /vendor /system /system_root /metadata 2>/dev/null
+
+ui "- lk2nd -> boot +0"
 dd if=/dev/zero of=$BN/boot bs=524288 count=1 2>/dev/null
-dd if=lk2nd.img of=$BN/boot bs=4096 conv=notrunc,fsync 2>/dev/null || die "lk2nd yazilamadi"
-ui "- kernel -> boot (+512K)"
-dd if=boot.img of=$BN/boot bs=524288 seek=1 conv=notrunc,fsync 2>/dev/null || die "boot yazilamadi"
-VENDORSZ=524083712
-[ "$(blockdev --getsize64 $BN/vendor)" -ge $VENDORSZ ] || die "vendor bolumu kucuk / vendor too small"
+unzip -p "$ZIP" lk2nd.img | dd of=$BN/boot bs=4096 conv=notrunc,fsync 2>/dev/null || die "lk2nd"
+ui "- kernel -> boot +512K"
+unzip -p "$ZIP" boot.img | dd of=$BN/boot bs=524288 seek=1 conv=notrunc,fsync 2>/dev/null || die "boot"
 ui "- vendor"
-umount /vendor 2>/dev/null
-gunzip -c vendor.img.gz | dd of=$BN/vendor bs=1048576 conv=fsync 2>/dev/null || die "vendor yazilamadi"
+unzip -p "$ZIP" vendor.img.gz | gunzip -c | dd of=$BN/vendor bs=1048576 conv=fsync 2>/dev/null || die "vendor"
+ui "- system (LineageOS 24.0 GSI, ~3 GB)"
+unzip -p "$ZIP" system.img.gz | gunzip -c | dd of=$BN/system bs=1048576 conv=fsync 2>/dev/null || die "system"
 ui "- metadata -> ext4"
-umount /metadata 2>/dev/null
-if [ -e $BN/metadata ]; then
-  mke2fs -F -t ext4 $BN/metadata >/dev/null 2>&1 || make_ext4fs $BN/metadata >/dev/null 2>&1 || ui "  (metadata formatlanamadi / could not format)"
-fi
+mke2fs -F -t ext4 $BN/metadata >/dev/null 2>&1 || make_ext4fs $BN/metadata >/dev/null 2>&1 || ui "  (metadata formatlanamadi / could not format)"
 sync
-rm -rf $T
+
 ui ""
-ui "Bitti. Simdi bir Android 17 arm64 GSI'yi system'e yazin"
-ui "(Install > Install Image > System), sonra"
-ui "Wipe > Format Data. /metadata ext4 olmali."
-ui "Done. Flash an Android 17 arm64 GSI to system,"
-ui "then Format Data. /metadata must be ext4."
+ui "Bitti. Simdi Wipe > Format Data yapin, sonra yeniden baslatin."
+ui "Ilk acilis ~5 dk. Kurulumda islemci: Other, servisler: GApps/microG/Vanilla."
+ui "Done. Now Wipe > Format Data, then reboot. First boot ~5 min."
+ui "In setup pick processor: Other."
 exit 0
