@@ -39,7 +39,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Wireless | Bluetooth 4.1 / LE | 🟡 | pairs with phone and earbuds; LE scan works; A2DP playback to QCY-T13 (AAC) verified; HFP connects, call/mic audio not tested |
 | Wireless | Wi-Fi hotspot | 🟡 | not tested |
 | Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
-| Cellular | Mobile data | 🟡 | worked with a SIM on 16 Dec; SIM reading is flaky (`CARD_IO_ERROR`) |
+| Cellular | Mobile data | 🟡 | SIM now reads after fixing `ril/qrild` to use UIM slot 2 (`cards[1]`) and read EF_ICCID over the primary-GW provisioning session (`CARD_IO_ERROR` was empty slot 1); Vodafone TR LTE, ICCID and default subId 1 populate. qrild's data call gets an IP on `rmnet_data0`, but Android's default data network is not attached yet (IMSI still empty: `getImsiForApp` falls back to unsupported DMS MSISDN; worked with a SIM on 16 Dec) |
 | Cellular | Voice calls, SMS | ❌ | audio path ready, qrild has no QMI voice/SMS yet |
 | Cellular | VoLTE, VoWiFi | ❌ | |
 | Cellular | Dual SIM (second slot) | 🟡 | not tested |

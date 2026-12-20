@@ -48,14 +48,21 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
       (2) yığın Android'e özgü LE komutu (0xfd57) gönderince WCNSS yanlış opcode'la cevap veriyordu -> `bluetooth.core.le.vendor_capabilities.enabled=false`
 - [x] Bluetooth cihaz bulma, eşleşme, kulaklık/ses (20 Ara): POCO X3 NFC (telefon) ve QCY-T13 ile eşleşme doğrulandı; taramada LE cihazları (Xiaomi Smart Band 8, QCY-APP) görüldü; QCY-T13 A2DP (AAC) bağlandı ve ses çalma `bt_a2dp` üzerinden doğrulandı; HFP de bağlanıyor, görüşme/mikrofon sesi denenmedi
-- [~] Hücresel: SIM, operatör (MCC/MNC + ad), LTE kaydı ve **mobil veri çalışıyor** (16 Ara, Wi-Fi kapalı VALIDATED, ping ~45 ms). Anahtar: DPM open port MSM8952 IPA pipe 4/5, QMAP veri formatı, Android APN, rmnet modülü. Sesli arama: HAL hazır (ahize/mikrofon yolu) ama qrild QMI VOICE (dial/hangup/answer/call list) henüz yok. SMS yok.
-      kütüphaneleri qrild sysroot'undan vendor'a kopyalandı. Telefon servisi konuşuyor, WCDMA hücre ve -73 dBm görüyor;
-      kayıt yok (SIM okunmuyor). Framework 3-4 istiyor, V1 ile arama/veri denenmedi
+- [~] Hücresel (20 Ara): LTE kaydı ve operatör VODAFONE TR çalışıyor. SIM okuma düzeltildi: birincil SIM UIM slot 2'de
+      (`cards[1]`) görünüyor; `qrild` slot 1'i ve `card-slot-1` provisioning oturumunu okuyordu -> `CARD_IO_ERROR`.
+      Yerel `ril/qrild/android.hardware.radio-service` yaması kart indeksi 1, provisioning slot 2 ve EF_ICCID okumasını
+      primary-GW oturumu (tip 0) kullanacak şekilde değiştiriyor. Android aboneliği ICCID ile ekliyor (`subId=1`,
+      default data/voice/SMS=1), `gsm.sim.state=LOADED`. IMSI hâlâ boş (`getImsiForApp` desteklenmeyen DMS MSISDN'e
+      düşüyor), bu yüzden SIM MCC/MNC boş; qrild veri çağrısı `rmnet_data0` üzerinde IP alıyor ama Android'in varsayılan
+      veri ağı henüz bağlanmıyor (16 Ara'da SIM varken veri VALIDATED/ping ~45 ms idi). Sesli arama: HAL hazır
+      (ahize/mikrofon yolu) ama qrild QMI VOICE (dial/hangup/answer/call list) henüz yok. SMS yok.
 - [x] Modem (MSS): 50 sn'de bir "Watchdog detects stalled initialization" çökmesi düzeldi (16 Ara). Neden: vendor'a
       glibc `libqrtr.so` kopyalanıyordu -> rmtfs/tqftpserv başlayamıyordu -> modem EFS'ini okuyamıyordu. db845c'nin
       bionic libqrtr'ı geri; kullanıcı alanı pd-mapper kapalı (kernel qcom_pd_mapper var). 190 sn'de 0 çökme, modem
       NAS/WDS/UIM/voice/WMS/LOC/IMS servislerini yayınlıyor
-- [ ] SIM: `CARD_IO_ERROR` (16 Ara) - kart takılı mı bilinmiyor; takılıysa qrild/UIM tarafı incelenecek
+- [x] SIM (20 Ara): kart UIM slot 2'de (`cards[1]`) takılı; qrild slot 1'i okuduğu için `CARD_IO_ERROR` alıyordu.
+      Slot 2 + primary-GW EF_ICCID yamasıyla kart `CARDSTATE_PRESENT/READY` oluyor, ICCID okunuyor ve
+      SubscriptionManager'a `subId=1` ekleniyor (defaultVoice/Data/SMS=1). IMSI okuma henüz yok.
 - [ ] GPS: GNSS HAL yok
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
 - [ ] FM radyo: donanım ve stok desteği var (WCN3660B FM, stok DTS `qcom,iris-fm` / APPS_FM SMD portu,
