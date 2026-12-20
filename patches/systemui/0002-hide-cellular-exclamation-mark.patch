@@ -1,0 +1,11 @@
+--- a/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorImpl$showExclamationMarkForCellular$1.smali
++++ b/com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorImpl$showExclamationMarkForCellular$1.smali
+@@ -93,7 +93,7 @@
+ 
+     :cond_18
+     :goto_18
+-    const/4 p0, 0x1
++    const/4 p0, 0x0
+ 
+     :goto_19
+     invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;

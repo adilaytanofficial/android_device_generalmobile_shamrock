@@ -1,0 +1,11 @@
+--- a/com/android/systemui/statusbar/pipeline/mobile/ui/viewmodel/MobileIconsViewModel$isStackable$1.smali
++++ b/com/android/systemui/statusbar/pipeline/mobile/ui/viewmodel/MobileIconsViewModel$isStackable$1.smali
+@@ -70,7 +70,7 @@
+ 
+     if-eqz v1, :cond_13
+ 
+-    const/4 p0, 0x1
++    const/4 p0, 0x0
+ 
+     goto :goto_14
+ 

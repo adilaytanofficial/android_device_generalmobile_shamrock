@@ -55,6 +55,8 @@ Bu iş burada bilerek bırakıldı; cihazdaki mevcut durum korunuyor. qrild kayn
    - orijinal APK: `/tmp/opencode/SystemUI.apk` (cihaz yedeği `/data/local/tmp/sysui_bak`)
    - eski yamalı APK (yalnız stacking kapalı): `/tmp/opencode/SystemUI_patched.apk`
    - güncel yamalı APK (stacking + ünlem kapalı): `/tmp/opencode/SystemUI_patched2.apk`
+   - Tekrar uygulanabilir smali yamaları: `patches/systemui/0001-disable-stacked-mobile-icon.patch`,
+     `patches/systemui/0002-hide-cellular-exclamation-mark.patch`; kullanım adımları `patches/systemui/README.md`
 6. Repoya eklenen ilgili değişiklikler:
    - `device/shamrock_vendor/overlay/ShamrockFrameworks/res/values/config.xml` (`config_num_physical_slots=2`)
    - `device/shamrock_vendor/overlay/ShamrockFrameworks.apk` (yeniden derlenmiş RRO)
