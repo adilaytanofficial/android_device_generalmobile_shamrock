@@ -899,7 +899,7 @@ index 0fcf014..42fd1b0 100644
      services.initialised = true;
  
 diff --git a/qrild/qrild_android_config.cc b/qrild/qrild_android_config.cc
-index efd58dc..a7cf449 100644
+index efd58dc..678dbf5 100644
 --- a/qrild/qrild_android_config.cc
 +++ b/qrild/qrild_android_config.cc
 @@ -28,7 +28,7 @@
@@ -952,7 +952,7 @@ index efd58dc..a7cf449 100644
      switch (rc) {
      case QRILD_STATE_PENDING:
          err = RadioError::RADIO_NOT_AVAILABLE;
-@@ -85,42 +87,52 @@ ndk::ScopedAStatus RadioConfig::getSimSlotsStatus(int32_t in_serial) {
+@@ -85,42 +87,50 @@ ndk::ScopedAStatus RadioConfig::getSimSlotsStatus(int32_t in_serial) {
          err = RadioError::MODEM_ERR;
          goto out;
      }
@@ -999,8 +999,6 @@ index efd58dc..a7cf449 100644
 +                  card.applications_n > 0;
 +            if (present)
 +                slot.cardState = sim::CardStatus::STATE_PRESENT;
-+            else if (card.card_state == QMI_UIM_CARD_STATE_ERROR)
-+                slot.cardState = sim::CardStatus::STATE_ERROR;
 +            else
 +                slot.cardState = sim::CardStatus::STATE_ABSENT;
 +        }
@@ -1032,7 +1030,7 @@ index efd58dc..a7cf449 100644
      return ndk::ScopedAStatus::ok();
  }
  
-@@ -146,7 +158,8 @@ ndk::ScopedAStatus RadioConfig::setResponseFunctions(
+@@ -146,7 +156,8 @@ ndk::ScopedAStatus RadioConfig::setResponseFunctions(
  
  ndk::ScopedAStatus RadioConfig::setSimSlotsMapping(
        int32_t in_serial, const std::vector<config::SlotPortMapping> &in_slotMap) {
@@ -1678,7 +1676,7 @@ index 6173fd3..6195eb7 100644
      LOG(DEBUG) << __func__ << ": " << mRegStateRes.toString();
  
 diff --git a/qrild/qrild_android_sim.cc b/qrild/qrild_android_sim.cc
-index 608eb0e..607b597 100644
+index 608eb0e..b8b45eb 100644
 --- a/qrild/qrild_android_sim.cc
 +++ b/qrild/qrild_android_sim.cc
 @@ -24,21 +24,153 @@
@@ -1966,7 +1964,7 @@ index 608eb0e..607b597 100644
      switch (rc) {
      case QRILD_STATE_PENDING:
          r_info.error = RadioError::RADIO_NOT_AVAILABLE;
-@@ -182,167 +333,98 @@ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
+@@ -182,167 +333,99 @@ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
          r_info.error = RadioError::MODEM_ERR;
          goto out;
      }
@@ -2020,11 +2018,12 @@ index 608eb0e..607b597 100644
 -          QmiUimPhysicalCardStateToCardState(slot_status.slot_state->slots[0].card_state);
 +    if (mSlot < card_status.status->cards_n) {
 +        auto &card = card_status.status->cards[mSlot];
++        /* Empty slots are reported as QMI_UIM_CARD_STATE_ERROR (2) with no
++         * applications on this modem; treat them as absent so Android removes
++         * the slot instead of showing CARD_IO_ERROR for a removed SIM. */
 +        bool present = card.card_state == QMI_UIM_CARD_STATE_PRESENT || card.applications_n > 0;
 +        if (present)
 +            mCardStatus.cardState = sim::CardStatus::STATE_PRESENT;
-+        else if (card.card_state == QMI_UIM_CARD_STATE_ERROR)
-+            mCardStatus.cardState = sim::CardStatus::STATE_ERROR;
 +        else
 +            mCardStatus.cardState = sim::CardStatus::STATE_ABSENT;
 +
@@ -2207,7 +2206,7 @@ index 608eb0e..607b597 100644
      return ndk::ScopedAStatus::ok();
  }
  
-@@ -381,9 +463,11 @@ RadioError iccIo_read_binary(struct rild_state *state, struct uim_session_t &ses
+@@ -381,9 +464,11 @@ RadioError iccIo_read_binary(struct rild_state *state, struct uim_session_t &ses
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2222,7 +2221,7 @@ index 608eb0e..607b597 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -418,9 +502,11 @@ RadioError iccIo_read_record(struct rild_state *state, struct uim_session_t &ses
+@@ -418,9 +503,11 @@ RadioError iccIo_read_record(struct rild_state *state, struct uim_session_t &ses
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2237,7 +2236,7 @@ index 608eb0e..607b597 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -474,10 +560,11 @@ RadioError iccIo_get_file_attrs(struct rild_state *state, struct uim_session_t &
+@@ -474,10 +561,11 @@ RadioError iccIo_get_file_attrs(struct rild_state *state, struct uim_session_t &
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2253,7 +2252,7 @@ index 608eb0e..607b597 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -536,14 +623,16 @@ ndk::ScopedAStatus RadioSim::iccIoForApp(int32_t in_serial, const sim::IccIo &in
+@@ -536,14 +624,16 @@ ndk::ScopedAStatus RadioSim::iccIoForApp(int32_t in_serial, const sim::IccIo &in
      size_t temp_len;
      struct qmi_tlv *tlv;
      uint16_t msg_id = 0;
@@ -2275,7 +2274,7 @@ index 608eb0e..607b597 100644
  
      file.path = bytes_from_hex_str(in_iccIo.path.c_str(), &temp_len);
      file.path_n = (uint8_t)temp_len;
-@@ -635,7 +724,7 @@ ndk::ScopedAStatus RadioSim::iccOpenLogicalChannel(
+@@ -635,7 +725,7 @@ ndk::ScopedAStatus RadioSim::iccOpenLogicalChannel(
          goto out;
      }
  
@@ -2284,7 +2283,7 @@ index 608eb0e..607b597 100644
      if (resp.result->result > 0) {
          LOG(INFO) << "Failed to open logical channel, err: " << (int)resp.result->error << ": " <<
              qmi_error_string(resp.result->error);
-@@ -756,11 +845,11 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
+@@ -756,11 +846,11 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
      // LOG(WARNING) << __func__ << ": HACK: always indicate UICC applications disabled";
      // mInd->uiccApplicationsEnablementChanged(RadioIndicationType::UNSOLICITED, false);
  
