@@ -137,6 +137,11 @@ python3 "$W/scripts/patch_bt_hal.py" \
     "$W/prebuilt-vendor/db845c/vendor_x/bin/hw/android.hardware.bluetooth-service.default" \
     "$OUT/bin/hw/android.hardware.bluetooth-service.default"
 
+# minigbm aligns 1080 px buffers to a 4352 B stride, which the GPU writes ~25% slower.
+python3 "$W/scripts/patch_minigbm_stride.py" \
+    "$W/prebuilt-vendor/db845c/vendor_x/lib64/libminigbm_gralloc_msm.so" \
+    "$OUT/lib64/libminigbm_gralloc_msm.so"
+
 # A17 compat libs (libapexsupport, libvndksupport needed by libbinder in vendor namespace)
 cp -a "$W/prebuilt/a17_libs/lib64/." "$OUT/lib64/"
 cp -a "$W/prebuilt/a17_libs/lib/." "$OUT/lib/"
