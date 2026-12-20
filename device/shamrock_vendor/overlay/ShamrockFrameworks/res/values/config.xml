@@ -36,4 +36,6 @@
     <!-- Mainline has no h2w switch class; the headset jack is an input device
          ("gm-shamrock Headset Jack", SW_HEADPHONE_INSERT/SW_MICROPHONE_INSERT). -->
     <bool name="config_useDevInputEventForAudioJack">true</bool>
+    <!-- GM 5 Plus has two physical SIM slots (dual SIM DSDS). -->
+    <integer name="config_num_physical_slots">2</integer>
 </resources>
