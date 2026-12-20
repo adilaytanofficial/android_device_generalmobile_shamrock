@@ -237,3 +237,23 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
   7 min of app launches and 6 screen-off/on cycles (GPU runtime suspend) with no fault or warning.
   Effect: raw GPU frame cost unchanged (glbench within noise); fewer PTEs and cheaper maps. apps_iommu stays 4K
   (the old IPA breakage was likely this same bug; retest with the modem work).
+
+### 2026-12-20 (later): where the shade frame time goes
+
+- Chain: SystemUI UI thread sleeps 46% of doFrame in `postAndWait` (waiting for RenderThread), RenderThread
+  sleeps in `dequeueBuffer`/`waitForBufferRelease`, buffers come back only when the GPU finishes. "Slow UI thread"
+  jank is really GPU back-pressure. CPU frequency, uclamp/placement on the fast cluster (99%) and GPU pinned at
+  550 MHz all leave fps unchanged.
+- GPU per shade frame (scheduler run->retire): SystemUI median 15.3 ms, p90 16.8; SurfaceFlinger RenderEngine
+  (client composition of launcher+status bar, region sampling for the nav handle) adds ~1.1 ms/frame on average,
+  up to 11 ms spikes. Total ~16.4 ms of a 16.7 ms budget.
+- Mesa per pass (trace_marker instrumentation): one 1080x1920 pass per frame, ~23 draws, 35 bins of 224x288
+  (colour + Z/S), no mem2gmem restore, colour-only resolve. Nothing wasted.
+- glbench true GPU time at 550 MHz: empty 1080x1920 clear+resolve 3.4 ms (~2 ms clock-independent memory, the
+  rest scales with clock); each full-screen blended layer ~1.0 ms and scales exactly with clock (~4 px/clk,
+  the A405 fill rate). The shade is ~10 full-screen layers of blending: fill-rate bound.
+- KMS: 95% of commits land on the next vblank. MDP5 has 4 usable pipes (VIG0, RGB0, RGB1, DMA0); the 5th is the
+  cursor pipe (max 128 px downstream), so one client-composition target is unavoidable with 5 layers.
+- The GPU TBU clock was never enabled (downstream enables it); now on gpu_iommu ("tbu"). Best-case empty frame
+  3.72 -> 3.36 ms, no measurable fps change.
+- The stock (downstream) kernel also stutters on this shade.
