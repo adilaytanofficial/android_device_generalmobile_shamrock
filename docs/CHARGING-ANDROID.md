@@ -97,3 +97,14 @@ kept drawing frames instead of exiting 139.
   Boot diagnostic log: `ro.boottime.vendor.light-shamrock=9.82 s`, LED 255/255/0 from before 22.7 s; backlight 0
   until 30.65 s and 90 at 31.82 s, with `BootAnimationShownTiming` starting at 30.04 s.
 - Charger mode still gets its normal default backlight because it does not run the normal `on fs` action.
+
+### 2026-12-20 (later): keep the lk2nd splash until boot animation
+- `drm_kms_helper.fbdev_emulation=0` in the boot cmdline stops the msm DRM fbdev client from doing an
+  early blank modeset at module probe (~8 s); the lk2nd splash stays on the panel until hwcomposer starts.
+- drm_hwcomposer's built-in early boot animation is enabled (`vendor.hwc.drm.bootanim.enable=1`,
+  `vendor.hwc.drm.bootanim.brightness_nits=26`) with `/vendor/etc/bootanim.raw` generated from the same splash
+  image (1080x1920, one RAWF XRGB8888 frame; source `splash.img` from the GM 5 Plus splash, BGR888 -> XRGB8888).
+  HWC draws that frame at startup (~23 s) and the plane keeps it (fb 70) until SurfaceFlinger commits its first
+  frame (~29.6 s), so there is no long black screen before the boot animation. A brief (<1 s) mode-set gap remains
+  while HWC allocates the frame.
+- Charger mode is unaffected (no drm fbdev, minui uses DRM directly; normal `on fs` backlight override does not run).

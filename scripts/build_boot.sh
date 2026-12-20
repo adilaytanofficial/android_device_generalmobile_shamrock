@@ -42,7 +42,8 @@ androidboot.selinux=permissive androidboot.android_dt_dir=/nonexistent/ \
 androidboot.verifiedbootstate=orange androidboot.veritymode=disabled \
 androidboot.force_normal_boot=1 lk2nd.pass-ramoops \
 firmware_class.path=/vendor/firmware \
-loop.max_part=7 printk.devkmsg=on"
+loop.max_part=7 printk.devkmsg=on \
+drm_kms_helper.fbdev_emulation=0"
 
 mkbootimg --kernel "$W/build/Image.gz-dtb" --ramdisk "$W/build/ramdisk-android.cpio.gz" \
     --base 0x80000000 --kernel_offset 0x00008000 --ramdisk_offset 0x04000000 \

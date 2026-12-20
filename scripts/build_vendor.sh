@@ -92,6 +92,10 @@ cp "$W/device/shamrock_vendor/fstab.shamrock" "$OUT/etc/fstab.shamrock"
 cp "$W/device/shamrock_vendor/init.shamrock.rc" "$OUT/etc/init/init.shamrock.rc"
 install -D -m 0644 "$W/device/shamrock_vendor/charger/init.charger.rc" "$OUT/etc/init/charger/init.charger.rc"
 cp "$W/device/shamrock_vendor/ueventd.rc" "$OUT/etc/ueventd.rc"
+# drm_hwcomposer early boot animation: same splash frame lk2nd shows, held until
+# SurfaceFlinger presents the boot animation (avoids a black gap after splash).
+gzip -dc "$W/device/shamrock_vendor/bootanim/bootanim.raw.gz" > "$OUT/etc/bootanim.raw"
+chmod 0644 "$OUT/etc/bootanim.raw"
 cp "$W/device/shamrock_vendor/Goodix_Capacitive_TouchScreen.idc" "$OUT/usr/idc/"
 cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_modules.sh"
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"

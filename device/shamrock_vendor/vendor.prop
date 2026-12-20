@@ -55,6 +55,11 @@ ro.board.first_api_level=34
 # the same CRTC may be reused in one commit) the scaled wallpaper fits on VIG0, so let the MDP scale it
 # (2026-12-19: all home-screen layers DEVICE with upstream HWC3; shade close 30-43 -> 56-58 fps)
 vendor.hwc.drm.scale_with_gpu=0
+# drm_hwcomposer early boot animation: keep the lk2nd splash on screen from HWC
+# startup until SurfaceFlinger presents the boot animation.
+vendor.hwc.drm.bootanim.enable=1
+# 26 nits -> HLG OETF -> 89-90/225 raw brightness (matches the lights HAL default)
+vendor.hwc.drm.bootanim.brightness_nits=26
 
 # WCNSS Bluetooth has no Android LE vendor extensions: the stack sent LE_ADV_FILTER (0xfd57), the controller
 # answered with opcode 0x0157 and com.android.bluetooth aborted. Do not probe vendor capabilities.
