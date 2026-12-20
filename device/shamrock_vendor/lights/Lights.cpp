@@ -4,6 +4,10 @@
 // RGB status LED (is31fl319x): /sys/class/leds/{red,green,blue}:status, shared by
 // the ATTENTION > NOTIFICATIONS > BATTERY lights (first non-black one wins).
 // The kernel has no "timer" LED trigger, so FlashMode::TIMED blinks from a thread.
+// Android 17 ignores vendor RROs that target system packages (lineageos.platform),
+// so config_deviceLightCapabilities stays at the GSI default (8) and framework
+// never sends BATTERY light updates.  Fall back to reading the charger state
+// directly from qcom-battery when no framework light is active.
 // The DSI node is the one that changes the panel current (measured 2026-12-16:
 // 225 -> 40 cut battery drain by ~320 mA); /sys/class/backlight/backlight is not used.
 
@@ -63,6 +67,37 @@ bool readInt(const std::string& path, int* out) {
     if (n <= 0) return false;
     *out = atoi(buf);
     return true;
+}
+
+bool readString(const std::string& path, std::string* out) {
+    int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    char buf[64] = {};
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) return false;
+    while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) buf[--n] = 0;
+    *out = buf;
+    return true;
+}
+
+// Android's stock BatteryService charging colors (also used by GM 5 Plus):
+// low battery red, charging medium yellow (0xFFFFFF00), full green.  Blue is
+// not part of the charging indication; it remains available for notifications.
+uint32_t batteryLightColor() {
+    std::string status;
+    int capacity = 0;
+    if (!readString("/sys/class/power_supply/qcom-battery/status", &status))
+        return 0;
+    readInt("/sys/class/power_supply/qcom-battery/capacity", &capacity);
+    if (status == "Full" || (status == "Charging" && capacity >= 90))
+        return 0xff00ff00;
+    if (status == "Charging") {
+        if (capacity <= 15)
+            return 0xffff0000;
+        return 0xffffff00;
+    }
+    return 0;
 }
 
 // Prefer the DSI panel backlight; fall back to any other backlight device.
@@ -168,20 +203,31 @@ class Lights : public BnLights {
         std::unique_lock<std::mutex> lock(ledLock_);
         setLed(0);
         for (;;) {
-            HwLightState st;
+            HwLightState st{};
             bool active = false;
+            bool frameworkActive = false;
             for (auto& s : ledState_) {
-                if (static_cast<uint32_t>(s.color) & 0xffffff) { st = s; active = true; break; }
+                if (static_cast<uint32_t>(s.color) & 0xffffff) {
+                    st = s;
+                    active = true;
+                    frameworkActive = true;
+                    break;
+                }
             }
-            uint32_t c = static_cast<uint32_t>(st.color);
-            uint32_t alpha = (c >> 24) & 0xff;
-            if (alpha == 0) alpha = 0xff;  // callers commonly pass 0x00RRGGBB
             uint32_t rgb = 0;
-            for (int sh = 0; sh <= 16; sh += 8)
-                rgb |= ((((c >> sh) & 0xff) * alpha / 255) & 0xff) << sh;
-            if (!active) rgb = 0;
+            if (frameworkActive) {
+                uint32_t c = static_cast<uint32_t>(st.color);
+                uint32_t alpha = (c >> 24) & 0xff;
+                if (alpha == 0) alpha = 0xff;  // callers commonly pass 0x00RRGGBB
+                for (int sh = 0; sh <= 16; sh += 8)
+                    rgb |= ((((c >> sh) & 0xff) * alpha / 255) & 0xff) << sh;
+            } else {
+                rgb = batteryLightColor();
+                active = rgb != 0;
+            }
             uint64_t gen = ledGen_;
-            if (active && st.flashMode != FlashMode::NONE && st.flashOnMs > 0 && st.flashOffMs > 0) {
+            if (active && frameworkActive && st.flashMode != FlashMode::NONE &&
+                st.flashOnMs > 0 && st.flashOffMs > 0) {
                 // Blink until the state changes.
                 for (bool on = true; ledGen_ == gen; on = !on) {
                     setLed(on ? rgb : 0);
@@ -190,7 +236,11 @@ class Lights : public BnLights {
                 }
             } else {
                 setLed(rgb);
-                ledCv_.wait(lock, [&] { return ledGen_ != gen; });
+                if (frameworkActive)
+                    ledCv_.wait(lock, [&] { return ledGen_ != gen; });
+                else
+                    ledCv_.wait_for(lock, std::chrono::milliseconds(1000),
+                                    [&] { return ledGen_ != gen; });
             }
         }
     }
