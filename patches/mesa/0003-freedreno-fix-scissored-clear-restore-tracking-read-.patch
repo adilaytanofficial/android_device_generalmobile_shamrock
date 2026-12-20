@@ -1,0 +1,200 @@
+From 9f80e2e1ccb79d11f58bcee5fae2edb3de77d276 Mon Sep 17 00:00:00 2001
+From: bukkitcraft <bukkitcraft@proton.me>
+Date: Sun, 20 Dec 2026 12:24:17 +0300
+Subject: [PATCH 3/6] freedreno: fix scissored clear restore tracking, read
+ FD_TC once
+
+Review fixes on top of the a4xx scissored clear and threaded context
+patches:
+
+- Take batch->restore before the blitter clear. If the clear flushed
+  and switched batches, use the new batch and treat nothing as already
+  restored. Only record buffers that were not already restored as
+  partially cleared. Before, a scissored depth clear could drop a
+  needed restore (sct test: 20/20 bad frames, now 0).
+- Clamp the scissor to the framebuffer before using it.
+- Hold the batch reference until fd_clear_scissored() is done.
+- Read FD_TC once (DEBUG_GET_ONCE_BOOL_OPTION) so screen caps and
+  context creation always agree.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../drivers/freedreno/a4xx/fd4_context.c      |  2 +-
+ .../drivers/freedreno/freedreno_draw.c        | 45 +++++++++++++++----
+ .../drivers/freedreno/freedreno_gmem.c        | 10 ++---
+ .../drivers/freedreno/freedreno_screen.c      | 10 ++++-
+ .../drivers/freedreno/freedreno_screen.h      |  2 +
+ 5 files changed, 53 insertions(+), 16 deletions(-)
+
+diff --git a/src/gallium/drivers/freedreno/a4xx/fd4_context.c b/src/gallium/drivers/freedreno/a4xx/fd4_context.c
+index b68c11c..2161fc1 100644
+--- a/src/gallium/drivers/freedreno/a4xx/fd4_context.c
++++ b/src/gallium/drivers/freedreno/a4xx/fd4_context.c
+@@ -109,7 +109,7 @@ fd4_context_create(struct pipe_screen *pscreen, void *priv,
+     * separate thread like a6xx does, so the app's GL thread (HWUI RenderThread)
+     * only records calls. RenderThread was CPU-bound at ~20 ms/frame on A53. */
+    /* shamrock: threaded context (WIP, opt-in via FD_TC / debug.mesa.fd.tc) */
+-   if (debug_get_bool_option("FD_TC", false))
++   if (fd_tc_enabled())
+       return fd_context_init_tc(pctx, flags);
+    return pctx;
+ }
+diff --git a/src/gallium/drivers/freedreno/freedreno_draw.c b/src/gallium/drivers/freedreno/freedreno_draw.c
+index fc524e4..c52f4d6 100644
+--- a/src/gallium/drivers/freedreno/freedreno_draw.c
++++ b/src/gallium/drivers/freedreno/freedreno_draw.c
+@@ -460,8 +460,8 @@ batch_clear_tracking(struct fd_batch *batch, unsigned buffers) assert_dt
+ }
+ 
+ static void
+-fd_clear_scissored(struct fd_context *ctx, unsigned buffers,
+-                   const struct pipe_scissor_state *sc,
++fd_clear_scissored(struct fd_context *ctx, struct fd_batch *batch,
++                   unsigned buffers, const struct pipe_scissor_state *sc,
+                    const union pipe_color_union *color, double depth,
+                    unsigned stencil) assert_dt
+ {
+@@ -470,15 +470,33 @@ fd_clear_scissored(struct fd_context *ctx, unsigned buffers,
+    if (sc->minx >= sc->maxx || sc->miny >= sc->maxy)
+       return;
+ 
++   /* Buffers that earlier draws of this batch already read from GMEM must
++    * still be restored in full, so only buffers that were not in restore
++    * before the clear count as cleared (same rule as batch_clear_tracking).
++    * Taken before the clear: the clear draw itself adds restore bits.
++    */
++   enum fd_buffer_mask old_restore = batch->restore;
++
+    /* Goes through fd_draw_vbo(), so restore/resolve/dependency tracking is
+-    * the same as for any other draw:
++    * the same as for any other draw.  The caller keeps its batch reference
++    * across this (the blitter reads the batch framebuffer after the draw).
+     */
+    fd_blitter_clear_scissored(pctx, buffers, sc, color, depth, stencil);
+ 
+-   struct fd_batch *batch = ctx->batch;
++   /* If the clear draw flushed the batch, the clear is the first thing in
++    * the new one, so nothing in it was read before the clear.
++    */
++   if (ctx->batch != batch) {
++      batch = ctx->batch;
++      old_restore = 0;
++   }
+    if (!batch)
+       return;
+ 
++   buffers &= FD_BUFFER_ALL & ~old_restore;
++   if (!buffers)
++      return;
++
+    const struct pipe_framebuffer_state *pfb = &batch->framebuffer;
+    if (pfb->samples > 1 || pfb->layers > 1)
+       return;
+@@ -489,10 +507,10 @@ fd_clear_scissored(struct fd_context *ctx, unsigned buffers,
+       (o->maxx - o->minx) * (o->maxy - o->miny) : 0;
+ 
+    if (batch->partial_cleared && !memcmp(o, sc, sizeof(*sc))) {
+-      batch->partial_cleared |= buffers & FD_BUFFER_ALL;
++      batch->partial_cleared |= buffers;
+    } else if (area > old_area) {
+       batch->partial_clear_scissor = *sc;
+-      batch->partial_cleared = buffers & FD_BUFFER_ALL;
++      batch->partial_cleared = buffers;
+    }
+ }
+ 
+@@ -518,10 +536,19 @@ fd_clear(struct pipe_context *pctx, unsigned buffers,
+     */
+    if (scissor_state) {
+       const struct pipe_framebuffer_state *fb = &batch->framebuffer;
+-      if (scissor_state->minx > 0 || scissor_state->miny > 0 ||
+-          scissor_state->maxx < fb->width || scissor_state->maxy < fb->height) {
++      /* The state tracker does not clamp the rect to the framebuffer; an
++       * oversized rect would widen max_scissor and add empty bins.
++       */
++      struct pipe_scissor_state sc = {
++         .minx = MIN2(scissor_state->minx, fb->width),
++         .miny = MIN2(scissor_state->miny, fb->height),
++         .maxx = MIN2(scissor_state->maxx, fb->width),
++         .maxy = MIN2(scissor_state->maxy, fb->height),
++      };
++      if (sc.minx > 0 || sc.miny > 0 ||
++          sc.maxx < fb->width || sc.maxy < fb->height) {
++         fd_clear_scissored(ctx, batch, buffers, &sc, color, depth, stencil);
+          fd_batch_reference(&batch, NULL);
+-         fd_clear_scissored(ctx, buffers, scissor_state, color, depth, stencil);
+          return;
+       }
+    }
+diff --git a/src/gallium/drivers/freedreno/freedreno_gmem.c b/src/gallium/drivers/freedreno/freedreno_gmem.c
+index 084e474..297ae58 100644
+--- a/src/gallium/drivers/freedreno/freedreno_gmem.c
++++ b/src/gallium/drivers/freedreno/freedreno_gmem.c
+@@ -820,11 +820,6 @@ fd_gmem_estimate_bins_per_pipe(struct fd_batch *batch)
+    return nbins;
+ }
+ 
+-/* When deciding whether a tile needs mem2gmem, we need to take into
+- * account the scissor rect(s) that were cleared.  To simplify we only
+- * consider the last scissor rect for each buffer, since the common
+- * case would be a single clear.
+- */
+ /* SHAMROCK: the part of a tile that mem2gmem has to bring in, in bin-local
+  * coordinates (maxx/maxy exclusive).  When every buffer being restored was
+  * covered by the batch's scissored clear and the uncovered part of the tile
+@@ -869,6 +864,11 @@ fd_gmem_restore_rect(struct fd_batch *batch, const struct fd_tile *tile,
+    }
+ }
+ 
++/* When deciding whether a tile needs mem2gmem, we need to take into
++ * account the scissor rect(s) that were cleared.  To simplify we only
++ * consider the last scissor rect for each buffer, since the common
++ * case would be a single clear.
++ */
+ bool
+ fd_gmem_needs_restore(struct fd_batch *batch, const struct fd_tile *tile,
+                       uint32_t buffers)
+diff --git a/src/gallium/drivers/freedreno/freedreno_screen.c b/src/gallium/drivers/freedreno/freedreno_screen.c
+index 54dec5d..65d5ecd 100644
+--- a/src/gallium/drivers/freedreno/freedreno_screen.c
++++ b/src/gallium/drivers/freedreno/freedreno_screen.c
+@@ -87,6 +87,14 @@ static const struct debug_named_value fd_debug_options[] = {
+ /* clang-format on */
+ 
+ DEBUG_GET_ONCE_FLAGS_OPTION(fd_mesa_debug, "FD_MESA_DEBUG", fd_debug_options, 0)
++/* shamrock: read once, the screen caps and context creation must agree */
++DEBUG_GET_ONCE_BOOL_OPTION(fd_tc, "FD_TC", false)
++
++bool
++fd_tc_enabled(void)
++{
++   return debug_get_option_fd_tc();
++}
+ 
+ int fd_mesa_debug = 0;
+ bool fd_binning_enabled = true;
+@@ -390,7 +398,7 @@ fd_init_screen_caps(struct fd_screen *screen)
+     * it in release builds), so a4xx with tc (FD_TC) needs real buffers too.
+     */
+    if (is_a6xx(screen) ||
+-       (is_a4xx(screen) && debug_get_bool_option("FD_TC", false))) {
++       (is_a4xx(screen) && fd_tc_enabled())) {
+       /* Direct upload is slightly faster without TC, and indirect causes
+        * regression on at least a3xx.
+        */
+diff --git a/src/gallium/drivers/freedreno/freedreno_screen.h b/src/gallium/drivers/freedreno/freedreno_screen.h
+index f9e239a..ed3edb1 100644
+--- a/src/gallium/drivers/freedreno/freedreno_screen.h
++++ b/src/gallium/drivers/freedreno/freedreno_screen.h
+@@ -229,6 +229,8 @@ bool fd_screen_bo_get_handle(struct pipe_screen *pscreen, struct fd_bo *bo,
+ struct fd_bo *fd_screen_bo_from_handle(struct pipe_screen *pscreen,
+                                        struct winsys_handle *whandle);
+ 
++bool fd_tc_enabled(void);
++
+ struct pipe_screen *fd_screen_create(int fd,
+                                      const struct pipe_screen_config *config,
+                                      struct renderonly *ro);
+-- 
+2.56.1
+

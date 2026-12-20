@@ -257,3 +257,27 @@ dma_fence waits, msm_atomic_flush_commit), drawer open + two flings, `tools/perf
 - The GPU TBU clock was never enabled (downstream enables it); now on gpu_iommu ("tbu"). Best-case empty frame
   3.72 -> 3.36 ms, no measurable fps change.
 - The stock (downstream) kernel also stutters on this shade.
+
+## 2026-12-20 (night): shader compiler wins, HWC hysteresis, what did not help
+
+GPU kept at stock 550 MHz (GPLL3 1100 MHz). Metric: shade cadence = % of vsyncs with a new frame, from
+gfxinfo framestats IntendedVsync gaps. gfxinfo "janky %" misses most of it.
+
+- a405 costs measured with small GLES benches (1080x1920, 550 MHz): each dsx/dsy ~1 ms per screen, the same
+  for 1 or 4 components (texture unit); each full-screen layer ~0.96 ms, opaque or blended; a cat3 with two
+  consts runs at half rate.
+- Mesa `patches/mesa/0006`: vector dsx/dsy on a4xx (NIR scalarized them). The Skia rounded-rect AA shader
+  got 2x faster (derivative test 7.19 -> 3.76 ms). SystemUI GPU per frame median 16.3 -> ~15 ms, p90 23.3 ->
+  ~19.7 ms. Shade cadence 86-88 % -> 92-93 %, better than a 700 MHz overclock gave (91 %).
+- Mesa `0005`: uniform lerp rewrite (Skia gradients) -11 %. `0004`: no double-const cat3 on a4xx.
+  `0003`: review fixes for the scissored clear (a real depth restore bug) and FD_TC.
+- drm_hwcomposer `patches/drm_hwcomposer/0002`: hysteresis for the client range. The cheapest range flipped
+  during the shade animation, and every flip made SF re-render the client target 3x (~8 ms each).
+- What is left: at shade start the layers go from 4 (all DEVICE) to 5. SF then starts client composition and
+  renders launcher+status bar into each of its 3 client-target buffers, and the status bar redraws too. The late
+  fences then make HWC wait ~11 ms for the previous present, so a frame is missed. This is the hitch felt at
+  "full cover" on fast flings.
+- No gain (measured, reverted): GMEM fast clear, fp16, GPU devfreq pinned at 550, CPU min=max / uclamp 100,
+  max_frame_buffer_acquired_buffers 2 or 4 (kept 3), region sampling period 300 ms, debug.sf.latch_unsignaled,
+  longer app vsync duration (27 ms). The shader dumps leave little: `bary` is needed (Skia does not mark flat
+  inputs), and the remaining const movs cost the same as the half-rate alternative.

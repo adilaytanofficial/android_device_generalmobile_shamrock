@@ -83,7 +83,7 @@ scripts/prepare_gsi.sh <gsi system.img> <out.img>   # make a GSI fit the 3 GB sy
 ```
 
 Mesa (optional, the db845c base already ships one): `NDK=/path/to/android-ndk-r27c scripts/build_mesa.sh`,
-patches in `patches/mesa/`.
+patches in `patches/mesa/` (apply in order to a clean mesa-26.2.6 with `patch -p1`).
 
 ### Build inputs (release asset, not in git)
 
