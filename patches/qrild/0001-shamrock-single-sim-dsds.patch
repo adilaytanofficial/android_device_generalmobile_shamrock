@@ -1041,7 +1041,7 @@ index efd58dc..678dbf5 100644
  }
  
 diff --git a/qrild/qrild_android_data.cc b/qrild/qrild_android_data.cc
-index e6a3aac..7e864eb 100644
+index e6a3aac..5af6ddd 100644
 --- a/qrild/qrild_android_data.cc
 +++ b/qrild/qrild_android_data.cc
 @@ -14,6 +14,7 @@
@@ -1203,7 +1203,7 @@ index e6a3aac..7e864eb 100644
      auto state_exp = QDSTATE_DISCONNECTED;
      /*
       * If state is QDSTATE_DISCONNNECTED then atomically change it to QDSTATE_CONNECTING
-@@ -176,38 +249,51 @@ RadioError RadioData::setup_data_connection() {
+@@ -176,38 +249,54 @@ RadioError RadioData::setup_data_connection() {
          return RadioError::INTERNAL_ERR;
      }
  
@@ -1214,11 +1214,14 @@ index e6a3aac..7e864eb 100644
 -    FN_OR_RET(qrild_qmi_wds_bind_subscription, mState);
 -    FN_OR_RET(qrild_qmi_wds_bind_mux_data_port, mState);
 -    FN_OR_RET(qrild_qmi_wds_start_network_interface, mState, &iface_resp);
-+    if (mSlot == 0) {
++    static bool data_port_ready = false;
++    if (!data_port_ready) {
 +        FN_OR_RET(qrild_qmi_dpm_open_port, mState);
 +        FN_OR_RET(qrild_qmi_wda_set_data_format, mState);
++        data_port_ready = true;
 +    }
-+    FN_OR_RET(qrild_qmi_wds_bind_subscription_for, mState, (uint8_t)mSlot);
++    FN_OR_RET(qrild_qmi_wds_bind_subscription_for, mState,
++          (uint8_t)qrild_sim_slot_provisioning_session(mSlot));
 +    /* Both logical slots share rmnet_data0 (mux 1); only one data call is active at a time. */
 +    FN_OR_RET(qrild_qmi_wds_bind_mux_data_port_for, mState, 1);
 +    FN_OR_RET(qrild_qmi_wds_start_network_interface, mState, &iface_resp, mApn.c_str());
@@ -1275,7 +1278,7 @@ index e6a3aac..7e864eb 100644
  
      FN_OR_RET(qrild_qmi_wds_get_current_settings, mState, &wds_ds);
  
-@@ -238,10 +324,16 @@ RadioError RadioData::setup_data_connection() {
+@@ -238,10 +327,16 @@ RadioError RadioData::setup_data_connection() {
      LOG(INFO) << __func__ << ": Configured data call: " << result.toString();
      log_info("Configured data call!!! %s", result.toString().c_str());
  
@@ -1294,7 +1297,7 @@ index e6a3aac..7e864eb 100644
  
      return RadioError::NONE;
  
-@@ -266,8 +358,8 @@ void RadioData::_handleQmiIndications() {
+@@ -266,8 +361,8 @@ void RadioData::_handleQmiIndications() {
                  log_debug("Got pkt srvc status indication!");
                  std::lock_guard lk(mSrvcStatusMtex);
                  // FIXME: pick ARRIVE4/6 based on ip_family in ths srvc status message
@@ -1676,10 +1679,10 @@ index 6173fd3..6195eb7 100644
      LOG(DEBUG) << __func__ << ": " << mRegStateRes.toString();
  
 diff --git a/qrild/qrild_android_sim.cc b/qrild/qrild_android_sim.cc
-index 608eb0e..b8b45eb 100644
+index 608eb0e..d1bcc2f 100644
 --- a/qrild/qrild_android_sim.cc
 +++ b/qrild/qrild_android_sim.cc
-@@ -24,21 +24,153 @@
+@@ -24,21 +24,151 @@
  #include <qmi_uim.h>
  #include <workqueue.h>
  
@@ -1698,11 +1701,9 @@ index 608eb0e..b8b45eb 100644
 +int qrild_sim_slot_provisioning_session(int slot) {
 +    if (slot < 0 || slot >= RADIO_SLOT_COUNT)
 +        return 0;
-+    /* DSDS mapping: slot 1 is primary GW provisioning (0), slot 2 is
-+       secondary GW provisioning. A single SIM in slot 2 uses primary. */
-+    if (slot == 1 && !g_iccid_cached[0] && g_iccid_cached[1])
-+        return 0;
-+    return slot == 0 ? 0 : 2;
++    /* Set by _provisionDefaultSim from the actual card presence. Default
++       is primary for slot 1, secondary for slot 2. */
++    return g_session_type[slot];
 +}
 +
 +int qrild_sim_read_iccid(struct rild_state *state, int slot, std::string &iccid) {
@@ -1839,7 +1840,7 @@ index 608eb0e..b8b45eb 100644
  }
  
  ndk::ScopedAStatus RadioSim::areUiccApplicationsEnabled(int32_t in_serial) {
-@@ -107,13 +239,10 @@ ndk::ScopedAStatus RadioSim::getFacilityLockForApp(int32_t in_serial,
+@@ -107,13 +237,10 @@ ndk::ScopedAStatus RadioSim::getFacilityLockForApp(int32_t in_serial,
  
  int RadioSim::_provisionDefaultSim() {
      int rc;
@@ -1856,7 +1857,7 @@ index 608eb0e..b8b45eb 100644
          return 0;
      }
  
-@@ -122,56 +251,78 @@ int RadioSim::_provisionDefaultSim() {
+@@ -122,56 +249,91 @@ int RadioSim::_provisionDefaultSim() {
          LOG(ERROR) << __func__ << ": couldn't get card status: " << rc;
          return rc;
      }
@@ -1895,7 +1896,20 @@ index 608eb0e..b8b45eb 100644
  
 -    rc = qrild_qmi_uim_set_provisioning(mState, 1, data.status->cards[0].applications[0].application_identifier_value,
 -    data.status->cards[0].applications[0].application_identifier_value_n);
-+    int session_type = qrild_sim_slot_provisioning_session(mSlot);
++    int session_type = 0;
++    if (mSlot == 1) {
++        bool slot0_present = false;
++        if (data.status->cards_n > 0) {
++            auto &card0 = data.status->cards[0];
++            slot0_present = card0.applications_n > 0 && card0.applications &&
++                  card0.applications[0].application_identifier_value_n &&
++                  card0.applications[0].application_identifier_value;
++        }
++        /* With both SIMs, slot 2 is secondary GW. A single SIM in physical
++           slot 2 (no card in slot 1) must use primary GW session 0. */
++        session_type = slot0_present ? 2 : 0;
++    }
++    g_session_type[mSlot] = session_type;
 +    int phys_slot = mSlot + 1;
 +    uint8_t *aid = card.applications[0].application_identifier_value;
 +    uint8_t aid_len = card.applications[0].application_identifier_value_n;
@@ -1964,7 +1978,7 @@ index 608eb0e..b8b45eb 100644
      switch (rc) {
      case QRILD_STATE_PENDING:
          r_info.error = RadioError::RADIO_NOT_AVAILABLE;
-@@ -182,167 +333,99 @@ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
+@@ -182,167 +344,99 @@ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
          r_info.error = RadioError::MODEM_ERR;
          goto out;
      }
@@ -2206,7 +2220,7 @@ index 608eb0e..b8b45eb 100644
      return ndk::ScopedAStatus::ok();
  }
  
-@@ -381,9 +464,11 @@ RadioError iccIo_read_binary(struct rild_state *state, struct uim_session_t &ses
+@@ -381,9 +475,11 @@ RadioError iccIo_read_binary(struct rild_state *state, struct uim_session_t &ses
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2221,7 +2235,7 @@ index 608eb0e..b8b45eb 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -418,9 +503,11 @@ RadioError iccIo_read_record(struct rild_state *state, struct uim_session_t &ses
+@@ -418,9 +514,11 @@ RadioError iccIo_read_record(struct rild_state *state, struct uim_session_t &ses
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2236,7 +2250,7 @@ index 608eb0e..b8b45eb 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -474,10 +561,11 @@ RadioError iccIo_get_file_attrs(struct rild_state *state, struct uim_session_t &
+@@ -474,10 +572,11 @@ RadioError iccIo_get_file_attrs(struct rild_state *state, struct uim_session_t &
          return RadioError::RADIO_NOT_AVAILABLE;
      }
  
@@ -2252,7 +2266,7 @@ index 608eb0e..b8b45eb 100644
          return RadioError::MODEM_ERR;
      }
  
-@@ -536,14 +624,16 @@ ndk::ScopedAStatus RadioSim::iccIoForApp(int32_t in_serial, const sim::IccIo &in
+@@ -536,14 +635,16 @@ ndk::ScopedAStatus RadioSim::iccIoForApp(int32_t in_serial, const sim::IccIo &in
      size_t temp_len;
      struct qmi_tlv *tlv;
      uint16_t msg_id = 0;
@@ -2274,7 +2288,7 @@ index 608eb0e..b8b45eb 100644
  
      file.path = bytes_from_hex_str(in_iccIo.path.c_str(), &temp_len);
      file.path_n = (uint8_t)temp_len;
-@@ -635,7 +725,7 @@ ndk::ScopedAStatus RadioSim::iccOpenLogicalChannel(
+@@ -635,7 +736,7 @@ ndk::ScopedAStatus RadioSim::iccOpenLogicalChannel(
          goto out;
      }
  
@@ -2283,7 +2297,7 @@ index 608eb0e..b8b45eb 100644
      if (resp.result->result > 0) {
          LOG(INFO) << "Failed to open logical channel, err: " << (int)resp.result->error << ": " <<
              qmi_error_string(resp.result->error);
-@@ -756,11 +846,11 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
+@@ -756,11 +857,11 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
      // LOG(WARNING) << __func__ << ": HACK: always indicate UICC applications disabled";
      // mInd->uiccApplicationsEnablementChanged(RadioIndicationType::UNSOLICITED, false);
  
