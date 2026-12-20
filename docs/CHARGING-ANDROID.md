@@ -85,3 +85,15 @@ Verified with a temporary diagnostic boot (cmdline `androidboot.mode=charger`, l
 `init.svc.vendor.light-shamrock-charger=running`, battery `Charging` 70%, LEDs red=255 green=255 blue=0, and no
 `SIGSEGV`/`gr_clear` fault in dmesg. In normal Android with SurfaceFlinger/HWC stopped, `/system/bin/charger` likewise
 kept drawing frames instead of exiting 139.
+
+### 2026-12-20: boot status LED and backlight timing
+- After the lk2nd splash the panel driver (`panel-dijing-otm1901a`) registered the DSI backlight with default
+  brightness 225, so when hwcomposer enabled the panel the screen glowed black for several seconds before boot
+  animation drew. `init.shamrock.rc` now sets the backlight to 0 in `on fs` (the brightness value is stored even
+  though the DSI `update_status` returns `-EINVAL` before the host is powered) and turns it back on to 90
+  (~default Android brightness through the lights HAL) when `init.svc.bootanim=running` fires.
+- The lights HAL is now started from `on fs` (after the LED/backlight sysfs `chown`/`chmod` moved there) instead of
+  waiting for `class_start hal` with SurfaceFlinger, so the charging LED lights ~10 s into boot instead of ~28 s.
+  Boot diagnostic log: `ro.boottime.vendor.light-shamrock=9.82 s`, LED 255/255/0 from before 22.7 s; backlight 0
+  until 30.65 s and 90 at 31.82 s, with `BootAnimationShownTiming` starting at 30.04 s.
+- Charger mode still gets its normal default backlight because it does not run the normal `on fs` action.

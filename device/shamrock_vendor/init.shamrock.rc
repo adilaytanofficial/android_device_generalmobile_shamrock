@@ -36,6 +36,30 @@ on init
 on fs
     mount_all /vendor/etc/fstab.shamrock --early
     swapon_all /vendor/etc/fstab.shamrock
+    # The panel driver (panel-dijing-otm1901a) registers the DSI backlight with
+    # default brightness 225, so enabling the panel for hwcomposer lights a
+    # black screen for several seconds before boot animation draws.  Set the
+    # initial brightness to 0 here (the write stores the value even before the
+    # DSI host is powered, update_status returns -EINVAL until then); it is
+    # turned back on when the boot animation service starts (below).
+    write /sys/class/backlight/1a98000.dsi.0/brightness 0
+    chown system graphics /sys/class/backlight/1a98000.dsi.0/brightness
+    chmod 0664 /sys/class/backlight/1a98000.dsi.0/brightness
+    chown system system /sys/class/leds/red:status/brightness
+    chmod 0664 /sys/class/leds/red:status/brightness
+    chown system system /sys/class/leds/green:status/brightness
+    chmod 0664 /sys/class/leds/green:status/brightness
+    chown system system /sys/class/leds/blue:status/brightness
+    chmod 0664 /sys/class/leds/blue:status/brightness
+    # Start the lights HAL as soon as servicemanager/sysfs are up instead of
+    # waiting for class_start hal (with surfaceflinger), so the charging/status
+    # LED is already lit during boot.
+    start vendor.light-shamrock
+
+# Boot animation is starting; turn the panel backlight on at the default
+# Android brightness (~40%, 102/255 through the lights HAL -> 90/225).
+on property:init.svc.bootanim=running
+    write /sys/class/backlight/1a98000.dsi.0/brightness 90
 
 on late-fs
     mount_all /vendor/etc/fstab.shamrock --late
@@ -52,14 +76,6 @@ on post-fs-data
 on early-boot
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
-    chown system graphics /sys/class/backlight/1a98000.dsi.0/brightness
-    chmod 0664 /sys/class/backlight/1a98000.dsi.0/brightness
-    chown system system /sys/class/leds/red:status/brightness
-    chmod 0664 /sys/class/leds/red:status/brightness
-    chown system system /sys/class/leds/green:status/brightness
-    chmod 0664 /sys/class/leds/green:status/brightness
-    chown system system /sys/class/leds/blue:status/brightness
-    chmod 0664 /sys/class/leds/blue:status/brightness
 
 on boot
     # USB gadget (adb)

@@ -5,6 +5,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 
 ## Açılış ve sistem
 - [x] Bilgisayarsız açılış (lk2nd -> boot bölümündeki Android imajı)
+- [x] Açılışta şarj LED'i ~10 sn'de yanıyor; boot animasyonuna kadar arka ışık kapalı (20 Ara: `on fs` LED/ışık HAL başlatma, backlight 0 -> bootanim'de 90)
 - [x] Kapalıyken kablo takınca şarj ekranı (20 Ara): `charger` servisi minui/DRM'de 16-bit RGB565 seçip 32-bit çizimle tampon taşması yapıp SIGSEGV oluyordu; `ro.minui.pixel_format=BGRA_8888`, DRM/MSM modül yükleme, health HAL ve şarj modu ışık HAL'i eklendi. Şarj modunda `charger` çalışıyor, ekran çiziliyor ve LED yanıyor (PON1 ile `androidboot.mode=charger` testi)
 - [x] /data, /metadata ext4; system_server kararlı
 - [x] adb (USB ve Wi-Fi, `adb tcpip`)
