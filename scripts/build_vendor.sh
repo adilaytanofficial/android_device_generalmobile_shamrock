@@ -92,10 +92,6 @@ cp "$W/device/shamrock_vendor/fstab.shamrock" "$OUT/etc/fstab.shamrock"
 cp "$W/device/shamrock_vendor/init.shamrock.rc" "$OUT/etc/init/init.shamrock.rc"
 install -D -m 0644 "$W/device/shamrock_vendor/charger/init.charger.rc" "$OUT/etc/init/charger/init.charger.rc"
 cp "$W/device/shamrock_vendor/ueventd.rc" "$OUT/etc/ueventd.rc"
-# drm_hwcomposer early boot animation: same splash frame lk2nd shows, held until
-# SurfaceFlinger presents the boot animation (avoids a black gap after splash).
-gzip -dc "$W/device/shamrock_vendor/bootanim/bootanim.raw.gz" > "$OUT/etc/bootanim.raw"
-chmod 0644 "$OUT/etc/bootanim.raw"
 cp "$W/device/shamrock_vendor/Goodix_Capacitive_TouchScreen.idc" "$OUT/usr/idc/"
 cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_modules.sh"
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"
@@ -114,7 +110,12 @@ python3 "$W/scripts/patch_vendor_prop.py" "$OUT/build.prop" "$W/device/shamrock_
 # Upstream drm_hwcomposer HWC3 (AIDL composer3 V5), built in the drm_hwcomposer CI "aospless" container
 # (registry.freedesktop.org/drm-hwcomposer/drm-hwcomposer/ubuntu/x86_64_aospless); replaces db845c's HIDL 2.3 HWC.
 H=$W/prebuilt-vendor/hwc3
-install -m 0755 "$H/android.hardware.composer.hwc3-service.drm" "$OUT/bin/hw/"
+# Defer HWC3's initial modeset until SurfaceFlinger's first frame so the
+# kernel keeps the lk2nd/bootloader splash on screen without an extra splash.
+python3 "$W/scripts/patch_hwc_defer_initial_modeset.py" \
+    "$H/android.hardware.composer.hwc3-service.drm" \
+    "$OUT/bin/hw/android.hardware.composer.hwc3-service.drm"
+chmod 0755 "$OUT/bin/hw/android.hardware.composer.hwc3-service.drm"
 install -m 0644 "$H/hwc3-drm.rc" "$OUT/etc/init/"
 install -m 0644 "$H/hwc3-drm.xml" "$OUT/etc/vintf/manifest/"
 install -m 0644 "$H"/android.hardware.*-ndk.so "$OUT/lib64/"
