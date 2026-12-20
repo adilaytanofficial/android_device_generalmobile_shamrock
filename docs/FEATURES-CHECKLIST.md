@@ -64,9 +64,11 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       değişimi sonrası ilk açılışta bir kez geçici WDS `get_current_settings` hatası görüldü; radio-hal restart/temiz
       reboot sonrası tekrarlanmadı. Sesli arama: HAL hazır (ahize/mikrofon yolu) ama qrild QMI VOICE
       (dial/hangup/answer/call list) henüz yok. SMS yok
-- [x] İkinci SIM yuvası (tek SIM, 20 Ara): `cards[0]`/slot 1 ve `cards[1]`/slot 2 ayrı ayrı takıldığında kart otomatik
-      algılanıyor; her iki slotta da IMSI/ICCID/operatör ve LTE veri çalışıyor. İki SIM aynı anda takıldığında Android
-      tek aktif abonelik görüyor; qrild tek `IRadio.../slot1` örneği sunduğu için eşzamanlı çift SIM (DSDS) yok
+- [~] İkinci SIM yuvası / DSDS (20 Ara): `cards[0]`/slot 1 ve `cards[1]`/slot 2 ayrı ayrı takıldığında kart otomatik
+      algılanıyor; her iki slotta da IMSI/ICCID/operatör ve LTE veri çalışıyor. Çift SIM aynı anda takılıyken iki
+      abonelik ve iki AIDL radyo servisi (`/slot1`, `/slot2`) görünüyor (subId 2/3). SIM1 verisi çalışıyor; SIM2
+      verisi bağlanıp doğrulanıyor ancak slot1 WDS bind subscription değeri ve SIM1 <-> SIM2 veri geçişi hâlâ
+      doğrulanmalı; ayrıntılar `docs/CELLULAR-DSDS-STATUS.md`, kaynak yaması `patches/qrild/`.
 - [ ] VoLTE / VoWiFi (20 Ara): desteklenmiyor. Vendor VINTF manifestinde `android.hardware.radio.ims` yok
       (`Could not find android.hardware.radio.ims.IRadioIms/slot1 in the VINTF manifest`), Android logu
       `registerImsRegistrationCallback: registration failed, no ImsService available. Exception: code: 2` veriyor,
@@ -79,8 +81,9 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] SIM (20 Ara): UIM slot 2 (`cards[1]`) ve slot 1 (`cards[0]`) tek tek takılarak doğrulandı; dinamik kart seçimi
       ile kart `CARDSTATE_PRESENT`/uygulama `READY`, ICCID (`899002930…` / `899002922…`), 15 haneli IMSI
       (`286020343…` / `286027349…`), `gsm.sim.state=LOADED`, operatör `Vodafone`/`28602`, ülke `tr`,
-      SubscriptionManager aboneliği ve varsayılan data/voice/SMS subscription'ı oluşuyor. Çift SIM aynı anda
-      (DSDS) desteklenmiyor; ayrıntılar için yukarıdaki Hücresel/İkinci SIM yuvası maddelerine bakın.
+      SubscriptionManager aboneliği ve varsayılan data/voice/SMS subscription'ı oluşuyor. Çift SIM (DSDS)
+      kısmen çalışıyor; ayrıntılar için yukarıdaki Hücresel/İkinci SIM yuvası maddelerine ve
+      `docs/CELLULAR-DSDS-STATUS.md` dosyasına bakın.
 - [ ] GPS: GNSS HAL yok
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
 - [ ] FM radyo: donanım ve stok desteği var (WCN3660B FM, stok DTS `qcom,iris-fm` / APPS_FM SMD portu,

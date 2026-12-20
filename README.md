@@ -42,7 +42,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Cellular | Mobile data | ✅ | qrild patched (`scripts/patch_qrild_sim.py`): EF_ICCID/EF_IMSI over UIM read_transparent (fixed 2-byte `read_result` length-prefix parser bug; TS 24.008 IMSI decode), dynamic UIM card selection and primary-GW session type 0. IMSI (15 digits), ICCID, `gsm.sim.operator.*` (Vodafone TR 28602) and LTE default data network (`CONNECTED` on `rmnet_data0`) populate on both physical slots tested individually (20 Dec; first SIM-swap boot once hit a transient WDS `get_current_settings` failure, clean boot/radio restart connected) |
 | Cellular | Voice calls, SMS | ❌ | audio path ready, qrild has no QMI voice/SMS yet |
 | Cellular | VoLTE, VoWiFi | ❌ | no IMS HAL/service: vendor VINTF has no `android.hardware.radio.ims`, Android logs `registerImsRegistrationCallback: ... no ImsService available`, carrier config has `carrier_volte_available_bool=false` / `carrier_wfc_ims_available_bool=false` (20 Dec) |
-| Cellular | Dual SIM (second slot) | ✅ | single SIM is auto-detected in either physical slot (`cards[0]`/slot 1 and `cards[1]`/slot 2 tested individually, 20 Dec); two SIMs are not active simultaneously (DSDS not implemented; qrild exposes only one `IRadio.../slot1` instance) |
+| Cellular | Dual SIM (DSDS) | 🟡 | both physical slots and two logical subscriptions work simultaneously (`/slot1` + `/slot2`, subIds 2/3); single-SIM auto-detect in either physical slot still works. SIM1 data is verified; SIM2 data connects/validates and `curl` works, but the slot-1 WDS bind subscription and SIM1 <-> SIM2 data switching still need verification. See `docs/CELLULAR-DSDS-STATUS.md` |
 | Audio | Speaker, earpiece, microphone | ✅ | |
 | Audio | Headphones / headset mic | 🟡 | paths written, jack detected, not tested with headphones |
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
@@ -99,8 +99,10 @@ patches in `patches/mesa/` (apply in order to a clean mesa-26.2.6 with `patch -p
 | `build/plat_file_contexts` | platform SELinux file contexts used to label the vendor image |
 
 The RIL (`ril/qrild`) is not included; without it `build_vendor.sh` builds without the radio HAL.
-The SIM/IMSI/dynamic-slot binary patch for the pristine qrild `android.hardware.radio-service` is
-`scripts/patch_qrild_sim.py <original-service> <out>`.
+The older SIM/IMSI/dynamic-slot binary patch for the pristine qrild `android.hardware.radio-service` is
+`scripts/patch_qrild_sim.py <original-service> <out>`; the current single-SIM + DSDS source changes are in
+`patches/qrild/0001-shamrock-single-sim-dsds.patch` (see `patches/qrild/README.md`). Cellular/DSDS status details
+are recorded in `docs/CELLULAR-DSDS-STATUS.md`.
 
 ## Flash
 
