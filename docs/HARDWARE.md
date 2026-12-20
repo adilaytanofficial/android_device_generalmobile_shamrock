@@ -19,7 +19,7 @@ describes the part but we have not confirmed it is fitted on our units.
 | Second PMIC | PMI8950: SMB charger, fuel gauge, WLED backlight, LAB/IBB panel bias, haptics, rear flash LED | SPMI | yes | ✅ (flash needs camera HAL) |
 | Extra charger | TI/Qualcomm SMB1351 (parallel / fast charge) | blsp1_i2c2 @0x1d | not enabled | stock only, not probed |
 | Battery | 3100 mAh Li-Po, 4.40 V max, stock fast-charge 3 A (Quick Charge 3.0) | — | `simple-battery` | ✅ (no QC) |
-| Wi-Fi / BT | Qualcomm WCN3660B (802.11ac 1x1, BT 4.1 LE; the chip has FM but the phone was sold without radio) | WCNSS | `wcn36xx`, `btqcomsmd` | ✅ Wi-Fi (HT40 only), 🟡 BT |
+| Wi-Fi / BT | Qualcomm WCN3660B (confirmed via IRIS chip ID `0x0400`; 802.11a/b/g/n 1x1 2.4/5 GHz, 150 Mbit/s HT40, no 802.11ac/VHT; BT 4.1 LE; FM radio supported by stock `radio-iris` with wired headset antenna) | WCNSS | `wcn36xx`, `btqcomsmd` | ✅ Wi-Fi (HT40 only), 🟡 BT, ❌ FM (no mainline `radio-iris`) |
 | Display | 5.5" 1080x1920 Dijing OTM1901A, MIPI DSI 4-lane video mode (stock DTS also has a Truly variant) | DSI0 | `panel-dijing-otm1901a` | ✅ |
 | Touch | Goodix GT970 (GT911 family) | blsp1_i2c3 @0x5d | `goodix` | ✅ |
 | Touch (alternates) | Synaptics DSX @0x20, Himax HX852x @0x48 | blsp1_i2c3 | in DTS | stock lists them for other production runs; not present on our units |
@@ -45,9 +45,9 @@ instead, so they are most likely not fitted.
 5.5" IPS LTPS 1080x1920 401 ppi, Gorilla Glass 4 · 3 GB LPDDR3 · 32 GB + microSD up to 128 GB ·
 3100 mAh, Quick Charge 3.0 up to 18 W over USB-C (USB 2.0) · rear 13 MP IMX258 f/2.0 dual LED flash,
 front 13 MP f/2.2 autofocus with LED flash · dual nano-SIM, LTE Cat 7 (bands 1/2/3/5/7/20), VoLTE/ViLTE ·
-Wi-Fi 5 dual band, BT 4.1 (A2DP), GPS/A-GPS/GLONASS · 2 microphones (noise cancelling), 3.5 mm jack ·
+Wi-Fi 5 dual band (802.11n 1x1 on this unit; no 802.11ac), BT 4.1 (A2DP), GPS/A-GPS/GLONASS · 2 microphones (noise cancelling), 3.5 mm jack ·
 sensors: accelerometer, gyro, proximity, compass, ambient light, hall · notification LED ·
-no NFC, no fingerprint reader, no FM radio, no IR · shipped with Android 6.0.1 (Android One), updated to 8.0.
+no NFC, no fingerprint reader, no IR · FM radio requires a wired headset as antenna · shipped with Android 6.0.1 (Android One), updated to 8.0.
 
 ## Still to check on a running phone
 

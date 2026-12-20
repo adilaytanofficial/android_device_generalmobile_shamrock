@@ -32,10 +32,17 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] Wi-Fi (wcnss): 2,4 ve 5 GHz (16 Ara). Büyük paketler gidemiyordu (>= 800 B ping ~%100 kayıp, tarayıcı
       TLS'te ERR_CONNECTION_ABORTED). Kernel'de iki düzeltme: wcnss_ctrl NV'yi 4 bayt kaymış gönderiyordu
       (stok gibi geçerlilik bit haritası atlanıyor -> firmware kalibrasyon/güç tablolarını okuyor) ve RF PA
-      stoktaki gibi l9 3,3 V'tan besleniyor (l17 2,85 V'tu). Sonra: 1472 B'ye kadar %0 kayıp, 2,4 GHz ~13-19
-      Mbit/s indirme, 5 GHz ~10 Mbit/s
+      stoktaki gibi l9 3,3 V'tan besleniyor (l17 2,85 V'tu). Sonra: 1472 B'ye kadar %0 kayıp, ilk ölçümde
+      2,4 GHz ~13-19 Mbit/s indirme, 5 GHz ~10 Mbit/s (eski ölçüm; 20 Ara sonuçları aşağıda)
+- [x] Wi-Fi hız ve WPA3-SAE doğrulaması (20 Ara, iperf3 cihaz ↔ PC, `dahil` AP): 5 GHz 5640 MHz (HT40 MCS7
+      150 Mbit/s PHY, -52 dBm) ~100-104 Mbit/s gönderim / ~119-122 Mbit/s indirme; 2,4 GHz 2457 MHz
+      (-44 dBm) ~10-12 Mbit/s gönderim / ~38-53 Mbit/s indirme (asimetrik). IRIS chip ID `0x0400` =
+      WCN3660B: 802.11n 1x1 HT20/HT40, 802.11ac/VHT yok (`iw phy` yalnız HT20/HT40 listeliyor)
 - [x] Wi-Fi açılışta kendiliğinden açılıyor (16 Ara düzeltildi: WCNSS artık post-fs'te başlıyor; önce boot_completed sonrası açılıyordu, wlan0 71 sn'de geliyordu ve Android Wi-Fi'yi "başarısız" sayıp kapalı bırakıyordu)
-- [x] Wi-Fi 5 GHz: çalışıyor (HT40, MCS 4-6)
+- [x] Wi-Fi 5 GHz: çalışıyor (HT40, MCS 7, 150 Mbit/s PHY)
+- [x] 5 GHz WPA3-SAE (20 Ara): "Xiaomi 17" (RSN-PSK+SAE, MFPC) 5200 MHz'de gerçek SAE ile bağlandı;
+      wpa_supplicant `KEY_MGMT SAE` (0x400, PSK'e düşmedi) ve grup 19/20/21 ile PT türetimi gösterdi;
+      link 11n HT40 120-135 Mbit/s. SAE kullanıcı alanında/mac80211 üzerinden yürüyor
 - [?] Wi-Fi hotspot (tethering): denenmedi
 - [x] Bluetooth açılıyor (16 Ara düzeltildi): açılıştan sonra durum ON, adres atanıyor, tarama başlıyor. İki neden vardı:
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
@@ -51,7 +58,9 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [ ] SIM: `CARD_IO_ERROR` (16 Ara) - kart takılı mı bilinmiyor; takılıysa qrild/UIM tarafı incelenecek
 - [ ] GPS: GNSS HAL yok
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
-- [ ] FM radyo: /dev/radio yok
+- [ ] FM radyo: donanım ve stok desteği var (WCN3660B FM, stok DTS `qcom,iris-fm` / APPS_FM SMD portu,
+      `CONFIG_RADIO_IRIS`, `BOARD_HAVE_QCOM_FM`, FMRadio/libfmjni; kulaklık anten gerekli). Mainline 7.1.3
+      kernelde `radio-iris` sürücüsü/DT düğümü yok, bu yüzden `/dev/radio0` (eski `/dev/radio`) oluşmuyor
 
 ## Ses
 - [x] Hoparlör (16 Ara): ses kartı "gm-shamrock" geliyor (kernel q6afe yaması: ADSP 2.6'da codec saati Primary MI2S

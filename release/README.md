@@ -39,7 +39,7 @@ It boots and the UI works, but it is not a daily driver.
 
 **Known problems:**
 - **SIM is not read, so no calls or mobile data.**
-- **No camera** (no camera HAL), **no GPS**, no FM radio.
+- **No camera** (no camera HAL), **no GPS**, no FM radio (hardware and stock `radio-iris` support exist, but mainline has no `radio-iris` driver/DT yet).
 - **The UI is not a smooth 60 fps yet.** The app drawer runs at about 35-40 fps. **Set Settings > Display > Colors to Natural:** the default Boosted mode sends every frame through the GPU and costs ~7 fps.
 - **The first boot after a wipe stutters and gets very hot** while apps compile. With GApps, Play Store updates make it worse. This settles after a while.
 - **SELinux is permissive.**

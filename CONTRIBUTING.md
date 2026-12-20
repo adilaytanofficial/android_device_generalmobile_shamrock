@@ -165,10 +165,9 @@ Kabaca öncelik sırasıyla:
    yükü ve çekmecedeki offscreen katmanın her karede GMEM'e geri yüklenmesi.
    Bildirim paneli daha önce 51-58 fps'ti, şimdi 37-42; bu gerilemenin sebebi bilinmiyor.
 2. **SIM / arama / mobil veri.** `CARD_IO_ERROR` görülüyor. RIL (qrild) bu repoda değil.
-3. **Kamera HAL**, GPS, FM.
+3. **Kamera HAL**, GPS, FM (mainline'da `radio-iris` sürücüsü/DT yok).
 4. **Kapalıyken şarj ekranı** siyah kalıyor.
-5. 5 GHz WPA3-SAE ağlar.
-6. SELinux şu an permissive.
+5. SELinux şu an permissive.
 
 ## 9. PR kuralları
 

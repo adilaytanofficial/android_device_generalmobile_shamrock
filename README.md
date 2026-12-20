@@ -35,7 +35,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Power | USB charging | ✅ | 500 mA / 1.5 A ports |
 | Power | Fast charging (Quick Charge 3.0 / HVDCP) | 🟡 | supported by the SoC, not implemented / not tested |
 | Power | Suspend | 🟡 | s2idle only, not measured |
-| Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | 802.11n HT40 in use; the chip can do 802.11ac 80 MHz (up to 433 Mbps), we measured only ~10-19 Mbit/s. WPA3-SAE on 5 GHz not working yet |
+| Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | WCN3660B confirmed on the phone (IRIS chip ID `0x0400`): 802.11n 1x1 HT40, no 802.11ac/VHT (`iw phy` lists HT20/HT40 only). Measured iperf3: 5 GHz 5640 MHz ~100-104 Mbit/s up / ~119-122 Mbit/s down (150 Mbit/s PHY); 2.4 GHz 2457 MHz ~10-12 Mbit/s up / ~38-53 Mbit/s down (asymmetric). WPA3-SAE on 5 GHz works (connected to `Xiaomi 17` at 5200 MHz, negotiated SAE, not PSK fallback) |
 | Wireless | Bluetooth 4.1 / LE | 🟡 | turns on and scans; pairing / audio not tested |
 | Wireless | Wi-Fi hotspot | 🟡 | not tested |
 | Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
@@ -49,7 +49,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
 | Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |
 | Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
-| Other | FM radio | ➖ | the Wi-Fi chip has FM, but the phone was sold without radio |
+| Other | FM radio | ❌ | hardware and stock support exist (`radio-iris`, `qcom,iris-fm`, APPS_FM SMD port, needs wired headset antenna), but mainline 7.1.3 has no `radio-iris` driver/DT node and there is no `/dev/radio0` |
 | Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
 | Other | Notification / charging LED | ✅ | RGB; red low, yellow charging, green ≥90%/full, also in charger mode |
 | Other | SD card | ✅ | FAT32 (no exFAT) |
