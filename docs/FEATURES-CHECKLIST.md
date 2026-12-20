@@ -84,7 +84,11 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       SubscriptionManager aboneliği ve varsayılan data/voice/SMS subscription'ı oluşuyor. Çift SIM (DSDS)
       kısmen çalışıyor; ayrıntılar için yukarıdaki Hücresel/İkinci SIM yuvası maddelerine ve
       `docs/CELLULAR-DSDS-STATUS.md` dosyasına bakın.
-- [ ] GPS: GNSS HAL yok
+- [~] GPS / GLONASS / BeiDou / Galileo (20 Ara): kendi AIDL V7 GNSS HAL'imiz (`device/shamrock_vendor/gnss`, `IGnss/default`)
+      modemdeki QMI LOC servisine (QRTR servis `0x10`, node 0 port 53) doğrudan bağlanıyor; SIM veya veri gerekmiyor.
+      Standalone mod, NMEA (GGA/RMC/GSA/VTG; GSV istendi), oturum/motor durumu callback'leri ve Android 17 `gps provider`
+      kaydı doğrulandı (`GnssJni: Successfully got GNSS AIDL handle. Version=7`, `GnssManager: gnss hal initialized`,
+      `gps provider enabled=true`). Açık gökyüzü uydu fix testi kullanıcı tarafından Google Maps ile yapılacak
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
 - [ ] FM radyo: donanım ve stok desteği var (WCN3660B FM, stok DTS `qcom,iris-fm` / APPS_FM SMD portu,
       `CONFIG_RADIO_IRIS`, `BOARD_HAVE_QCOM_FM`, FMRadio/libfmjni; kulaklık anten gerekli). Mainline 7.1.3

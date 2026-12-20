@@ -1,0 +1,6 @@
+# Userspace GNSS HAL on top of QMI LOC over QRTR (standalone satellite fixes).
+service vendor.gnss-shamrock /vendor/bin/hw/android.hardware.gnss-service.example
+    class hal
+    user root
+    group system
+    capabilities BLOCK_SUSPEND

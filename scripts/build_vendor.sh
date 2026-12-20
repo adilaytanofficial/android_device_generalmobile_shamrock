@@ -187,6 +187,13 @@ VH=$W/device/shamrock_vendor/vibrator
 install -m 0755 "$VH/out/android.hardware.vibrator-service.example" "$OUT/bin/hw/"
 cp "$VH/android.hardware.vibrator-service.shamrock.rc" "$OUT/etc/init/"
 cp "$VH/android.hardware.vibrator-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
+# GNSS HAL (AIDL V7) on top of QMI LOC (service 0x10) over QRTR; standalone
+# satellite fixes, no SIM/data required.
+GH=$W/device/shamrock_vendor/gnss
+[ -x "$GH/out/android.hardware.gnss-service.example" ] || "$GH/build.sh"
+install -m 0755 "$GH/out/android.hardware.gnss-service.example" "$OUT/bin/hw/"
+cp "$GH/android.hardware.gnss-service.shamrock.rc" "$OUT/etc/init/"
+cp "$GH/android.hardware.gnss-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
 # Keep db845c's bionic libqrtr.so: ril/qrild/sysroot/lib64/libqrtr.so is a glibc build (needs libc.so.6)
 # and copying it over broke rmtfs/tqftpserv/pd-mapper -> no modem EFS -> modem watchdog
 # "stalled initialization" every ~50 s. qrild's radio-service wants the .so.1 name.
@@ -194,6 +201,10 @@ ln -sf libqrtr.so "$OUT/lib64/libqrtr.so.1"
 # AIDL radio V1 NDK libraries qrild links against (platform libc++ ABI, from its sysroot);
 # without them the radio service crash-looped (android.hardware.radio.config-V1-ndk.so not found).
 cp -a "$W"/ril/qrild/sysroot/lib64/android.hardware.radio*-V1-ndk.so "$OUT/lib64/"
+# The GNSS HAL talks QIPCRTR sockets directly to the modem's QMI LOC service.
+echo "(allow hal_gnss_default self (qipcrtr_socket (read write create getattr setattr lock append map bind connect getopt setopt shutdown)))" >> "$OUT/etc/selinux/vendor_sepolicy.cil"
+echo "(allow hal_gnss_default servicemanager_202504 (binder (call transfer)))" >> "$OUT/etc/selinux/vendor_sepolicy.cil"
+echo "(allow hal_gnss_default system_server_202504 (binder (call transfer)))" >> "$OUT/etc/selinux/vendor_sepolicy.cil"
 # The kernel's qcom_pd_mapper module already serves the PD mapper (QRTR service 0x40); do not
 # register a second one from the db845c userspace pd-mapper.
 sed -i 's/^    start pd_mapper$/    # start pd_mapper  (shamrock: in-kernel qcom_pd_mapper)/' "$OUT/etc/init/init.utils.rc"

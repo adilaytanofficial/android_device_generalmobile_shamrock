@@ -48,7 +48,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
 | Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
 | Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |
-| Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
+| Other | GPS / GLONASS / BeiDou / Galileo | 🟡 | AIDL V7 GNSS HAL (`device/shamrock_vendor/gnss`) talks QMI LOC (service 0x10) over QRTR; standalone, no SIM/data required. NMEA/session callbacks and Android 17 `gps provider` verified; open-sky satellite fix test pending. See `docs/GNSS-STATUS.md` |
 | Other | FM radio | ❌ | hardware and stock support exist (`radio-iris`, `qcom,iris-fm`, APPS_FM SMD port, needs wired headset antenna), but mainline 7.1.3 has no `radio-iris` driver/DT node and there is no `/dev/radio0` |
 | Other | Vibration | ✅ | AIDL vibrator HAL drives spmi_haptics FF_RUMBLE; 1.5 s test felt on the phone (20 Dec) |
 | Other | Notification / charging LED | ✅ | RGB; red low, yellow charging, green ≥90%/full, also in charger mode |

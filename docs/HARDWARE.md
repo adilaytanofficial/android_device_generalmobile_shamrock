@@ -35,7 +35,7 @@ describes the part but we have not confirmed it is fitted on our units.
 | Light + proximity | Lite-On LTR579 | ADSP (SMGR) | `qcom_smgr`, `qcom_smgr_prox` | ✅ |
 | Hall sensor (cover) | OCH175 | GPIO 46 → `SW_LID` | `gpio-keys` | 🟡 not tested with a cover |
 | Vibration | PMI8950 haptics | SPMI | `spmi_haptics` | 🟡 |
-| NFC, fingerprint, GNSS antenna path | — | — | — | NFC/fingerprint not fitted; GNSS is in the modem, no HAL |
+| NFC, fingerprint, GNSS antenna path | — | — | — | NFC/fingerprint not fitted; GNSS is in the modem, AIDL V7 QMI LOC HAL added (standalone, no SIM); open-sky fix test pending |
 
 The stock DTS also mentions WSA881x smart speaker amps on blsp1_i2c2; the phone uses the AW8738
 instead, so they are most likely not fitted.
