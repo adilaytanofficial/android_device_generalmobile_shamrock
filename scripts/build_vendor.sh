@@ -90,10 +90,12 @@ cp -a "$W/vendor_root/etc/permissions/." "$OUT/etc/permissions/"
 # Shamrock config
 cp "$W/device/shamrock_vendor/fstab.shamrock" "$OUT/etc/fstab.shamrock"
 cp "$W/device/shamrock_vendor/init.shamrock.rc" "$OUT/etc/init/init.shamrock.rc"
+install -D -m 0644 "$W/device/shamrock_vendor/charger/init.charger.rc" "$OUT/etc/init/charger/init.charger.rc"
 cp "$W/device/shamrock_vendor/ueventd.rc" "$OUT/etc/ueventd.rc"
 cp "$W/device/shamrock_vendor/Goodix_Capacitive_TouchScreen.idc" "$OUT/usr/idc/"
 cp "$W/device/shamrock_vendor/load_shamrock_modules.sh" "$OUT/bin/load_shamrock_modules.sh"
 chmod 0755 "$OUT/bin/load_shamrock_modules.sh"
+install -m 0755 "$W/device/shamrock_vendor/load_shamrock_charger_modules.sh" "$OUT/bin/load_shamrock_charger_modules.sh"
 install -m 0755 "$W/device/shamrock_vendor/start_shamrock_rproc.sh" "$OUT/bin/start_shamrock_rproc.sh"
 install -m 0755 "$W/device/shamrock_vendor/shamrock_audio_init.sh" "$OUT/bin/shamrock_audio_init.sh"
 # audio HAL is started by init.shamrock.rc once the sound card is ready
@@ -218,6 +220,7 @@ cat >> "$FC" <<'EOF'
 /vendor/bin/hw/android\.hardware\.thermal-service\.example u:object_r:hal_thermal_default_exec:s0
 /vendor/bin/hw/android\.hardware\.radio-service u:object_r:hal_radio_default_exec:s0
 /vendor/bin/load_shamrock_modules\.sh u:object_r:vendor_file:s0
+/vendor/bin/load_shamrock_charger_modules\.sh u:object_r:vendor_file:s0
 /vendor/bin/start_shamrock_rproc\.sh u:object_r:vendor_file:s0
 /vendor/bin/shamrock_audio_init\.sh u:object_r:vendor_file:s0
 EOF

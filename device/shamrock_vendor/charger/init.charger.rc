@@ -1,0 +1,23 @@
+# GM 5 Plus (shamrock) - off-mode charging / charger boot mode
+#
+# /system/etc/init/charger.rc imports this file as
+# /vendor/etc/init/charger/init.charger.rc when ro.bootmode=charger.
+#
+# Charger mode only triggers "charger" (not late-init), so the normal
+# post-fs module loading in init.shamrock.rc never runs.  Load the DRM
+# modules needed by /system/bin/charger's minui backend and start the
+# health HAL before class_start charger runs.
+
+on init
+    exec -- /vendor/bin/sh /vendor/bin/load_shamrock_charger_modules.sh
+    start vendor.health-cuttlefish
+
+# Charger mode only starts the charger class, so the normal lights HAL never
+# runs and the status LED stays off.  Run the same HAL here to get the
+# battery fallback (red <=15%, yellow charging, green >=90%/full).  early-boot
+# does not run in charger mode, so the LED sysfs files are still root-owned;
+# run this instance as root and let class_stop charger stop it before late-init.
+service vendor.light-shamrock-charger /vendor/bin/hw/android.hardware.lights-service.example
+    class charger
+    user root
+    group root system

@@ -18,6 +18,9 @@ ro.build.ab_update=false
 ro.virtual_ab.enabled=false
 ro.vendor.build.ab_ota_partitions=
 ro.sf.lcd_density=420
+# minui/DRM defaults to 16-bit RGB565 when unset, but minui's drawing code writes
+# 32-bit pixels and overruns the dumb buffer (charger segfaults in gr_clear()).
+ro.minui.pixel_format=BGRA_8888
 ro.opengles.version=196609
 ro.hardware.vulkan=
 ro.hwui.use_vulkan=false
