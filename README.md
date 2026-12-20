@@ -50,7 +50,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |
 | Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
 | Other | FM radio | ❌ | hardware and stock support exist (`radio-iris`, `qcom,iris-fm`, APPS_FM SMD port, needs wired headset antenna), but mainline 7.1.3 has no `radio-iris` driver/DT node and there is no `/dev/radio0` |
-| Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
+| Other | Vibration | ✅ | AIDL vibrator HAL drives spmi_haptics FF_RUMBLE; 1.5 s test felt on the phone (20 Dec) |
 | Other | Notification / charging LED | ✅ | RGB; red low, yellow charging, green ≥90%/full, also in charger mode |
 | Other | SD card | ✅ | FAT32 (no exFAT) |
 | Other | USB file transfer (MTP), USB OTG | 🟡 | not tested |

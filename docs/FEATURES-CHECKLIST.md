@@ -96,9 +96,9 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 
 ## Diğer donanım
 - [x] Güç ve ses tuşları (pm8941_pwrkey, resin, gpio-keys) kernel'de var
-- [~] Titreşim: kendi AIDL vibrator HAL'imiz (V2, `device/shamrock_vendor/vibrator`), `spmi_haptics` force-feedback
-      cihazına FF_RUMBLE yazıyor; genlik, TICK/CLICK/HEAVY_CLICK/DOUBLE_CLICK. Android 1 sn titreşim ve çift tıkı
-      "finished" kaydetti (16 Ara); kullanıcının hissettiği ve bildirimde titreme henüz doğrulanmadı
+- [x] Titreşim (20 Ara): kendi AIDL vibrator HAL'imiz (V2, `device/shamrock_vendor/vibrator`), `spmi_haptics` force-feedback
+      cihazına FF_RUMBLE yazıyor; genlik, TICK/CLICK/HEAVY_CLICK/DOUBLE_CLICK. Android 1 sn / 1,5 sn titreşim
+      komutları "finished" kaydetti ve kullanıcı titreşimi hissetti
 - [x] Bildirim/şarj LED'i (RGB, red/green/blue:status): ışık HAL'i ATTENTION > NOTIFICATIONS > BATTERY lambalarını
       sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). Android 17, system paketlerini hedefleyen vendor
       RRO'ları yok saydığı için `ShamrockLeds.apk`/`config_deviceLightCapabilities` etkisiz; HAL artık framework ışığı
