@@ -47,7 +47,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] Bluetooth açılıyor (16 Ara düzeltildi): açılıştan sonra durum ON, adres atanıyor, tarama başlıyor. İki neden vardı:
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
       (2) yığın Android'e özgü LE komutu (0xfd57) gönderince WCNSS yanlış opcode'la cevap veriyordu -> `bluetooth.core.le.vendor_capabilities.enabled=false`
-- [?] Bluetooth cihaz bulma, eşleşme, kulaklık/ses: kullanıcı testi bekliyor
+- [x] Bluetooth cihaz bulma, eşleşme, kulaklık/ses (20 Ara): POCO X3 NFC (telefon) ve QCY-T13 ile eşleşme doğrulandı; taramada LE cihazları (Xiaomi Smart Band 8, QCY-APP) görüldü; QCY-T13 A2DP (AAC) bağlandı ve ses çalma `bt_a2dp` üzerinden doğrulandı; HFP de bağlanıyor, görüşme/mikrofon sesi denenmedi
 - [~] Hücresel: SIM, operatör (MCC/MNC + ad), LTE kaydı ve **mobil veri çalışıyor** (16 Ara, Wi-Fi kapalı VALIDATED, ping ~45 ms). Anahtar: DPM open port MSM8952 IPA pipe 4/5, QMAP veri formatı, Android APN, rmnet modülü. Sesli arama: HAL hazır (ahize/mikrofon yolu) ama qrild QMI VOICE (dial/hangup/answer/call list) henüz yok. SMS yok.
       kütüphaneleri qrild sysroot'undan vendor'a kopyalandı. Telefon servisi konuşuyor, WCDMA hücre ve -73 dBm görüyor;
       kayıt yok (SIM okunmuyor). Framework 3-4 istiyor, V1 ile arama/veri denenmedi
@@ -71,7 +71,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA); kullanıcı kulakla duydu
 - [~] Arama sesi (16 Ara): HAL `IN_CALL` modunda pmOS q6voiced gibi VoiceMMode1'i (pcm 6) açıyor, `voice-call` yolu (PRI_MI2S_RX Voice Mixer + VoiceMMode1 Capture TERT_MI2S_TX) + ahize/hoparlör/kulaklık ve mikrofon yolu. Arama sesi seviyesi RX dijital kazançla (-30..0 dB), mikrofon kapatma TX1 ile. Doğrudan HAL testiyle doğrulandı; SIM olmadığı için gerçek aramada denenmedi
 - [~] Kulaklık (16 Ara): `headphones` / `speaker-and-headphones` yolları (stok: HPHL+HPHR -> TPA6130A2, ses 63) ve `headset_mic` (ADC2/INP2) yazıldı; jak, giriş olayı ile algılanıyor (overlay `config_useDevInputEventForAudioJack`). Kulaklık takılarak denenmedi
-- [?] Bluetooth ses: Bluetooth açılmadığı için denenemez
+- [~] Bluetooth ses (20 Ara): QCY-T13 A2DP (AAC) üzerinden kayıt/müzik çalma doğrulandı (aktif çıkış `bt_a2dp`); HFP bağlı ama SCO/görüşme sesi denenmedi
 
 ## Kamera ve medya
 - [ ] Arka kamera: kernel'de CAMSS + imx258 var, Android kamera HAL'i yok (0 kamera)
