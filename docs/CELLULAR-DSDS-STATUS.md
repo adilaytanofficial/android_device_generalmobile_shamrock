@@ -42,14 +42,19 @@ Bu iş burada bilerek bırakıldı; cihazdaki mevcut durum korunuyor. qrild kayn
 4. DSDS kaynak değişiklikleri `patches/qrild/0001-shamrock-single-sim-dsds.patch` olarak repoya eklendi;
    ayrıntılar `patches/qrild/README.md` içinde. Repodaki `scripts/patch_qrild_sim.py` hâlâ eski tek-SIM
    ikili yamasını kapsıyor. Derlenmiş `android.hardware.radio-service` repoya konmadı (`ril/` gitignored).
-5. SystemUI `isStackable=false` yaması (iki ayrı sinyal ikonu) cihazda manuel uygulandı; GSI'ya ait
-   SystemUI APK'sı repoya eklenmedi. Değişiklik, decompile edilmiş
-   `com/android/systemui/statusbar/pipeline/mobile/ui/viewmodel/MobileIconsViewModel$isStackable$1.smali`
-   içindeki `invokeSuspend` fonksiyonunda `const/4 p0, 0x1` talimatının `const/4 p0, 0x0` yapılmasıdır
-   (her iki SIM'de de stacking kapalı). APK AOSP platform testkey ile imzalandı ve cihazda yalnızca
-   SystemUI süreci yeniden başlatılarak denendi. Yedekler:
+5. SystemUI yamaları (GSI'ya ait SystemUI APK'sı repoya eklenmedi; cihazda manuel uygulandı):
+   - İki ayrı sinyal ikonu: decompile edilmiş
+     `com/android/systemui/statusbar/pipeline/mobile/ui/viewmodel/MobileIconsViewModel$isStackable$1.smali`
+     içindeki `invokeSuspend` fonksiyonunda `const/4 p0, 0x1` -> `const/4 p0, 0x0` (stacking kapalı).
+   - Mobil veri/internet kapalıyken sinyalin yanındaki ünlem işaretini kaldırma: decompile edilmiş
+     `com/android/systemui/statusbar/pipeline/mobile/domain/interactor/MobileIconInteractorImpl$showExclamationMarkForCellular$1.smali`
+     içindeki `invokeSuspend` fonksiyonunda `:cond_18` / `:goto_18` sonucundaki `const/4 p0, 0x1` -> `const/4 p0, 0x0`
+     (hücresel `showExclamationMark` her zaman false). APK AOSP platform testkey ile imzalandı; cihazda
+     yalnızca SystemUI süreci yeniden başlatılarak denendi, internet kapalıyken sinyal ikonunda ünlem yok.
+   Yedekler:
    - orijinal APK: `/tmp/opencode/SystemUI.apk` (cihaz yedeği `/data/local/tmp/sysui_bak`)
-   - yamalı APK: `/tmp/opencode/SystemUI_patched.apk`
+   - eski yamalı APK (yalnız stacking kapalı): `/tmp/opencode/SystemUI_patched.apk`
+   - güncel yamalı APK (stacking + ünlem kapalı): `/tmp/opencode/SystemUI_patched2.apk`
 6. Repoya eklenen ilgili değişiklikler:
    - `device/shamrock_vendor/overlay/ShamrockFrameworks/res/values/config.xml` (`config_num_physical_slots=2`)
    - `device/shamrock_vendor/overlay/ShamrockFrameworks.apk` (yeniden derlenmiş RRO)
