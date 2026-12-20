@@ -5,7 +5,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 
 ## Açılış ve sistem
 - [x] Bilgisayarsız açılış (lk2nd -> boot bölümündeki Android imajı)
-- [ ] Kapalıyken kablo takınca açılırsa siyah ekran (şarj modu çalışmıyor): yalnızca kablo ile açılınca (PON1); güç tuşuyla açılış sorunsuz
+- [x] Kapalıyken kablo takınca şarj ekranı (20 Ara): `charger` servisi minui/DRM'de 16-bit RGB565 seçip 32-bit çizimle tampon taşması yapıp SIGSEGV oluyordu; `ro.minui.pixel_format=BGRA_8888`, DRM/MSM modül yükleme, health HAL ve şarj modu ışık HAL'i eklendi. Şarj modunda `charger` çalışıyor, ekran çiziliyor ve LED yanıyor (PON1 ile `androidboot.mode=charger` testi)
 - [x] /data, /metadata ext4; system_server kararlı
 - [x] adb (USB ve Wi-Fi, `adb tcpip`)
 - [x] Uzak işlemciler (modem, ADSP, WCNSS) ada göre başlatılıyor (remoteprocN numarası açılıştan açılışa değişiyor)
@@ -90,9 +90,11 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       cihazına FF_RUMBLE yazıyor; genlik, TICK/CLICK/HEAVY_CLICK/DOUBLE_CLICK. Android 1 sn titreşim ve çift tıkı
       "finished" kaydetti (16 Ara); kullanıcının hissettiği ve bildirimde titreme henüz doğrulanmadı
 - [x] Bildirim/şarj LED'i (RGB, red/green/blue:status): ışık HAL'i ATTENTION > NOTIFICATIONS > BATTERY lambalarını
-      sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). HAL üzerinden doğrulandı (16 Ara). LineageOS
-      overlay `ShamrockLeds.apk` ile `config_deviceLightCapabilities`=235. Şarjda %99 yeşil yandı (16 Ara); bildirim ışığı
-      sadece ışık isteyen bildirim kanallarında yanar, gerçek mesajla test edilmedi
+      sunuyor, yanıp sönme HAL içinde (kernel'de timer trigger yok). Android 17, system paketlerini hedefleyen vendor
+      RRO'ları yok saydığı için `ShamrockLeds.apk`/`config_deviceLightCapabilities` etkisiz; HAL artık framework ışığı
+      yokken `qcom-battery/status` + `capacity` okuyor: ≤%15 kırmızı, şarj olurken sarı, ≥%90 veya Full yeşil; mavi
+      bildirim kanalı. Normal Android'de %70 şarjda sarı (255/255/0) ve şarj modunda aynı davranış doğrulandı (20 Ara);
+      bildirim ışığı sadece ışık isteyen bildirim kanallarında yanar, gerçek mesajla test edilmedi
 - [x] SD kart (16 Ara): başka cihazda "dahili depolama" olarak şifrelenmişti; kullanıcı onayıyla taşınabilir (FAT32) biçimlendi, 58 GB, yazma 24 MB/s, okuma 79 MB/s. exFAT kernel'de yok
 - [?] USB OTG: denenmedi
 

@@ -137,9 +137,10 @@ Before the fix the same test went 15 -> 67 -> 105 buffers and force-stop freed 1
   without the fix: 37 ms (27 fps). Different devices, not a clean A/B.
 - Mesa experiment switch (needs the new vendor image): `setprop vendor.fd.debug sysmem; setprop vendor.fd.apply 1`
   (re-exports FD_MESA_DEBUG, restarts SurfaceFlinger and zygote). Not run yet.
-- Boot into Android "charger mode" (black screen, no adb, `charger` service crash loop) happens when lk2nd's reset reason
-  is PON1 (device powered on by plugging the cable): lk passes charger mode to `fastboot boot` kernels.
-  Fix: `fastboot reboot-bootloader` first (reason becomes Hard Reset), then `fastboot boot`.
+- Boot into Android "charger mode" happens when lk2nd's reset reason is PON1 (device powered on by plugging the cable):
+  lk passes charger mode to `fastboot boot` kernels. To force a normal boot instead, `fastboot reboot-bootloader` first
+  (reason becomes Hard Reset), then `fastboot boot`. A `fastboot boot` image whose first cmdline field has
+  `androidboot.mode=charger` (the extra cmdline field is ignored by lk2nd) is a convenient way to test charger mode.
 - Brightness: no lights HAL in the vendor (`dumpsys lights` NPE, nothing under /vendor/bin/hw). Panel `1a98000.dsi.0`
   stays at 225/225 while Android's setting is 59/255. Needs a light HAL or a sysfs bridge. Not done.
 

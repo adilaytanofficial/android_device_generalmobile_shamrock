@@ -52,3 +52,36 @@ Device had 14% at 04:3x and 3-4% an hour later, while the UI kept showing "85%".
 - Result after flashing the rebuilt vendor (no bind mount): `dumpsys battery` level 75 = sysfs 75, voltage 3820,
   temp 39.0 C, AC false / USB true. Charge counter now 0 (no `charge_counter` in sysfs), max charging voltage 0.
 - Previous vendor image kept as `build/vendor_shamrock.img.before-healthfix`.
+
+## Update 2026-12-20: battery LED fallback and off-mode charging fixed
+
+### Normal Android charging LED
+Android 17 ignores vendor RROs targeting system packages (`lineageos.platform`), so `ShamrockLeds.apk` cannot set
+`config_deviceLightCapabilities=235` and the framework never sends `LightType::BATTERY` updates. `Lights.cpp` now reads
+`/sys/class/power_supply/qcom-battery/{status,capacity}` when no framework light is active (keeping
+ATTENTION > NOTIFICATIONS > BATTERY priority and 1 s polling):
+- low: `Charging` and capacity <= 15% -> red `0xffff0000`
+- charging: `Charging` 16-89% -> yellow `0xffffff00`
+- full: `Full` or `Charging` >= 90% -> green `0xff00ff00`
+- blue is not used for charging (available to notifications)
+
+Tested live and after flashing the rebuilt vendor image: at 70-71% `Charging`, LEDs read red=255, green=255, blue=0
+(yellow); at 68-70% in charger mode the same values were observed.
+
+### Off-mode charging screen (black screen / crash loop)
+Charger mode only triggers the `charger` class (`/system/etc/init/charger.rc` imports
+`/vendor/etc/init/charger/init.charger.rc`), so normal `post-fs` and `early-boot` never run.
+- `init.charger.rc` now loads the DRM/MSM display modules (`load_shamrock_charger_modules.sh`) and starts the health HAL.
+- Root cause of the `charger` SIGSEGV: with `ro.minui.pixel_format` unset, minui's DRM backend allocated a 16-bit RGB565
+  dumb buffer (`GRSurfaceDrm`, pixel_bytes=2), while `gr_clear()` writes 32-bit pixels using the 2-byte stride; it overran
+  the mmap and crashed in `gr_clear()` on the first redraw. Setting `ro.minui.pixel_format=BGRA_8888` in `vendor.prop`
+  selects the 32-bit DRM_FORMAT_ARGB8888 path.
+- Charger-mode LED: the normal lights HAL is in `class hal` and never starts in charger mode. A charger-only service
+  (`vendor.light-shamrock-charger`) runs the same lights HAL in `class charger` as root (LED sysfs is still root-owned
+  because `early-boot` does not run); it uses the same battery fallback above.
+
+Verified with a temporary diagnostic boot (cmdline `androidboot.mode=charger`, log written to `/cache` then auto-rebooted):
+`ro.bootmode=charger`, `ro.minui.pixel_format=BGRA_8888`, `init.svc.charger=running` (no crash/restart for >12 s),
+`init.svc.vendor.light-shamrock-charger=running`, battery `Charging` 70%, LEDs red=255 green=255 blue=0, and no
+`SIGSEGV`/`gr_clear` fault in dmesg. In normal Android with SurfaceFlinger/HWC stopped, `/system/bin/charger` likewise
+kept drawing frames instead of exiting 139.

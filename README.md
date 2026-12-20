@@ -23,7 +23,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Area | Feature | Status | Notes |
 |---|---|---|---|
 | Boot | Boot without a PC (lk2nd → Android) | ✅ | ~70 s to home screen |
-| Boot | Off-mode charging screen | ❌ | plugging in a powered-off phone gives a black screen; power button boot is fine |
+| Boot | Off-mode charging screen | ✅ | minui/DRM animation + RGB charging LED; fixed `ro.minui.pixel_format`, charger-mode module loading and lights HAL |
 | Boot | TWRP install zip | ✅ | installs lk2nd + kernel + vendor + GSI, verifies every write |
 | Display | 1080x1920 panel, touch (Goodix GT970) | ✅ | |
 | Display | GPU (Adreno 405, Mesa freedreno, GLES) | ✅ | Qualcomm lists OpenGL ES 3.1; the version Mesa exposes here is not checked yet. No Vulkan (not supported by the chip either) |
@@ -51,7 +51,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Other | GPS / GLONASS / BeiDou / Galileo | ❌ | no GNSS HAL |
 | Other | FM radio | ➖ | the Wi-Fi chip has FM, but the phone was sold without radio |
 | Other | Vibration | 🟡 | HAL works, not fully confirmed by feel |
-| Other | Notification / charging LED | ✅ | RGB |
+| Other | Notification / charging LED | ✅ | RGB; red low, yellow charging, green ≥90%/full, also in charger mode |
 | Other | SD card | ✅ | FAT32 (no exFAT) |
 | Other | USB file transfer (MTP), USB OTG | 🟡 | not tested |
 | Other | NFC, fingerprint | ➖ | |
