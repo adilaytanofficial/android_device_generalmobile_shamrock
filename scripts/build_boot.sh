@@ -35,15 +35,15 @@ for f in "$OUT"/lib/modules/*.ko; do echo "$(basename "$f"):" >> "$OUT/lib/modul
 
 cat "$K/arch/arm64/boot/Image.gz" "$K/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dtb" > "$W/build/Image.gz-dtb"
 
-CMDLINE="earlycon clk_ignore_unused regulator_ignore_unused pd_ignore_unused fbcon=map:9 \
+CMDLINE="earlycon clk_ignore_unused regulator_ignore_unused pd_ignore_unused \
 qcom_wdt.enable=0 nowatchdog \
 androidboot.hardware=shamrock androidboot.boot_devices=soc@0/7824900.mmc \
-androidboot.selinux=permissive androidboot.android_dt_dir=/nonexistent/ \
+androidboot.selinux=permissive androidboot.android_dt_dir=/x \
 androidboot.verifiedbootstate=orange androidboot.veritymode=disabled \
 androidboot.force_normal_boot=1 lk2nd.pass-ramoops \
 firmware_class.path=/vendor/firmware \
 loop.max_part=7 printk.devkmsg=on \
-drm_kms_helper.fbdev_emulation=0"
+drm_kms_helper.fbdev_emulation=0 androidboot.cont_splash_handoff=1"
 
 mkbootimg --kernel "$W/build/Image.gz-dtb" --ramdisk "$W/build/ramdisk-android.cpio.gz" \
     --base 0x80000000 --kernel_offset 0x00008000 --ramdisk_offset 0x04000000 \

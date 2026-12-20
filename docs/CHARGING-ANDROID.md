@@ -100,11 +100,19 @@ kept drawing frames instead of exiting 139.
 
 ### 2026-12-20 (later): keep the lk2nd splash until boot animation
 - `drm_kms_helper.fbdev_emulation=0` in the boot cmdline stops the msm DRM fbdev client from doing an
-  early blank modeset at module probe (~8 s); the lk2nd splash stays on the panel until hwcomposer starts.
-- drm_hwcomposer's built-in early boot animation is enabled (`vendor.hwc.drm.bootanim.enable=1`,
-  `vendor.hwc.drm.bootanim.brightness_nits=26`) with `/vendor/etc/bootanim.raw` generated from the same splash
-  image (1080x1920, one RAWF XRGB8888 frame; source `splash.img` from the GM 5 Plus splash, BGR888 -> XRGB8888).
-  HWC draws that frame at startup (~23 s) and the plane keeps it (fb 70) until SurfaceFlinger commits its first
-  frame (~29.6 s), so there is no long black screen before the boot animation. A brief (<1 s) mode-set gap remains
-  while HWC allocates the frame.
-- Charger mode is unaffected (no drm fbdev, minui uses DRM directly; normal `on fs` backlight override does not run).
+  early blank modeset at module probe (~8 s).
+- Continuous splash handoff (`androidboot.cont_splash_handoff=1`, disabled in charger mode) makes the kernel
+  keep the bootloader display alive until the first atomic commit: MDSS reset is skipped, MDP runtime
+  suspend/clock-off and panel reset/init are deferred, the DSI PHY/host clocks are preserved, and the display
+  SMMU domain identity-maps the reserved `cont-splash@83200000` framebuffer before enabling translation.
+  Only the MDP keeps an identity default domain (via qcom-iommu `def_domain_type`), so no global
+  `iommu.passthrough=1` is needed and the other DMA masters stay translated.
+- drm_hwcomposer's initial `SetConfig()` is skipped by a binary patch applied at build time
+  (`scripts/patch_hwc_defer_initial_modeset.py`) and commits are deferred while a power mode is staged, so HWC
+  does not take over with an empty frame. The first SurfaceFlinger frame performs the real modeset with the
+  plane already populated. There is no second splash asset or extra animation frame in `/vendor`.
+- Tested on the device: backlight/sysfs stays 0 and the bootloader panel remains active until bootanim starts;
+  first HWC commit (`fb=68`, CRTC enable/active) happens at ~28.6 s, backlight moves 0 -> 90 at ~30.4 s, and
+  Android reaches `sys.boot_completed=1`.
+- Charger mode is unaffected (handoff is disabled; minui uses DRM directly and normal `on fs` backlight override
+  does not run).

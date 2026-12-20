@@ -1,0 +1,1092 @@
+diff --git a/drivers/gpu/drm/drm_panel.c b/drivers/gpu/drm/drm_panel.c
+index d1e6598ea..ae5588bdf 100644
+--- a/drivers/gpu/drm/drm_panel.c
++++ b/drivers/gpu/drm/drm_panel.c
+@@ -24,6 +24,7 @@
+ #include <linux/backlight.h>
+ #include <linux/err.h>
+ #include <linux/export.h>
++#include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ 
+@@ -87,6 +88,44 @@ void drm_panel_add(struct drm_panel *panel)
+ }
+ EXPORT_SYMBOL(drm_panel_add);
+ 
++/**
++ * drm_cont_splash_handoff_requested() - check bootloader splash handoff opt-in
++ *
++ * Returns true when the boot command line asks display drivers to keep the
++ * bootloader-initialized panel, DSI PHY and DSI host running for the first
++ * atomic modeset instead of resetting them.  The normal Android boot path uses
++ * this so the lk2nd splash stays on screen until the first boot animation
++ * frame is committed.  Charger mode keeps the normal initialization path.
++ */
++bool drm_cont_splash_handoff_requested(void)
++{
++	static int requested = -1;
++
++	if (requested < 0) {
++		requested = strstr(saved_command_line,
++				   "androidboot.cont_splash_handoff=1") &&
++			    !strstr(saved_command_line, "androidboot.mode=charger");
++	}
++
++	return requested;
++}
++EXPORT_SYMBOL_GPL(drm_cont_splash_handoff_requested);
++
++static bool cont_splash_handoff_finished;
++
++bool drm_cont_splash_handoff_active(void)
++{
++	return drm_cont_splash_handoff_requested() &&
++	       !READ_ONCE(cont_splash_handoff_finished);
++}
++EXPORT_SYMBOL_GPL(drm_cont_splash_handoff_active);
++
++void drm_cont_splash_handoff_finish(void)
++{
++	WRITE_ONCE(cont_splash_handoff_finished, true);
++}
++EXPORT_SYMBOL_GPL(drm_cont_splash_handoff_finish);
++
+ /**
+  * drm_panel_remove - remove a panel from the global registry
+  * @panel: DRM panel
+diff --git a/drivers/gpu/drm/msm/disp/mdp5/mdp5_crtc.c b/drivers/gpu/drm/msm/disp/mdp5/mdp5_crtc.c
+index d2f06b550..4a020eebc 100644
+--- a/drivers/gpu/drm/msm/disp/mdp5/mdp5_crtc.c
++++ b/drivers/gpu/drm/msm/disp/mdp5/mdp5_crtc.c
+@@ -544,6 +544,7 @@ static void mdp5_crtc_atomic_enable(struct drm_crtc *crtc,
+ 		return;
+ 
+ 	pm_runtime_get_sync(dev);
++	mdp5_handoff_takeover(mdp5_kms);
+ 
+ 	if (mdp5_crtc->lm_cursor_enabled) {
+ 		/*
+diff --git a/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.c b/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.c
+index 3c7530e40..a44035ff0 100644
+--- a/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.c
++++ b/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.c
+@@ -10,6 +10,7 @@
+ #include <linux/of_irq.h>
+ 
+ #include <drm/drm_debugfs.h>
++#include <drm/drm_panel.h>
+ #include <drm/drm_drv.h>
+ #include <drm/drm_file.h>
+ #include <drm/drm_vblank.h>
+@@ -25,6 +26,14 @@ static int mdp5_hw_init(struct msm_kms *kms)
+ 	struct device *dev = &mdp5_kms->pdev->dev;
+ 	unsigned long flags;
+ 
++	/*
++	 * The bootloader display is still scanning out the splash through this
++	 * MDP.  Clearing DISP_INTF_SEL and resetting the CTL now would stop it,
++	 * so leave the hardware untouched until the first real commit.
++	 */
++	if (drm_cont_splash_handoff_requested())
++		return 0;
++
+ 	pm_runtime_get_sync(dev);
+ 
+ 	/* Magic unknown register writes:
+@@ -240,6 +249,13 @@ static int mdp5_disable(struct mdp5_kms *mdp5_kms)
+ 	mdp5_kms->enable_count--;
+ 	WARN_ON(mdp5_kms->enable_count < 0);
+ 
++	/*
++	 * Keep the bootloader MDP clocks running until the first atomic commit
++	 * has taken over the display.
++	 */
++	if (mdp5_kms->handoff_hold)
++		return 0;
++
+ 	clk_disable_unprepare(mdp5_kms->tbu_rt_clk);
+ 	clk_disable_unprepare(mdp5_kms->tbu_clk);
+ 	clk_disable_unprepare(mdp5_kms->ahb_clk);
+@@ -292,24 +308,55 @@ static void mdp5_shamrock_qos_init(struct mdp5_kms *mdp5_kms)
+ 	}
+ }
+ 
+-static int mdp5_enable(struct mdp5_kms *mdp5_kms)
++static void mdp5_enable_clocks(struct mdp5_kms *mdp5_kms)
+ {
+-	DBG("");
+-
+-	mdp5_kms->enable_count++;
+-
+ 	clk_prepare_enable(mdp5_kms->ahb_clk);
+ 	clk_prepare_enable(mdp5_kms->axi_clk);
+ 	clk_prepare_enable(mdp5_kms->core_clk);
+ 	clk_prepare_enable(mdp5_kms->lut_clk);
+ 	clk_prepare_enable(mdp5_kms->tbu_clk);
+ 	clk_prepare_enable(mdp5_kms->tbu_rt_clk);
++}
++
++static int mdp5_enable(struct mdp5_kms *mdp5_kms)
++{
++	DBG("");
++
++	mdp5_kms->enable_count++;
+ 
++	if (mdp5_kms->handoff_hold)
++		return 0;
++
++	mdp5_enable_clocks(mdp5_kms);
+ 	mdp5_shamrock_qos_init(mdp5_kms);
+ 
+ 	return 0;
+ }
+ 
++void mdp5_handoff_takeover(struct mdp5_kms *mdp5_kms)
++{
++	if (!mdp5_kms->handoff_hold)
++		return;
++
++	mdp5_kms->handoff_hold = false;
++	if (mdp5_kms->enable_count < 1)
++		mdp5_kms->enable_count = 1;
++
++	mdp5_enable_clocks(mdp5_kms);
++	mdp5_shamrock_qos_init(mdp5_kms);
++
++	/*
++	 * Drop the runtime-PM reference taken in mdp5_init() to keep the
++	 * bootloader display powered while probing.  The active atomic commit
++	 * and the enabled CRTC now hold their own references.
++	 */
++	pm_runtime_put_sync(&mdp5_kms->pdev->dev);
++	drm_cont_splash_handoff_finish();
++
++	DRM_DEV_INFO(&mdp5_kms->pdev->dev,
++		     "MDP taking over display from bootloader splash\n");
++}
++
+ static struct drm_encoder *construct_encoder(struct mdp5_kms *mdp5_kms,
+ 					     struct mdp5_interface *intf,
+ 					     struct mdp5_ctl *ctl)
+@@ -566,31 +613,45 @@ static int mdp5_kms_init(struct drm_device *dev)
+ 
+ 	config = mdp5_cfg_get_config(mdp5_kms->cfg);
+ 
+-	/* make sure things are off before attaching iommu (bootloader could
+-	 * have left things on, in which case we'll start getting faults if
+-	 * we don't disable):
+-	 */
+-	pm_runtime_get_sync(&pdev->dev);
+-	mdp5_shamrock_qos_init(mdp5_kms);	/* cfg is known only from here on */
+-	for (i = 0; i < MDP5_INTF_NUM_MAX; i++) {
+-		if (mdp5_cfg_intf_is_virtual(config->hw->intf.connect[i]) ||
+-		    !config->hw->intf.base[i])
+-			continue;
+-		mdp5_write(mdp5_kms, REG_MDP5_INTF_TIMING_ENGINE_EN(i), 0);
+-
+-		mdp5_write(mdp5_kms, REG_MDP5_INTF_FRAME_LINE_COUNT_EN(i), 0x3);
+-	}
+-	mdelay(16);
++	if (drm_cont_splash_handoff_requested()) {
++		/*
++		 * Keep the bootloader MDP timing engines and clocks alive while
++		 * attaching the IOMMU; msm_iommu identity-maps the splash
++		 * framebuffer so scanout does not fault.
++		 */
++		vm = msm_kms_init_vm(mdp5_kms->dev, pdev->dev.parent);
++		if (IS_ERR(vm)) {
++			ret = PTR_ERR(vm);
++			goto fail;
++		}
++		kms->vm = vm;
++	} else {
++		/* make sure things are off before attaching iommu (bootloader could
++		 * have left things on, in which case we'll start getting faults if
++		 * we don't disable):
++		 */
++		pm_runtime_get_sync(&pdev->dev);
++		mdp5_shamrock_qos_init(mdp5_kms);	/* cfg is known only from here on */
++		for (i = 0; i < MDP5_INTF_NUM_MAX; i++) {
++			if (mdp5_cfg_intf_is_virtual(config->hw->intf.connect[i]) ||
++			    !config->hw->intf.base[i])
++				continue;
++			mdp5_write(mdp5_kms, REG_MDP5_INTF_TIMING_ENGINE_EN(i), 0);
++
++			mdp5_write(mdp5_kms, REG_MDP5_INTF_FRAME_LINE_COUNT_EN(i), 0x3);
++		}
++		mdelay(16);
+ 
+-	vm = msm_kms_init_vm(mdp5_kms->dev, pdev->dev.parent);
+-	if (IS_ERR(vm)) {
+-		ret = PTR_ERR(vm);
+-		goto fail;
+-	}
++		vm = msm_kms_init_vm(mdp5_kms->dev, pdev->dev.parent);
++		if (IS_ERR(vm)) {
++			ret = PTR_ERR(vm);
++			goto fail;
++		}
+ 
+-	kms->vm = vm;
++		kms->vm = vm;
+ 
+-	pm_runtime_put_sync(&pdev->dev);
++		pm_runtime_put_sync(&pdev->dev);
++	}
+ 
+ 	ret = modeset_init(mdp5_kms);
+ 	if (ret) {
+@@ -760,6 +821,7 @@ static int mdp5_init(struct platform_device *pdev, struct drm_device *dev)
+ 	int ret;
+ 
+ 	mdp5_kms->dev = dev;
++	mdp5_kms->handoff_hold = drm_cont_splash_handoff_requested();
+ 
+ 	drm_atomic_private_obj_init(mdp5_kms->dev, &mdp5_kms->glob_state,
+ 				    &mdp5_global_state_funcs);
+@@ -768,11 +830,20 @@ static int mdp5_init(struct platform_device *pdev, struct drm_device *dev)
+ 	 * rate first, then figure out hw revision, and then set a
+ 	 * more optimal rate:
+ 	 */
+-	clk_set_rate(mdp5_kms->core_clk, 200000000);
++	if (!mdp5_kms->handoff_hold)
++		clk_set_rate(mdp5_kms->core_clk, 200000000);
+ 
+ 	pm_runtime_enable(&pdev->dev);
+ 	mdp5_kms->rpm_enabled = true;
+ 
++	/*
++	 * Keep MDP (and its parent MDSS / GDSC power domain) runtime-active
++	 * while the bootloader splash is on screen, otherwise the hardware
++	 * could be powered down before the first atomic commit takes over.
++	 */
++	if (mdp5_kms->handoff_hold)
++		pm_runtime_get_sync(&pdev->dev);
++
+ 	read_mdp_hw_revision(mdp5_kms, &major, &minor);
+ 
+ 	mdp5_kms->cfg = mdp5_cfg_init(mdp5_kms, major, minor);
+@@ -786,7 +857,8 @@ static int mdp5_init(struct platform_device *pdev, struct drm_device *dev)
+ 	mdp5_kms->caps = config->hw->mdp.caps;
+ 
+ 	/* TODO: compute core clock rate at runtime */
+-	clk_set_rate(mdp5_kms->core_clk, config->hw->max_clk);
++	if (!mdp5_kms->handoff_hold)
++		clk_set_rate(mdp5_kms->core_clk, config->hw->max_clk);
+ 
+ 	/*
+ 	 * Some chipsets have a Shared Memory Pool (SMP), while others
+diff --git a/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.h b/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.h
+index 2ea2d0c0b..3601342e6 100644
+--- a/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.h
++++ b/drivers/gpu/drm/msm/disp/mdp5/mdp5_kms.h
+@@ -68,6 +68,7 @@ struct mdp5_kms {
+ 	struct mdp_irq error_handler;
+ 
+ 	int enable_count;
++	bool handoff_hold;
+ };
+ #define to_mdp5_kms(x) container_of(x, struct mdp5_kms, base)
+ 
+@@ -291,6 +292,7 @@ struct drm_crtc *mdp5_crtc_init(struct drm_device *dev,
+ 
+ struct drm_encoder *mdp5_encoder_init(struct drm_device *dev,
+ 		struct mdp5_interface *intf, struct mdp5_ctl *ctl);
++void mdp5_handoff_takeover(struct mdp5_kms *mdp5_kms);
+ void mdp5_encoder_set_intf_mode(struct drm_encoder *encoder, bool cmd_mode);
+ int mdp5_encoder_get_linecount(struct drm_encoder *encoder);
+ u32 mdp5_encoder_get_framecount(struct drm_encoder *encoder);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
+index 93c028a12..a5802067c 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -43,6 +43,7 @@ struct msm_dsi {
+ 
+ 	struct device *phy_dev;
+ 	bool phy_enabled;
++	bool handoff_pending;
+ 
+ 	int id;
+ };
+@@ -75,6 +76,7 @@ void msm_dsi_host_disable_irq(struct mipi_dsi_host *host);
+ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 			struct msm_dsi_phy_shared_timings *phy_shared_timings,
+ 			bool is_bonded_dsi, struct msm_dsi_phy *phy);
++int msm_dsi_host_handoff_on(struct mipi_dsi_host *host, bool is_bonded_dsi);
+ int msm_dsi_host_power_off(struct mipi_dsi_host *host);
+ int msm_dsi_host_set_display_mode(struct mipi_dsi_host *host,
+ 				  const struct drm_display_mode *mode);
+@@ -143,6 +145,7 @@ void msm_dsi_phy_driver_unregister(void);
+ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
+ 			struct msm_dsi_phy_clk_request *clk_req,
+ 			struct msm_dsi_phy_shared_timings *shared_timings);
++int msm_dsi_phy_handoff_enable(struct msm_dsi_phy *phy);
+ void msm_dsi_phy_disable(struct msm_dsi_phy *phy);
+ void msm_dsi_phy_set_usecase(struct msm_dsi_phy *phy,
+ 			     enum msm_dsi_phy_usecase uc);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index 951372fbd..f41c02ea6 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -8,6 +8,7 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/err.h>
+ #include <linux/interrupt.h>
++#include <linux/io.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/of.h>
+ #include <linux/of_graph.h>
+@@ -20,6 +21,8 @@
+ 
+ #include <video/mipi_display.h>
+ 
++#include <drm/drm_panel.h>
++
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_of.h>
+ 
+@@ -184,6 +187,7 @@ struct msm_dsi_host {
+ 	bool registered;
+ 	bool power_on;
+ 	bool enabled;
++	bool bus_clks_on;
+ 	int irq;
+ };
+ 
+@@ -215,10 +219,15 @@ dsi_get_config(struct msm_dsi_host *msm_host)
+ 
+ 	pm_runtime_get_sync(dev);
+ 
+-	ret = clk_prepare_enable(ahb_clk);
+-	if (ret) {
+-		dev_err_probe(dev, ret, "%s: unable to enable ahb_clk\n", __func__);
+-		goto runtime_put;
++	if (!drm_cont_splash_handoff_requested()) {
++		ret = clk_prepare_enable(ahb_clk);
++		if (ret) {
++			dev_err_probe(dev, ret, "%s: unable to enable ahb_clk\n", __func__);
++			goto runtime_put;
++		}
++	} else {
++		/* Bootloader already has the DSI bus clock running. */
++		ret = 0;
+ 	}
+ 
+ 	ret = dsi_get_version(msm_host->ctrl_base, &major, &minor);
+@@ -232,7 +241,8 @@ dsi_get_config(struct msm_dsi_host *msm_host)
+ 	DBG("%s: Version %x:%x\n", __func__, major, minor);
+ 
+ disable_clks:
+-	clk_disable_unprepare(ahb_clk);
++	if (!drm_cont_splash_handoff_requested())
++		clk_disable_unprepare(ahb_clk);
+ runtime_put:
+ 	pm_runtime_put_sync(dev);
+ exit:
+@@ -357,10 +367,15 @@ int msm_dsi_runtime_suspend(struct device *dev)
+ 	struct mipi_dsi_host *host = msm_dsi->host;
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 
+-	if (!msm_host->cfg_hnd)
++	if (!msm_host->cfg_hnd || !msm_host->bus_clks_on)
++		return 0;
++
++	/* Keep the bootloader display clocks alive until first modeset. */
++	if (drm_cont_splash_handoff_active())
+ 		return 0;
+ 
+ 	clk_bulk_disable_unprepare(msm_host->num_bus_clks, msm_host->bus_clks);
++	msm_host->bus_clks_on = false;
+ 
+ 	return 0;
+ }
+@@ -371,11 +386,16 @@ int msm_dsi_runtime_resume(struct device *dev)
+ 	struct msm_dsi *msm_dsi = platform_get_drvdata(pdev);
+ 	struct mipi_dsi_host *host = msm_dsi->host;
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
++	int ret;
+ 
+-	if (!msm_host->cfg_hnd)
++	if (!msm_host->cfg_hnd || msm_host->bus_clks_on)
+ 		return 0;
+ 
+-	return clk_bulk_prepare_enable(msm_host->num_bus_clks, msm_host->bus_clks);
++	ret = clk_bulk_prepare_enable(msm_host->num_bus_clks, msm_host->bus_clks);
++	if (!ret)
++		msm_host->bus_clks_on = true;
++
++	return ret;
+ }
+ 
+ int dsi_link_clk_set_rate_6g(struct msm_dsi_host *msm_host)
+@@ -2487,6 +2507,7 @@ static void msm_dsi_sfpb_config(struct msm_dsi_host *msm_host, bool enable)
+ 			SFPB_GPREG_MASTER_PORT_EN(en));
+ }
+ 
++
+ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 			struct msm_dsi_phy_shared_timings *phy_shared_timings,
+ 			bool is_bonded_dsi, struct msm_dsi_phy *phy)
+@@ -2552,6 +2573,76 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 	return ret;
+ }
+ 
++int msm_dsi_host_handoff_on(struct mipi_dsi_host *host, bool is_bonded_dsi)
++{
++	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
++	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
++	int ret = 0;
++
++	mutex_lock(&msm_host->dev_mutex);
++	if (msm_host->power_on)
++		goto unlock_ret;
++
++	ret = cfg_hnd->ops->calc_clk_rate(msm_host, is_bonded_dsi);
++	if (ret) {
++		pr_err("%s: unable to calc clk rate, %d\n", __func__, ret);
++		goto unlock_ret;
++	}
++
++	msm_host->byte_intf_clk_rate = msm_host->byte_clk_rate;
++
++	msm_dsi_sfpb_config(msm_host, true);
++
++	ret = regulator_bulk_enable(cfg_hnd->cfg->num_regulators,
++				    msm_host->supplies);
++	if (ret) {
++		pr_err("%s: failed to enable vregs, %d\n", __func__, ret);
++		goto unlock_ret;
++	}
++
++	pm_runtime_get_sync(&msm_host->pdev->dev);
++	/*
++	 * Do not call link_clk_set_rate(): that would reprogram the PLL that the
++	 * bootloader is already running.  link_clk_enable() only enables the
++	 * link clocks; the PHY handoff marked the PLL as already on so its
++	 * prepare callback is a no-op.
++	 */
++	ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	if (ret) {
++		pr_err("%s: failed to enable link clocks, %d\n", __func__, ret);
++		goto fail_disable_reg;
++	}
++
++	ret = pinctrl_pm_select_default_state(&msm_host->pdev->dev);
++	if (ret) {
++		pr_err("%s: failed to set pinctrl default state, %d\n",
++		       __func__, ret);
++		goto fail_disable_clk;
++	}
++
++	/*
++	 * Keep the bootloader's DSI host timing/video stream intact.  Only make
++	 * sure the controller is enabled in video mode so DCS commands and the
++	 * normal power-off path work.
++	 */
++	msm_host->power_on = true;
++	msm_dsi_host_enable(host);
++	dev_info(&msm_host->pdev->dev,
++		 "keeping bootloader DSI state for continuous splash\n");
++	mutex_unlock(&msm_host->dev_mutex);
++
++	return 0;
++
++fail_disable_clk:
++	cfg_hnd->ops->link_clk_disable(msm_host);
++	pm_runtime_put(&msm_host->pdev->dev);
++fail_disable_reg:
++	regulator_bulk_disable(cfg_hnd->cfg->num_regulators, msm_host->supplies);
++unlock_ret:
++	mutex_unlock(&msm_host->dev_mutex);
++	return ret;
++}
++
+ int msm_dsi_host_power_off(struct mipi_dsi_host *host)
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_manager.c b/drivers/gpu/drm/msm/dsi/dsi_manager.c
+index ca400924d..542566051 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_manager.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_manager.c
+@@ -3,6 +3,8 @@
+  * Copyright (c) 2015, The Linux Foundation. All rights reserved.
+  */
+ 
++#include <drm/drm_panel.h>
++
+ #include "drm/drm_bridge_connector.h"
+ 
+ #include "msm_kms.h"
+@@ -290,6 +292,31 @@ static void dsi_mgr_bridge_pre_enable(struct drm_bridge *bridge)
+ 	if (is_bonded_dsi && !IS_MASTER_DSI_LINK(id))
+ 		return;
+ 
++	if (msm_dsi->handoff_pending) {
++		msm_dsi->handoff_pending = false;
++
++		ret = msm_dsi_phy_handoff_enable(msm_dsi->phy);
++		if (ret) {
++			dev_err(&msm_dsi->pdev->dev,
++				"DSI handoff PHY enable failed: %d\n", ret);
++			goto normal_power_on;
++		}
++		msm_dsi->phy_enabled = true;
++
++		ret = msm_dsi_host_handoff_on(host, is_bonded_dsi);
++		if (ret) {
++			dev_err(&msm_dsi->pdev->dev,
++				"DSI handoff host enable failed: %d\n", ret);
++			msm_dsi->phy_enabled = false;
++			msm_dsi_phy_disable(msm_dsi->phy);
++			goto normal_power_on;
++		}
++
++		msm_dsi_host_enable_irq(host);
++		return;
++	}
++
++normal_power_on:
+ 	ret = dsi_mgr_bridge_power_on(bridge);
+ 	if (ret) {
+ 		dev_err(&msm_dsi->pdev->dev, "Power on failed: %d\n", ret);
+@@ -572,6 +599,7 @@ int msm_dsi_manager_register(struct msm_dsi *msm_dsi)
+ 	}
+ 
+ 	msm_dsim->dsi[id] = msm_dsi;
++	msm_dsi->handoff_pending = drm_cont_splash_handoff_requested();
+ 
+ 	ret = dsi_mgr_parse_of(msm_dsi->pdev->dev.of_node, id);
+ 	if (ret) {
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+index c59375aaa..4e7074ff9 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -795,6 +795,42 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
+ 	return ret;
+ }
+ 
++int msm_dsi_phy_handoff_enable(struct msm_dsi_phy *phy)
++{
++	struct device *dev;
++	int ret;
++
++	if (!phy || !phy->cfg->ops.enable)
++		return -EINVAL;
++
++	dev = &phy->pdev->dev;
++
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret) {
++		DRM_DEV_ERROR(dev, "%s: resume failed, %d\n", __func__, ret);
++		return ret;
++	}
++
++	ret = regulator_bulk_enable(phy->cfg->num_regulators, phy->supplies);
++	if (ret) {
++		DRM_DEV_ERROR(dev, "%s: regulator enable failed, %d\n",
++			      __func__, ret);
++		pm_runtime_put(dev);
++		return ret;
++	}
++
++	/*
++	 * The bootloader already enabled and locked the PHY PLL and configured
++	 * the D-PHY for this panel.  Tell the clock framework the PLL is on so
++	 * enabling the DSI link clocks does not reset/reprogram the PLL, while
++	 * still keeping regulator and runtime-PM refcounts balanced for the
++	 * normal power-off path.
++	 */
++	phy->pll_on = true;
++
++	return 0;
++}
++
+ void msm_dsi_phy_disable(struct msm_dsi_phy *phy)
+ {
+ 	if (!phy || !phy->cfg->ops.disable)
+diff --git a/drivers/gpu/drm/msm/msm_iommu.c b/drivers/gpu/drm/msm/msm_iommu.c
+index 058c71c82..95406db90 100644
+--- a/drivers/gpu/drm/msm/msm_iommu.c
++++ b/drivers/gpu/drm/msm/msm_iommu.c
+@@ -5,8 +5,14 @@
+  */
+ 
+ #include <linux/adreno-smmu-priv.h>
++#include <linux/iommu.h>
++#include <linux/of.h>
++#include <linux/of_reserved_mem.h>
+ #include <linux/io-pgtable.h>
+ #include <linux/kmemleak.h>
++#include <linux/qcom-iommu.h>
++#include <drm/drm_panel.h>
++
+ #include "msm_drv.h"
+ #include "msm_gpu_trace.h"
+ #include "msm_mmu.h"
+@@ -720,10 +726,64 @@ static const struct msm_mmu_funcs funcs = {
+ 		.set_stall = msm_iommu_set_stall,
+ };
+ 
+-struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
++/*
++ * The bootloader displays its splash through the MDP with physical addresses.
++ * Once the display IOMMU domain is attached, the MDP fetches go through the
++ * SMMU page tables.  Map the reserved continuous-splash framebuffer at its
++ * physical address so the bootloader scanout keeps working until the first
++ * Linux atomic commit replaces it.
++ */
++static int msm_iommu_map_cont_splash(struct iommu_domain *domain)
++{
++	struct device_node *fb, *mem;
++	struct reserved_mem *rmem;
++	phys_addr_t base;
++	size_t size;
++	int ret;
++
++	fb = of_find_node_by_path("/chosen/framebuffer");
++	if (!fb) {
++		pr_err("msm_iommu: no /chosen/framebuffer node for handoff\n");
++		return -ENOENT;
++	}
++
++	mem = of_parse_phandle(fb, "memory-region", 0);
++	of_node_put(fb);
++	if (!mem) {
++		pr_err("msm_iommu: splash framebuffer has no memory-region\n");
++		return -ENOENT;
++	}
++
++	rmem = of_reserved_mem_lookup(mem);
++	of_node_put(mem);
++	if (!rmem || !rmem->size) {
++		pr_err("msm_iommu: splash reserved memory not found\n");
++		return -ENOENT;
++	}
++
++	base = ALIGN_DOWN(rmem->base, PAGE_SIZE);
++	size = ALIGN(rmem->base + rmem->size, PAGE_SIZE) - base;
++
++	ret = iommu_map(domain, base, base, size,
++			IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
++	if (ret) {
++		pr_err("msm_iommu: failed to identity-map splash fb %pa+%zx: %d\n",
++		       &base, size, ret);
++		return ret;
++	}
++
++	pr_info("msm_iommu: keeping bootloader splash fb %pa+%zx mapped\n",
++		&base, size);
++	return 0;
++}
++
++static struct msm_mmu *msm_iommu_new_internal(struct device *dev,
++					      unsigned long quirks,
++					      bool map_splash)
+ {
+ 	struct iommu_domain *domain;
+ 	struct msm_iommu *iommu;
++	bool defer_enable = false;
+ 	int ret;
+ 
+ 	if (!device_iommu_mapped(dev))
+@@ -746,6 +806,22 @@ struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
+ 
+ 	mutex_init(&iommu->init_lock);
+ 
++	if (map_splash && drm_cont_splash_handoff_requested()) {
++		/*
++		 * Keep the SMMU context bypassed while attaching, populate the
++		 * identity mapping for the bootloader framebuffer, and only
++		 * then enable translation.  qcom-iommu marks the contexts
++		 * bypassed with SCTLR.M = 0 so the active scanout keeps working
++		 * while the page tables are set up.  Other IOMMU drivers fail the
++		 * defer request and use their normal attach path below.
++		 */
++		ret = qcom_iommu_domain_defer_enable(domain, true);
++		if (ret)
++			dev_dbg(dev, "cannot defer IOMMU context enable: %d\n", ret);
++		else
++			defer_enable = true;
++	}
++
+ 	ret = iommu_attach_device(iommu->domain, dev);
+ 	if (ret) {
+ 		iommu_domain_free(domain);
+@@ -753,15 +829,37 @@ struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
+ 		return ERR_PTR(ret);
+ 	}
+ 
++	if (defer_enable) {
++		ret = msm_iommu_map_cont_splash(domain);
++		if (ret)
++			pr_err("msm_iommu: failed to map splash fb (%d), enabling translation anyway\n",
++			       ret);
++
++		/*
++		 * Always enable translation after the deferred attach.  If the
++		 * splash mapping failed, still leave the context in its normal
++		 * translating state rather than permanently bypassed.
++		 */
++		ret = qcom_iommu_domain_enable(domain);
++		if (ret)
++			pr_err("msm_iommu: failed to enable translation after splash handoff (%d)\n",
++			       ret);
++	}
++
+ 	return &iommu->base;
+ }
+ 
++struct msm_mmu *msm_iommu_new(struct device *dev, unsigned long quirks)
++{
++	return msm_iommu_new_internal(dev, quirks, false);
++}
++
+ struct msm_mmu *msm_iommu_disp_new(struct device *dev, unsigned long quirks)
+ {
+ 	struct msm_iommu *iommu;
+ 	struct msm_mmu *mmu;
+ 
+-	mmu = msm_iommu_new(dev, quirks);
++	mmu = msm_iommu_new_internal(dev, quirks, true);
+ 	if (IS_ERR(mmu))
+ 		return mmu;
+ 
+@@ -777,7 +875,7 @@ struct msm_mmu *msm_iommu_gpu_new(struct device *dev, struct msm_gpu *gpu, unsig
+ 	struct msm_iommu *iommu;
+ 	struct msm_mmu *mmu;
+ 
+-	mmu = msm_iommu_new(dev, quirks);
++	mmu = msm_iommu_new_internal(dev, quirks, false);
+ 	if (IS_ERR(mmu))
+ 		return mmu;
+ 
+diff --git a/drivers/gpu/drm/msm/msm_mdss.c b/drivers/gpu/drm/msm/msm_mdss.c
+index 90c3fa068..a849092d8 100644
+--- a/drivers/gpu/drm/msm/msm_mdss.c
++++ b/drivers/gpu/drm/msm/msm_mdss.c
+@@ -18,6 +18,8 @@
+ 
+ #include <linux/soc/qcom/ubwc.h>
+ 
++#include <drm/drm_panel.h>
++
+ #include "msm_kms.h"
+ 
+ #include <generated/mdss.xml.h>
+@@ -44,6 +46,7 @@ struct msm_mdss {
+ 	struct icc_path *mdp_path[2];
+ 	u32 num_mdp_paths;
+ 	struct icc_path *reg_bus_path;
++	bool clocks_on;
+ };
+ 
+ static int msm_mdss_parse_data_bus_icc_path(struct device *dev,
+@@ -270,11 +273,15 @@ static int msm_mdss_enable(struct msm_mdss *msm_mdss)
+ 	 * correct OPP has been set in one of the MDPn or DPU drivers, or during initial probe,
+ 	 * before the RPM(H)PD sync_state is done.
+ 	 */
++	if (msm_mdss->clocks_on)
++		return 0;
++
+ 	ret = clk_bulk_prepare_enable(msm_mdss->num_clocks, msm_mdss->clocks);
+ 	if (ret) {
+ 		dev_err(msm_mdss->dev, "clock enable failed, ret:%d\n", ret);
+ 		return ret;
+ 	}
++	msm_mdss->clocks_on = true;
+ 
+ 	/*
+ 	 * Register access requires MDSS_MDP_CLK, which is not enabled by the
+@@ -328,7 +335,11 @@ static int msm_mdss_disable(struct msm_mdss *msm_mdss)
+ {
+ 	int i;
+ 
++	if (!msm_mdss->clocks_on || drm_cont_splash_handoff_active())
++		return 0;
++
+ 	clk_bulk_disable_unprepare(msm_mdss->num_clocks, msm_mdss->clocks);
++	msm_mdss->clocks_on = false;
+ 
+ 	for (i = 0; i < msm_mdss->num_mdp_paths; i++)
+ 		icc_set_bw(msm_mdss->mdp_path[i], 0, 0);
+@@ -415,9 +426,16 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
+ 	int ret;
+ 	int irq;
+ 
+-	ret = msm_mdss_reset(&pdev->dev);
+-	if (ret)
+-		return ERR_PTR(ret);
++	/*
++	 * Do not reset the whole MDSS block when the bootloader splash is
++	 * being handed over: RST_MDSS_BCR also resets the active DSI/PHY
++	 * state that is driving the panel right now.
++	 */
++	if (!drm_cont_splash_handoff_requested()) {
++		ret = msm_mdss_reset(&pdev->dev);
++		if (ret)
++			return ERR_PTR(ret);
++	}
+ 
+ 	msm_mdss = devm_kzalloc(&pdev->dev, sizeof(*msm_mdss), GFP_KERNEL);
+ 	if (!msm_mdss)
+diff --git a/drivers/gpu/drm/panel/msm89x7-generated/panel-dijing-otm1901a.c b/drivers/gpu/drm/panel/msm89x7-generated/panel-dijing-otm1901a.c
+index 2cadc7fb8..a04143ef0 100644
+--- a/drivers/gpu/drm/panel/msm89x7-generated/panel-dijing-otm1901a.c
++++ b/drivers/gpu/drm/panel/msm89x7-generated/panel-dijing-otm1901a.c
+@@ -21,6 +21,7 @@ struct dijing_otm1901a {
+ 	struct mipi_dsi_device *dsi;
+ 	struct regulator_bulk_data *supplies;
+ 	struct gpio_desc *reset_gpio;
++	bool handoff_pending;
+ };
+ 
+ static const struct regulator_bulk_data dijing_otm1901a_supplies[] = {
+@@ -317,6 +318,12 @@ static int dijing_otm1901a_prepare(struct drm_panel *panel)
+ 		return ret;
+ 	}
+ 
++	if (ctx->handoff_pending) {
++		ctx->handoff_pending = false;
++		dev_info(dev, "keeping bootloader panel state for continuous splash\n");
++		return 0;
++	}
++
+ 	dijing_otm1901a_reset(ctx);
+ 
+ 	ret = dijing_otm1901a_on(ctx);
+@@ -427,8 +434,11 @@ static int dijing_otm1901a_probe(struct mipi_dsi_device *dsi)
+ {
+ 	struct device *dev = &dsi->dev;
+ 	struct dijing_otm1901a *ctx;
++	bool handoff;
+ 	int ret;
+ 
++	handoff = drm_cont_splash_handoff_requested();
++
+ 	ctx = devm_drm_panel_alloc(dev, struct dijing_otm1901a, panel,
+ 				   &dijing_otm1901a_panel_funcs,
+ 				   DRM_MODE_CONNECTOR_DSI);
+@@ -442,12 +452,19 @@ static int dijing_otm1901a_probe(struct mipi_dsi_device *dsi)
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	/*
++	 * The bootloader has the panel out of reset (line high) and running.
++	 * Driving it low in probe would blank the splash before the first
++	 * Android frame, so keep the normal (high) level in handoff mode.
++	 */
++	ctx->reset_gpio = devm_gpiod_get(dev, "reset",
++					 handoff ? GPIOD_OUT_HIGH : GPIOD_OUT_LOW);
+ 	if (IS_ERR(ctx->reset_gpio))
+ 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
+ 				     "Failed to get reset-gpios\n");
+ 
+ 	ctx->dsi = dsi;
++	ctx->handoff_pending = handoff;
+ 	mipi_dsi_set_drvdata(dsi, ctx);
+ 
+ 	dsi->lanes = 4;
+diff --git a/drivers/iommu/arm/arm-smmu/qcom_iommu.c b/drivers/iommu/arm/arm-smmu/qcom_iommu.c
+index 4234d4a67..cb60ceac7 100644
+--- a/drivers/iommu/arm/arm-smmu/qcom_iommu.c
++++ b/drivers/iommu/arm/arm-smmu/qcom_iommu.c
+@@ -27,6 +27,7 @@
+ #include <linux/pm.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/firmware/qcom/qcom_scm.h>
++#include <linux/qcom-iommu.h>
+ #include <linux/slab.h>
+ #include <linux/spinlock.h>
+ 
+@@ -71,6 +72,7 @@ struct qcom_iommu_domain {
+ 	struct iommu_domain	 domain;
+ 	struct qcom_iommu_dev	*iommu;
+ 	struct iommu_fwspec	*fwspec;
++	bool			defer_enable;
+ };
+ 
+ static struct qcom_iommu_domain *to_qcom_iommu_domain(struct iommu_domain *dom)
+@@ -214,6 +216,21 @@ static irqreturn_t qcom_iommu_fault(int irq, void *dev)
+ 	return IRQ_HANDLED;
+ }
+ 
++static u32 qcom_iommu_ctx_sctlr(struct qcom_iommu_ctx *ctx)
++{
++	u32 reg;
++
++	reg = ARM_SMMU_SCTLR_CFIE | ARM_SMMU_SCTLR_CFRE |
++	      ARM_SMMU_SCTLR_AFE | ARM_SMMU_SCTLR_TRE |
++	      ARM_SMMU_SCTLR_M | ARM_SMMU_SCTLR_S1_ASIDPNE |
++	      ARM_SMMU_SCTLR_CFCFG;
++
++	if (IS_ENABLED(CONFIG_CPU_BIG_ENDIAN))
++		reg |= ARM_SMMU_SCTLR_E;
++
++	return reg;
++}
++
+ static int qcom_iommu_init_domain(struct iommu_domain *domain,
+ 				  struct qcom_iommu_dev *qcom_iommu,
+ 				  struct device *dev)
+@@ -294,15 +311,10 @@ static int qcom_iommu_init_domain(struct iommu_domain *domain,
+ 				pgtbl_cfg.arm_lpae_s1_cfg.mair >> 32);
+ 
+ 		/* SCTLR */
+-		reg = ARM_SMMU_SCTLR_CFIE | ARM_SMMU_SCTLR_CFRE |
+-		      ARM_SMMU_SCTLR_AFE | ARM_SMMU_SCTLR_TRE |
+-		      ARM_SMMU_SCTLR_M | ARM_SMMU_SCTLR_S1_ASIDPNE |
+-		      ARM_SMMU_SCTLR_CFCFG;
+-
+-		if (IS_ENABLED(CONFIG_CPU_BIG_ENDIAN))
+-			reg |= ARM_SMMU_SCTLR_E;
+-
+-		iommu_writel(ctx, ARM_SMMU_CB_SCTLR, reg);
++		if (!qcom_domain->defer_enable) {
++			reg = qcom_iommu_ctx_sctlr(ctx);
++			iommu_writel(ctx, ARM_SMMU_CB_SCTLR, reg);
++		}
+ 
+ 		ctx->domain = domain;
+ 	}
+@@ -392,6 +404,66 @@ static int qcom_iommu_attach_dev(struct iommu_domain *domain,
+ 	return 0;
+ }
+ 
++static bool qcom_iommu_domain_is_ours(struct iommu_domain *domain)
++{
++	return domain && domain->owner == &qcom_iommu_ops;
++}
++
++/*
++ * Allow the display driver to attach a paging domain while leaving the context
++ * banks bypassed (SCTLR.M = 0).  This lets it populate the page tables for the
++ * bootloader framebuffer first, so enabling translation afterwards does not
++ * make the still-active bootloader scanout fault.
++ */
++int qcom_iommu_domain_defer_enable(struct iommu_domain *domain, bool defer)
++{
++	struct qcom_iommu_domain *qcom_domain;
++
++	if (!qcom_iommu_domain_is_ours(domain))
++		return -EINVAL;
++
++	qcom_domain = to_qcom_iommu_domain(domain);
++	qcom_domain->defer_enable = defer;
++
++	return 0;
++}
++EXPORT_SYMBOL_GPL(qcom_iommu_domain_defer_enable);
++
++int qcom_iommu_domain_enable(struct iommu_domain *domain)
++{
++	struct qcom_iommu_domain *qcom_domain;
++	struct iommu_fwspec *fwspec;
++	unsigned int i;
++
++	if (!qcom_iommu_domain_is_ours(domain))
++		return -EINVAL;
++
++	qcom_domain = to_qcom_iommu_domain(domain);
++	fwspec = qcom_domain->fwspec;
++
++	if (!qcom_domain->iommu || !fwspec)
++		return -EINVAL;
++
++	pm_runtime_get_sync(qcom_domain->iommu->dev);
++
++	qcom_iommu_tlb_inv_context(qcom_domain);
++	for (i = 0; i < fwspec->num_ids; i++) {
++		struct qcom_iommu_ctx *ctx = to_ctx(qcom_domain, fwspec->ids[i]);
++
++		if (ctx->secured_ctx)
++			continue;
++
++		iommu_writel(ctx, ARM_SMMU_CB_SCTLR, qcom_iommu_ctx_sctlr(ctx));
++	}
++	/* Make sure the SCTLR writes are visible before DMA can hit the SMMU. */
++	mb();
++	qcom_domain->defer_enable = false;
++
++	pm_runtime_put_sync(qcom_domain->iommu->dev);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(qcom_iommu_domain_enable);
++
+ static int qcom_iommu_identity_attach(struct iommu_domain *identity_domain,
+ 				      struct device *dev,
+ 				      struct iommu_domain *old)
+@@ -600,9 +672,26 @@ static int qcom_iommu_of_xlate(struct device *dev,
+ 	return iommu_fwspec_add_ids(dev, &asid, 1);
+ }
+ 
++static int qcom_iommu_def_domain_type(struct device *dev)
++{
++	/*
++	 * Keep the MDP on the identity domain until the display driver allocates
++	 * and attaches its own paging domain.  The bootloader may still be
++	 * scanning out the splash using physical addresses (continuous splash
++	 * handoff), so enabling translation before the display driver has mapped
++	 * that framebuffer would fault.
++	 */
++	if (of_device_is_compatible(dev->of_node, "qcom,mdp5") ||
++	    of_device_is_compatible(dev->of_node, "qcom,mdss_mdp"))
++		return IOMMU_DOMAIN_IDENTITY;
++
++	return 0;
++}
++
+ static const struct iommu_ops qcom_iommu_ops = {
+ 	.identity_domain = &qcom_iommu_identity_domain,
+ 	.capable	= qcom_iommu_capable,
++	.def_domain_type = qcom_iommu_def_domain_type,
+ 	.domain_alloc_paging = qcom_iommu_domain_alloc_paging,
+ 	.probe_device	= qcom_iommu_probe_device,
+ 	.device_group	= generic_device_group,
+diff --git a/include/drm/drm_panel.h b/include/drm/drm_panel.h
+index 2407bfa60..a8c2b623e 100644
+--- a/include/drm/drm_panel.h
++++ b/include/drm/drm_panel.h
+@@ -330,6 +330,10 @@ void drm_panel_put(struct drm_panel *panel);
+ void drm_panel_add(struct drm_panel *panel);
+ void drm_panel_remove(struct drm_panel *panel);
+ 
++bool drm_cont_splash_handoff_requested(void);
++bool drm_cont_splash_handoff_active(void);
++void drm_cont_splash_handoff_finish(void);
++
+ void drm_panel_prepare(struct drm_panel *panel);
+ void drm_panel_unprepare(struct drm_panel *panel);
+ 
+diff --git a/include/linux/qcom-iommu.h b/include/linux/qcom-iommu.h
+new file mode 100644
+index 000000000..fecbd0bd6
+--- /dev/null
++++ b/include/linux/qcom-iommu.h
+@@ -0,0 +1,25 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _LINUX_QCOM_IOMMU_H
++#define _LINUX_QCOM_IOMMU_H
++
++#include <linux/types.h>
++
++struct iommu_domain;
++
++#if IS_ENABLED(CONFIG_QCOM_IOMMU)
++int qcom_iommu_domain_defer_enable(struct iommu_domain *domain, bool defer);
++int qcom_iommu_domain_enable(struct iommu_domain *domain);
++#else
++static inline int qcom_iommu_domain_defer_enable(struct iommu_domain *domain,
++						 bool defer)
++{
++	return -EOPNOTSUPP;
++}
++
++static inline int qcom_iommu_domain_enable(struct iommu_domain *domain)
++{
++	return -EOPNOTSUPP;
++}
++#endif
++
++#endif /* _LINUX_QCOM_IOMMU_H */
