@@ -1,0 +1,28 @@
+diff --git a/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts b/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
+index cc21257d1..cb978213d 100644
+--- a/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
++++ b/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
+@@ -239,8 +239,8 @@ touchscreen@48 {
+ 		reg = <0x48>;
+ 		interrupts-extended = <&tlmm 65 IRQ_TYPE_EDGE_FALLING>;
+ 		reset-gpios = <&tlmm 64 GPIO_ACTIVE_LOW>;
+-		avdd-supply = <&touch_avdd_vreg>;
+-		vdd-supply = <&pm8950_l6>;
++		vcca-supply = <&touch_avdd_vreg>;
++		vccd-supply = <&pm8950_l6>;
+ 		pinctrl-0 = <&touchscreen_default>;
+ 		pinctrl-names = "default";
+ 		touchscreen-size-x = <1080>;
+diff --git a/drivers/input/touchscreen/himax_hx852x.c b/drivers/input/touchscreen/himax_hx852x.c
+index 83c60e137..303bb1527 100644
+--- a/drivers/input/touchscreen/himax_hx852x.c
++++ b/drivers/input/touchscreen/himax_hx852x.c
+@@ -481,6 +481,8 @@ static DEFINE_SIMPLE_DEV_PM_OPS(hx852x_pm_ops, hx852x_suspend, hx852x_resume);
+ 
+ #ifdef CONFIG_OF
+ static const struct of_device_id hx852x_of_match[] = {
++	{ .compatible = "himax,hx852x" },
++	{ .compatible = "himax,852x" },
+ 	{ .compatible = "himax,hx852es" },
+ 	{ }
+ };
