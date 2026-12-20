@@ -9,7 +9,7 @@ describes the part but we have not confirmed it is fitted on our units.
 |---|---|---|---|---|
 | SoC | Qualcomm Snapdragon 617 (MSM8952): 4x Cortex-A53 up to 1.65 GHz (DTS OPP; Qualcomm says 1.5) + 4x A53 1.2 GHz | — | yes | ✅ |
 | GPU | Adreno 405, 550 MHz max (OpenGL ES 3.1 per Qualcomm) | — | `msm` + Mesa freedreno | ✅ |
-| Modem / DSPs | Snapdragon X8 LTE (Cat 7), Hexagon ADSP, WCNSS (Pronto) | SMD / QMI | remoteproc | 🟡 modem up, SIM read fixed, calls/IMSI not done |
+| Modem / DSPs | Snapdragon X8 LTE (Cat 7), Hexagon ADSP, WCNSS (Pronto) | SMD / QMI | remoteproc | 🟡 modem up, IMSI + LTE data + single-SIM slot auto-detect fixed; calls/VoLTE not done, DSDS not implemented |
 | Video codec | Venus (H.264 / H.265 1080p) | — | `venus` | ❌ not in DTS |
 | Camera ISP | CAMSS (dual ISP) + CCI | — | `camss` | ❌ no camera HAL |
 | RAM | 3 GB LPDDR3 933 MHz | — | — | ✅ |
@@ -19,7 +19,7 @@ describes the part but we have not confirmed it is fitted on our units.
 | Second PMIC | PMI8950: SMB charger, fuel gauge, WLED backlight, LAB/IBB panel bias, haptics, rear flash LED | SPMI | yes | ✅ (flash needs camera HAL) |
 | Extra charger | TI/Qualcomm SMB1351 (parallel / fast charge) | blsp1_i2c2 @0x1d | not enabled | stock only, not probed |
 | Battery | 3100 mAh Li-Po, 4.40 V max, stock fast-charge 3 A (Quick Charge 3.0) | — | `simple-battery` | ✅ (no QC) |
-| Wi-Fi / BT | Qualcomm WCN3660B (confirmed via IRIS chip ID `0x0400`; 802.11a/b/g/n 1x1 2.4/5 GHz, 150 Mbit/s HT40, no 802.11ac/VHT; BT 4.1 LE; FM radio supported by stock `radio-iris` with wired headset antenna) | WCNSS | `wcn36xx`, `btqcomsmd` | ✅ Wi-Fi (HT40 only), 🟡 BT, ❌ FM (no mainline `radio-iris`) |
+| Wi-Fi / BT | Qualcomm WCN3660B (confirmed via IRIS chip ID `0x0400`; 802.11a/b/g/n 1x1 2.4/5 GHz, 150 Mbit/s HT40, no 802.11ac/VHT; BT 4.1 LE; FM radio supported by stock `radio-iris` with wired headset antenna) | WCNSS | `wcn36xx`, `btqcomsmd` | ✅ Wi-Fi (HT40 only), ✅ hotspot (2.4 GHz WPA2 tested), 🟡 BT, ❌ FM (no mainline `radio-iris`) |
 | Display | 5.5" 1080x1920 Dijing OTM1901A, MIPI DSI 4-lane video mode (stock DTS also has a Truly variant) | DSI0 | `panel-dijing-otm1901a` | ✅ |
 | Touch | Goodix GT970 (GT911 family) | blsp1_i2c3 @0x5d | `goodix` | ✅ |
 | Touch (alternates) | Synaptics DSX @0x20, Himax HX852x @0x48 | blsp1_i2c3 | in DTS | stock lists them for other production runs; not present on our units |

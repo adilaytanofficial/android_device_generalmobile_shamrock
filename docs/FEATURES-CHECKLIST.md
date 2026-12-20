@@ -43,26 +43,44 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] 5 GHz WPA3-SAE (20 Ara): "Xiaomi 17" (RSN-PSK+SAE, MFPC) 5200 MHz'de gerçek SAE ile bağlandı;
       wpa_supplicant `KEY_MGMT SAE` (0x400, PSK'e düşmedi) ve grup 19/20/21 ile PT türetimi gösterdi;
       link 11n HT40 120-135 Mbit/s. SAE kullanıcı alanında/mac80211 üzerinden yürüyor
-- [?] Wi-Fi hotspot (tethering): denenmedi
+- [x] Wi-Fi hotspot (20 Ara): 2,4 GHz WPA2 SoftAP (`hostapd`, kanal 2437 MHz, `wlan0` 10.183.5.31/24) başlatıldı;
+      POCO X3 NFC bağlandı (10.183.5.25), `1.1.1.1` ping %0 kayıp (~33-50 ms) ve `google.com` DNS/ICMP (~40 ms)
+      mobil veri (`rmnet_data0`) üzerinden çalıştı. Test sonunda hotspot kapatıldı, POCO önceki Wi-Fi ağına döndü;
+      5 GHz ve bridged mod denenmedi
 - [x] Bluetooth açılıyor (16 Ara düzeltildi): açılıştan sonra durum ON, adres atanıyor, tarama başlıyor. İki neden vardı:
       (1) HAL hci0'ı rfkill ile engelleyip user channel açıyordu, 7.1 kernel engelli cihazı açmıyor (`-ERFKILL`) -> `scripts/patch_bt_hal.py`;
       (2) yığın Android'e özgü LE komutu (0xfd57) gönderince WCNSS yanlış opcode'la cevap veriyordu -> `bluetooth.core.le.vendor_capabilities.enabled=false`
 - [x] Bluetooth cihaz bulma, eşleşme, kulaklık/ses (20 Ara): POCO X3 NFC (telefon) ve QCY-T13 ile eşleşme doğrulandı; taramada LE cihazları (Xiaomi Smart Band 8, QCY-APP) görüldü; QCY-T13 A2DP (AAC) bağlandı ve ses çalma `bt_a2dp` üzerinden doğrulandı; HFP de bağlanıyor, görüşme/mikrofon sesi denenmedi
-- [~] Hücresel (20 Ara): LTE kaydı ve operatör VODAFONE TR çalışıyor. SIM okuma düzeltildi: birincil SIM UIM slot 2'de
-      (`cards[1]`) görünüyor; `qrild` slot 1'i ve `card-slot-1` provisioning oturumunu okuyordu -> `CARD_IO_ERROR`.
-      Yerel `ril/qrild/android.hardware.radio-service` yaması kart indeksi 1, provisioning slot 2 ve EF_ICCID okumasını
-      primary-GW oturumu (tip 0) kullanacak şekilde değiştiriyor. Android aboneliği ICCID ile ekliyor (`subId=1`,
-      default data/voice/SMS=1), `gsm.sim.state=LOADED`. IMSI hâlâ boş (`getImsiForApp` desteklenmeyen DMS MSISDN'e
-      düşüyor), bu yüzden SIM MCC/MNC boş; qrild veri çağrısı `rmnet_data0` üzerinde IP alıyor ama Android'in varsayılan
-      veri ağı henüz bağlanmıyor (16 Ara'da SIM varken veri VALIDATED/ping ~45 ms idi). Sesli arama: HAL hazır
-      (ahize/mikrofon yolu) ama qrild QMI VOICE (dial/hangup/answer/call list) henüz yok. SMS yok.
+- [x] Hücresel (20 Ara): LTE kaydı (VODAFONE TR / 28602), IMSI/ICCID/abonelik ve mobil veri çalışıyor.
+      `scripts/patch_qrild_sim.py` (pristine qrild -> `ril/qrild/android.hardware.radio-service`) şunları yapıyor:
+      (1) UIM `read_result` TLV'sine 2 baytlık uzunluk öneki için `qmi_tlv_get_array(..., len_size=2)` ve fazladan
+      bayt atlama düzeltmesi (önce ICCID başına `00` ekliyor/son baytı düşürüyordu); (2) `getImsiForApp` içinde
+      EF_IMSI okuma (USIM yolu 3F00/7FFF, dosya 6F07, primary-GW oturum tipi 0, DF_GSM yolu yedeği) ve TS 24.008
+      IMSI BCD çözümü (ilk oktet üst nibble ilk hane + alt nibble OE/parite, sonra nibble-swap BCD, F dolgusu);
+      (3) `select_card` ile dolu UIM kartını (`cards[0]` veya `cards[1]`, applications_n > 0) dinamik seçme,
+      hesaplanan slotu provision etme ve `getIccCardStatus` alanlarını seçilen karta göre doldurma; (4) EF_ICCID
+      okumasında `card-slot-1` yerine primary-GW tip 0. Sonuç: 15 haneli IMSI, `gsm.sim.operator.numeric=28602`,
+      `alpha=Vodafone`, `iso-country=tr`, LTE varsayılan veri ağı `CONNECTED` (`rmnet_data0` IP alıyor). SIM
+      değişimi sonrası ilk açılışta bir kez geçici WDS `get_current_settings` hatası görüldü; radio-hal restart/temiz
+      reboot sonrası tekrarlanmadı. Sesli arama: HAL hazır (ahize/mikrofon yolu) ama qrild QMI VOICE
+      (dial/hangup/answer/call list) henüz yok. SMS yok
+- [x] İkinci SIM yuvası (tek SIM, 20 Ara): `cards[0]`/slot 1 ve `cards[1]`/slot 2 ayrı ayrı takıldığında kart otomatik
+      algılanıyor; her iki slotta da IMSI/ICCID/operatör ve LTE veri çalışıyor. İki SIM aynı anda takıldığında Android
+      tek aktif abonelik görüyor; qrild tek `IRadio.../slot1` örneği sunduğu için eşzamanlı çift SIM (DSDS) yok
+- [ ] VoLTE / VoWiFi (20 Ara): desteklenmiyor. Vendor VINTF manifestinde `android.hardware.radio.ims` yok
+      (`Could not find android.hardware.radio.ims.IRadioIms/slot1 in the VINTF manifest`), Android logu
+      `registerImsRegistrationCallback: registration failed, no ImsService available. Exception: code: 2` veriyor,
+      `persist.sys.phh.ims.caf/floss/sec=false`, Vodafone TR carrier config'inde `carrier_volte_available_bool=false`
+      ve `carrier_wfc_ims_available_bool=false`
 - [x] Modem (MSS): 50 sn'de bir "Watchdog detects stalled initialization" çökmesi düzeldi (16 Ara). Neden: vendor'a
       glibc `libqrtr.so` kopyalanıyordu -> rmtfs/tqftpserv başlayamıyordu -> modem EFS'ini okuyamıyordu. db845c'nin
       bionic libqrtr'ı geri; kullanıcı alanı pd-mapper kapalı (kernel qcom_pd_mapper var). 190 sn'de 0 çökme, modem
       NAS/WDS/UIM/voice/WMS/LOC/IMS servislerini yayınlıyor
-- [x] SIM (20 Ara): kart UIM slot 2'de (`cards[1]`) takılı; qrild slot 1'i okuduğu için `CARD_IO_ERROR` alıyordu.
-      Slot 2 + primary-GW EF_ICCID yamasıyla kart `CARDSTATE_PRESENT/READY` oluyor, ICCID okunuyor ve
-      SubscriptionManager'a `subId=1` ekleniyor (defaultVoice/Data/SMS=1). IMSI okuma henüz yok.
+- [x] SIM (20 Ara): UIM slot 2 (`cards[1]`) ve slot 1 (`cards[0]`) tek tek takılarak doğrulandı; dinamik kart seçimi
+      ile kart `CARDSTATE_PRESENT`/uygulama `READY`, ICCID (`899002930…` / `899002922…`), 15 haneli IMSI
+      (`286020343…` / `286027349…`), `gsm.sim.state=LOADED`, operatör `Vodafone`/`28602`, ülke `tr`,
+      SubscriptionManager aboneliği ve varsayılan data/voice/SMS subscription'ı oluşuyor. Çift SIM aynı anda
+      (DSDS) desteklenmiyor; ayrıntılar için yukarıdaki Hücresel/İkinci SIM yuvası maddelerine bakın.
 - [ ] GPS: GNSS HAL yok
 - [-] NFC, parmak izi: stok yapılandırmada yok (donanımda olmadığı varsayılıyor)
 - [ ] FM radyo: donanım ve stok desteği var (WCN3660B FM, stok DTS `qcom,iris-fm` / APPS_FM SMD portu,

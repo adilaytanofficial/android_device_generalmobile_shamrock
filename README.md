@@ -37,12 +37,12 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Power | Suspend | 🟡 | s2idle only, not measured |
 | Wireless | Wi-Fi 2.4 / 5 GHz | ✅ | WCN3660B confirmed on the phone (IRIS chip ID `0x0400`): 802.11n 1x1 HT40, no 802.11ac/VHT (`iw phy` lists HT20/HT40 only). Measured iperf3: 5 GHz 5640 MHz ~100-104 Mbit/s up / ~119-122 Mbit/s down (150 Mbit/s PHY); 2.4 GHz 2457 MHz ~10-12 Mbit/s up / ~38-53 Mbit/s down (asymmetric). WPA3-SAE on 5 GHz works (connected to `Xiaomi 17` at 5200 MHz, negotiated SAE, not PSK fallback) |
 | Wireless | Bluetooth 4.1 / LE | 🟡 | pairs with phone and earbuds; LE scan works; A2DP playback to QCY-T13 (AAC) verified; HFP connects, call/mic audio not tested |
-| Wireless | Wi-Fi hotspot | 🟡 | not tested |
+| Wireless | Wi-Fi hotspot | ✅ | 2.4 GHz WPA2 SoftAP (hostapd, 2437 MHz); POCO X3 NFC connected, got a DHCP lease and passed ping/DNS to the internet through LTE/`rmnet_data0` (20 Dec); 5 GHz/bridged mode not tested |
 | Cellular | Modem, network registration | ✅ | modem stable (no watchdog crashes) |
-| Cellular | Mobile data | 🟡 | SIM now reads after fixing `ril/qrild` to use UIM slot 2 (`cards[1]`) and read EF_ICCID over the primary-GW provisioning session (`CARD_IO_ERROR` was empty slot 1); Vodafone TR LTE, ICCID and default subId 1 populate. qrild's data call gets an IP on `rmnet_data0`, but Android's default data network is not attached yet (IMSI still empty: `getImsiForApp` falls back to unsupported DMS MSISDN; worked with a SIM on 16 Dec) |
+| Cellular | Mobile data | ✅ | qrild patched (`scripts/patch_qrild_sim.py`): EF_ICCID/EF_IMSI over UIM read_transparent (fixed 2-byte `read_result` length-prefix parser bug; TS 24.008 IMSI decode), dynamic UIM card selection and primary-GW session type 0. IMSI (15 digits), ICCID, `gsm.sim.operator.*` (Vodafone TR 28602) and LTE default data network (`CONNECTED` on `rmnet_data0`) populate on both physical slots tested individually (20 Dec; first SIM-swap boot once hit a transient WDS `get_current_settings` failure, clean boot/radio restart connected) |
 | Cellular | Voice calls, SMS | ❌ | audio path ready, qrild has no QMI voice/SMS yet |
-| Cellular | VoLTE, VoWiFi | ❌ | |
-| Cellular | Dual SIM (second slot) | 🟡 | not tested |
+| Cellular | VoLTE, VoWiFi | ❌ | no IMS HAL/service: vendor VINTF has no `android.hardware.radio.ims`, Android logs `registerImsRegistrationCallback: ... no ImsService available`, carrier config has `carrier_volte_available_bool=false` / `carrier_wfc_ims_available_bool=false` (20 Dec) |
+| Cellular | Dual SIM (second slot) | ✅ | single SIM is auto-detected in either physical slot (`cards[0]`/slot 1 and `cards[1]`/slot 2 tested individually, 20 Dec); two SIMs are not active simultaneously (DSDS not implemented; qrild exposes only one `IRadio.../slot1` instance) |
 | Audio | Speaker, earpiece, microphone | ✅ | |
 | Audio | Headphones / headset mic | 🟡 | paths written, jack detected, not tested with headphones |
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
@@ -99,6 +99,8 @@ patches in `patches/mesa/` (apply in order to a clean mesa-26.2.6 with `patch -p
 | `build/plat_file_contexts` | platform SELinux file contexts used to label the vendor image |
 
 The RIL (`ril/qrild`) is not included; without it `build_vendor.sh` builds without the radio HAL.
+The SIM/IMSI/dynamic-slot binary patch for the pristine qrild `android.hardware.radio-service` is
+`scripts/patch_qrild_sim.py <original-service> <out>`.
 
 ## Flash
 
