@@ -116,7 +116,7 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [ ] Arka kamera: kernel'de CAMSS + imx258 var, Android kamera HAL'i yok (0 kamera)
 - [ ] Ön kamera: sensör kernel'de algılanmamış
 - [ ] Fener (flash LED): `white:flash` LED'leri kernel'de var; Android feneri kamera HAL'i ister
-- [~] Video oynatma: yalnızca yazılım codec'leri (c2 software); Venus donanım çözücü cihazı yok
+- [x] Video donanım hızlandırma (21 Ara): MSM8952 Venus (HFI 1xx, firmware VIDEO.VE.1.10-00058) mainline kernel'e eklendi (`venus` DTS düğümü, `gcc-msm8952` saat/GDSC düzeltmeleri, `msm8952` Venus kaynağı, 2 vcodec core, HFI 1xx H.264 transform 8x8 atlama, HEVC decode kaydı, H.264+HEVC decoder / H.264 encoder). Android tarafında Android 11 `external/v4l2_codec2` HAL'i (kaynak yaması `patches/v4l2_codec2/0001-shamrock-venus-codec2-support.patch`, derleme/staging `device/shamrock_vendor/v4l2_codec2/`) kullanılıyor: encoder/decoder MMAP+CPU copy (Venus NV12 padding'i ve gralloc DMABUF uyumsuzluğu nedeniyle), CSD'nin ilk kareye eklenmesi, A15 uyumlu decoder blok havuzu/parametreleri ve drain düzeltmesi. Android 15 istemcisi için `/dev/ion -> /dev/dma_heap/system` symlink'i ve `debug.stagefright.c2-poolmask=851968` ayarı eklendi. MediaCodec NDK testleri (21 Ara, 320x240): `c2.v4l2.avc.encoder` 4 kare + 33 bayt CSD, `c2.v4l2.avc.decoder` 2 kare + EOS, `c2.v4l2.hevc.decoder` 5 kare + EOS; cihaz testler boyunca canlı kaldı. Donanım H.265 encode desteklemiyor; VP8/VP9 reklam edilmiyor. Ayrıntılar: `docs/VIDEO-STATUS.md`
 
 ## Sensörler
 - [x] İvmeölçer, jiroskop, manyetometre, yakınlık: Android'de görünüyor (16 Ara). Sensörler ADSP'de (SMGR, QMI 256);

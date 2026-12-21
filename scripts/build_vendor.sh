@@ -194,6 +194,17 @@ GH=$W/device/shamrock_vendor/gnss
 install -m 0755 "$GH/out/android.hardware.gnss-service.example" "$OUT/bin/hw/"
 cp "$GH/android.hardware.gnss-service.shamrock.rc" "$OUT/etc/init/"
 cp "$GH/android.hardware.gnss-service.shamrock.xml" "$OUT/etc/vintf/manifest/"
+# V4L2 Codec2 HAL (Android 11 HAL with private A11 libs isolated as c2p_*)
+V4L2=$W/device/shamrock_vendor/v4l2_codec2/hal
+install -m 0755 "$V4L2/bin/android.hardware.media.c2@1.0-service-v4l2" "$OUT/bin/hw/"
+install -m 0644 "$V4L2"/lib/*.so "$OUT/lib/"
+mkdir -p "$OUT/etc/seccomp_policy" "$OUT/etc/vintf/manifest"
+install -m 0644 "$V4L2/etc/init/android.hardware.media.c2@1.0-service-v4l2.rc" "$OUT/etc/init/"
+install -m 0644 "$V4L2/etc/media_codecs_c2.xml" "$OUT/etc/"
+install -m 0644 "$V4L2/etc/seccomp_policy/android.hardware.media.c2@1.1-default-seccomp_policy" "$OUT/etc/seccomp_policy/"
+install -m 0644 "$V4L2/etc/seccomp_policy/codec2.vendor.ext.policy" "$OUT/etc/seccomp_policy/"
+install -m 0644 "$V4L2/etc/vintf/manifest/android.hardware.media.c2@1.0-service-v4l2.xml" "$OUT/etc/vintf/manifest/"
+echo '/vendor/bin/hw/android\.hardware\.media\.c2@1\.0-service-v4l2		u:object_r:mediacodec_exec:s0' >> "$OUT/etc/selinux/vendor_file_contexts"
 # Keep db845c's bionic libqrtr.so: ril/qrild/sysroot/lib64/libqrtr.so is a glibc build (needs libc.so.6)
 # and copying it over broke rmtfs/tqftpserv/pd-mapper -> no modem EFS -> modem watchdog
 # "stalled initialization" every ~50 s. qrild's radio-service wants the .so.1 name.
