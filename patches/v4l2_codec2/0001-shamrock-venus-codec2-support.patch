@@ -261,7 +261,8 @@ index a09fcc4..058b950 100644
          addParameter(DefineParam(mProfileLevel, C2_PARAMKEY_PROFILE_LEVEL)
 @@ -248,9 +294,9 @@ V4L2DecodeInterface::V4L2DecodeInterface(const std::string& name,
      const C2Allocator::id_t inputAllocators[] = {secureMode ? V4L2AllocatorId::SECURE_LINEAR
-                                                             : C2PlatformAllocatorStore::BLOB};
+-                                                            : C2PlatformAllocatorStore::BLOB};
++                                                            : C2PlatformAllocatorStore::ION};
  
 -    const C2Allocator::id_t outputAllocators[] = {V4L2AllocatorId::V4L2_BUFFERPOOL};
 +    const C2Allocator::id_t outputAllocators[] = {C2PlatformAllocatorStore::GRALLOC};
@@ -1003,16 +1004,16 @@ index ab2230e..60a3e3e 100644
 -    c2_status_t status = GetCodec2BlockPool(poolId, shared_from_this(), &mOutputBlockPool);
 -    if (status != C2_OK || !mOutputBlockPool) {
 -        ALOGE("Failed to get output block pool, error: %d", status);
-+    // Use a local basic linear block pool backed by gralloc BLOB allocations.
-+    // Blocks from C2BasicLinearBlockPool have no buffer-pool metadata, so they
-+    // are transferred to the framework as native handles instead of via the
-+    // Android 11 HIDL bufferpool protocol (which is incompatible with newer
-+    // AIDL/Codec2 clients).
++    // Use a local basic linear block pool backed by ION/DMA-BUF heap
++    // allocations. Blocks from C2BasicLinearBlockPool have no buffer-pool
++    // metadata, so they are transferred to the framework as native handles
++    // instead of via the Android 11 HIDL bufferpool protocol (which is
++    // incompatible with newer AIDL/Codec2 clients).
 +    std::shared_ptr<C2AllocatorStore> allocatorStore = GetCodec2PlatformAllocatorStore();
 +    std::shared_ptr<C2Allocator> allocator;
-+    c2_status_t status = allocatorStore->fetchAllocator(C2PlatformAllocatorStore::BLOB, &allocator);
++    c2_status_t status = allocatorStore->fetchAllocator(C2PlatformAllocatorStore::ION, &allocator);
 +    if (status != C2_OK || !allocator) {
-+        ALOGE("Failed to get BLOB allocator, error: %d", status);
++        ALOGE("Failed to get ION allocator, error: %d", status);
          return false;
      }
 +    mOutputBlockPool = std::make_shared<C2BasicLinearBlockPool>(allocator);
@@ -1234,3 +1235,14 @@ index 8942866..02e247b 100644
      ret.push_back(GetTraits(V4L2ComponentName::kVP8Decoder));
      ret.push_back(GetTraits(V4L2ComponentName::kVP8SecureDecoder));
      ret.push_back(GetTraits(V4L2ComponentName::kVP9Decoder));
+diff --git a/components/V4L2EncodeInterface.cpp b/components/V4L2EncodeInterface.cpp
+--- a/components/V4L2EncodeInterface.cpp
++++ b/components/V4L2EncodeInterface.cpp
+@@ -29,7 +29,7 @@
+ constexpr C2BlockPool::local_id_t kDefaultOutputBlockPool = C2BlockPool::BASIC_LINEAR;
+ // Default input and output allocators.
+ constexpr C2Allocator::id_t kDefaultInputAllocator = C2PlatformAllocatorStore::GRALLOC;
+-constexpr C2Allocator::id_t kDefaultOutputAllocator = C2PlatformAllocatorStore::BLOB;
++constexpr C2Allocator::id_t kDefaultOutputAllocator = C2PlatformAllocatorStore::ION;
+ 
+ // The default output framerate in frames per second.
