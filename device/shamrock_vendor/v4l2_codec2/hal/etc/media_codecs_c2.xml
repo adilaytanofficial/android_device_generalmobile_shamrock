@@ -1,0 +1,9 @@
+<MediaCodecs>
+    <Decoders>
+        <MediaCodec name="c2.v4l2.avc.decoder" type="video/avc" />
+        <MediaCodec name="c2.v4l2.hevc.decoder" type="video/hevc" />
+    </Decoders>
+    <Encoders>
+        <MediaCodec name="c2.v4l2.avc.encoder" type="video/avc" />
+    </Encoders>
+</MediaCodecs>
