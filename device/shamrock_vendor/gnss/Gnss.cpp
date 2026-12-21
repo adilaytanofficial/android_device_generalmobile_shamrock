@@ -102,6 +102,7 @@ constexpr uint8_t kQmiLocSessionId = 1;
 
 // QMI LOC v02 message IDs
 constexpr uint16_t kQmiLocRegEventsReq = 0x21;
+constexpr uint16_t kQmiLocInjectUtcTimeReq = 0x38;
 constexpr uint16_t kQmiLocSetEngineLockReq = 0x3a;
 constexpr uint16_t kQmiLocSetNmeaTypesReq = 0x3e;
 constexpr uint16_t kQmiLocSetOperationModeReq = 0x4a;
@@ -141,6 +142,24 @@ uint32_t rd32(const uint8_t* p) {
     uint32_t v;
     std::memcpy(&v, p, sizeof(v));
     return le32toh(v);
+}
+
+uint64_t realtimeMs() {
+    timespec ts{};
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return static_cast<uint64_t>(ts.tv_sec) * 1000ull +
+           static_cast<uint64_t>(ts.tv_nsec) / 1000000ull;
+}
+
+uint64_t elapsedRealtimeMs() {
+#ifdef CLOCK_BOOTTIME
+    timespec ts{};
+    clock_gettime(CLOCK_BOOTTIME, &ts);
+    return static_cast<uint64_t>(ts.tv_sec) * 1000ull +
+           static_cast<uint64_t>(ts.tv_nsec) / 1000000ull;
+#else
+    return realtimeMs();
+#endif
 }
 
 uint64_t rd64(const uint8_t* p) {
@@ -592,7 +611,19 @@ class Gnss : public BnGnss {
         return ndk::ScopedAStatus::ok();
     }
 
-    ndk::ScopedAStatus injectTime(int64_t, int64_t, int32_t) override {
+    ndk::ScopedAStatus injectTime(int64_t timeMs, int64_t timeReferenceMs,
+                                  int32_t uncertaintyMs) override {
+        if (timeMs <= 0) return ndk::ScopedAStatus::ok();
+        int64_t utc = timeMs;
+        if (timeReferenceMs > 0) {
+            int64_t elapsed = static_cast<int64_t>(elapsedRealtimeMs());
+            if (elapsed > timeReferenceMs) utc += elapsed - timeReferenceMs;
+        }
+        if (utc < 1000000000000LL) return ndk::ScopedAStatus::ok();
+        std::lock_guard<std::mutex> lock(lock_);
+        pendingTimeInject_ = true;
+        pendingTimeUtcMs_ = static_cast<uint64_t>(utc);
+        pendingTimeUncMs_ = uncertaintyMs > 0 ? static_cast<uint32_t>(uncertaintyMs) : 1000u;
         return ndk::ScopedAStatus::ok();
     }
 
@@ -865,6 +896,16 @@ class Gnss : public BnGnss {
         return true;
     }
 
+    bool injectUtcTimeLocked(uint64_t utcMs, uint32_t uncertaintyMs) {
+        std::vector<uint8_t> tlvs;
+        addTlvLe(&tlvs, 0x01, static_cast<uint64_t>(utcMs));
+        addTlvLe(&tlvs, 0x02, static_cast<uint32_t>(uncertaintyMs));
+        if (!sendQmiLocked(kQmiLocInjectUtcTimeReq, tlvs)) return false;
+        ALOGI("QMI LOC inject UTC time=%llu ms unc=%u ms",
+              static_cast<unsigned long long>(utcMs), uncertaintyMs);
+        return true;
+    }
+
     bool setEngineLockNoneLocked() {
         std::vector<uint8_t> tlvs;
         // eQMI_LOC_LOCK_NONE_V02 == 1.  The modem boots with a test/MT lock,
@@ -886,8 +927,8 @@ class Gnss : public BnGnss {
 
     bool setNmeaTypesLocked() {
         std::vector<uint8_t> tlvs;
-        // GGA | RMC | GSV | GSA | VTG.  The modem's default omits GSV.
-        addTlvLe(&tlvs, 0x01, uint32_t{0x1f});
+        // GGA | RMC | GSV | GSA | VTG plus GLGSV/GNGSA/GNGNS (0x39f).
+        addTlvLe(&tlvs, 0x01, uint32_t{0x39f});
         if (!sendQmiLocked(kQmiLocSetNmeaTypesReq, tlvs)) return false;
         ALOGI("QMI LOC enable NMEA GGA/RMC/GSV/GSA/VTG");
         return true;
@@ -1306,6 +1347,8 @@ class Gnss : public BnGnss {
                 usleep(50000);
                 (void)setOperationModeLocked();
                 usleep(10000);
+                injectUtcTimeLocked(realtimeMs(), 1000);
+                usleep(10000);
                 (void)setNmeaTypesLocked();
                 if (registerEventsLocked() && startSessionLocked()) {
                     sessionStarted = true;
@@ -1323,6 +1366,19 @@ class Gnss : public BnGnss {
             }
 
             if (qrtrFd_ >= 0) {
+                bool inject = false;
+                uint64_t injectUtc = 0;
+                uint32_t injectUnc = 1000;
+                {
+                    std::lock_guard<std::mutex> lock(lock_);
+                    if (pendingTimeInject_) {
+                        pendingTimeInject_ = false;
+                        inject = true;
+                        injectUtc = pendingTimeUtcMs_;
+                        injectUnc = pendingTimeUncMs_;
+                    }
+                }
+                if (inject) injectUtcTimeLocked(injectUtc, injectUnc);
                 pollfd pfd{qrtrFd_, POLLIN, 0};
                 int pr = poll(&pfd, 1, 50);
                 if (pr > 0) {
@@ -1363,6 +1419,9 @@ class Gnss : public BnGnss {
     std::shared_ptr<IGnssCallback> callback_;
     int minIntervalMs_ = 1000;
     int recurrence_ = 1;  // QMI periodic
+    bool pendingTimeInject_ = false;
+    uint64_t pendingTimeUtcMs_ = 0;
+    uint32_t pendingTimeUncMs_ = 1000;
 
     std::atomic<bool> active_{false};
     std::atomic<bool> running_{true};
