@@ -102,6 +102,7 @@ constexpr uint8_t kQmiLocSessionId = 1;
 
 // QMI LOC v02 message IDs
 constexpr uint16_t kQmiLocRegEventsReq = 0x21;
+constexpr uint16_t kQmiLocSetEngineLockReq = 0x3a;
 constexpr uint16_t kQmiLocSetNmeaTypesReq = 0x3e;
 constexpr uint16_t kQmiLocSetOperationModeReq = 0x4a;
 constexpr uint16_t kQmiLocStartReq = 0x22;
@@ -253,6 +254,10 @@ GnssConstellationType qmiSystemToConstellation(uint32_t system) {
             return GnssConstellationType::GLONASS;
         case 6:  // BDS
             return GnssConstellationType::BEIDOU;
+        case 7:  // QZSS
+            return GnssConstellationType::QZSS;
+        case 8:  // IRNSS / NavIC
+            return GnssConstellationType::IRNSS;
         default:
             return GnssConstellationType::UNKNOWN;
     }
@@ -860,6 +865,16 @@ class Gnss : public BnGnss {
         return true;
     }
 
+    bool setEngineLockNoneLocked() {
+        std::vector<uint8_t> tlvs;
+        // eQMI_LOC_LOCK_NONE_V02 == 1.  The modem boots with a test/MT lock,
+        // which suppresses normal satellite tracking.
+        addTlvLe(&tlvs, 0x01, uint32_t{1});
+        if (!sendQmiLocked(kQmiLocSetEngineLockReq, tlvs)) return false;
+        ALOGI("QMI LOC clear engine lock");
+        return true;
+    }
+
     bool setOperationModeLocked() {
         std::vector<uint8_t> tlvs;
         // eQMI_LOC_OPER_MODE_STANDALONE_V02 == 4
@@ -1108,9 +1123,16 @@ class Gnss : public BnGnss {
                 if (constellation == GnssConstellationType::UNKNOWN) continue;
 
                 int32_t outSvid = svid;
-                // QMI reports BeiDou SVs as 201..237; Android expects 1..63.
+                // QMI uses offset SV numbering for some constellations;
+                // Android expects the bare 1..N satellite numbers reported by HALs.
                 if (constellation == GnssConstellationType::BEIDOU && outSvid > 200) {
                     outSvid -= 200;
+                } else if (constellation == GnssConstellationType::GALILEO && outSvid > 300) {
+                    outSvid -= 300;
+                } else if (constellation == GnssConstellationType::QZSS && outSvid > 192) {
+                    outSvid -= 192;
+                } else if (constellation == GnssConstellationType::IRNSS && outSvid > 400) {
+                    outSvid -= 400;
                 }
 
                 IGnssCallback::GnssSvInfo sv{};
@@ -1182,12 +1204,15 @@ class Gnss : public BnGnss {
     }
 
     void handleQmiResponse(const uint8_t* pkt, size_t len) {
+        QmiHeader h{};
+        if (len >= sizeof(h)) std::memcpy(&h, pkt, sizeof(h));
         forEachTlv(pkt, len, [&](const TlvView& t) {
             if (t.id == 0x02 && t.len >= 4) {
                 uint16_t result = rd16(t.data);
                 uint16_t error = rd16(t.data + 2);
                 if (result != 0) {
-                    ALOGW("QMI response error result=%u error=%u", result, error);
+                    ALOGW("QMI response error msg=0x%x txn=%u result=%u error=%u",
+                          le16toh(h.msg), le16toh(h.txn), result, error);
                 }
             }
         });
@@ -1274,7 +1299,13 @@ class Gnss : public BnGnss {
                     usleep(200000);
                     continue;
                 }
+                (void)setEngineLockNoneLocked();
+                // Let the modem finish the engine-lock transition before
+                // queueing configuration requests; pipelined LOC requests can
+                // be rejected while the engine is resetting.
+                usleep(50000);
                 (void)setOperationModeLocked();
+                usleep(10000);
                 (void)setNmeaTypesLocked();
                 if (registerEventsLocked() && startSessionLocked()) {
                     sessionStarted = true;

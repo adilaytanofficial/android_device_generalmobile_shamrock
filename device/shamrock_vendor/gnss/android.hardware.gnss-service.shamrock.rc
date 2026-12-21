@@ -3,4 +3,5 @@ service vendor.gnss-shamrock /vendor/bin/hw/android.hardware.gnss-service.exampl
     class hal
     user root
     group system
+    interface aidl android.hardware.gnss.IGnss/default
     capabilities BLOCK_SUSPEND
