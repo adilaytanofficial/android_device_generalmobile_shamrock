@@ -44,7 +44,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Cellular | VoLTE, VoWiFi | ❌ | no IMS HAL/service: vendor VINTF has no `android.hardware.radio.ims`, Android logs `registerImsRegistrationCallback: ... no ImsService available`, carrier config has `carrier_volte_available_bool=false` / `carrier_wfc_ims_available_bool=false` (20 Dec) |
 | Cellular | Dual SIM (DSDS) | 🟡 | both physical slots and two logical subscriptions work simultaneously (`/slot1` + `/slot2`, subIds 2/3); single-SIM auto-detect in either physical slot still works. SIM1 data is verified; SIM2 data connects/validates and `curl` works, but the slot-1 WDS bind subscription and SIM1 <-> SIM2 data switching still need verification. See `docs/CELLULAR-DSDS-STATUS.md` |
 | Audio | Speaker, earpiece, microphone | ✅ | |
-| Audio | Headphones / headset mic | 🟡 | paths written, jack detected, not tested with headphones |
+| Audio | Headphones / headset mic | 🟡 | headphone output and jack detection verified (JBL Tune 160, test tone heard); headset mic/remote not detected yet (manual ADC2 capture silent). See `docs/AUDIO-HEADSET-STATUS.md` |
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
 | Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
 | Media | Video playback | 🟡 | software codecs only; hardware H.264 / H.265 (Venus) not enabled yet |

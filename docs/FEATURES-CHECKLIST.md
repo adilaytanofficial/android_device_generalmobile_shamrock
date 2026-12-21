@@ -102,7 +102,14 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
 - [x] Mikrofon (16 Ara): Android kaydı çalışıyor (AAudio -> audioserver -> shamrock HAL, `builtin_mic` yolu). db845c HAL yanlış PCM aygıtı (3) ve 32 bit format kullanıyordu; pcm 1 + S16_LE yapıldı. Hoparlör tonu sırasında rms 3 -> 60
 - [x] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA); kullanıcı kulakla duydu
 - [~] Arama sesi (16 Ara): HAL `IN_CALL` modunda pmOS q6voiced gibi VoiceMMode1'i (pcm 6) açıyor, `voice-call` yolu (PRI_MI2S_RX Voice Mixer + VoiceMMode1 Capture TERT_MI2S_TX) + ahize/hoparlör/kulaklık ve mikrofon yolu. Arama sesi seviyesi RX dijital kazançla (-30..0 dB), mikrofon kapatma TX1 ile. Doğrudan HAL testiyle doğrulandı; SIM olmadığı için gerçek aramada denenmedi
-- [~] Kulaklık (16 Ara): `headphones` / `speaker-and-headphones` yolları (stok: HPHL+HPHR -> TPA6130A2, ses 63) ve `headset_mic` (ADC2/INP2) yazıldı; jak, giriş olayı ile algılanıyor (overlay `config_useDevInputEventForAudioJack`). Kulaklık takılarak denenmedi
+- [~] Kulaklık (21 Ara): `headphones` yolu ve jak algılama çalışıyor: JBL Tune 160 (kablolu 3.5 mm TRRS)
+      takılınca `SW_HEADPHONE_INSERT` geliyor, `Headphone Jack: On` oluyor, 440 Hz test tonu kulaklıkta duyuldu.
+      **Headset mikrofonu çalışmıyor:** `SW_MICROPHONE_INSERT` hiç gelmiyor, Android `headphone (type 0x8)` /
+      `Mic Jack: Off` görüyor, kumanda tuşu giriş olayı üretmiyor; manuel `headset_mic` (ADC2/INP2) kaydı sessiz
+      (RMS ~1.6), dahili mikrofon aynı yolla normal (RMS ~21.8). DTB'ye MBHC threshold'ları + micbias 2800 mV
+      eklendi ve yeni DTB flash'landı, cross-conn GPIO 63 elle denendi; sonuç değişmedi. Kulaklık mikrofonu başka
+      bir combo-jaklı cihazda doğrulanıp kernel PM8950 MBHC sürücüsüne bakılacak. Ayrıntılar:
+      `docs/AUDIO-HEADSET-STATUS.md`
 - [~] Bluetooth ses (20 Ara): QCY-T13 A2DP (AAC) üzerinden kayıt/müzik çalma doğrulandı (aktif çıkış `bt_a2dp`); HFP bağlı ama SCO/görüşme sesi denenmedi
 
 ## Kamera ve medya
