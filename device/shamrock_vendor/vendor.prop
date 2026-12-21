@@ -73,6 +73,7 @@ persist.sys.sf.color_saturation=1.0
 # Dual SIM (DSDS): two physical SIM slots, two logical modems.
 persist.radio.multisim.config=dsds
 
-# V4L2 Codec2 HAL (Android 11) hands out gralloc BLOB buffers for linear blocks;
-# Android 15's client defaults to ION|BUFFERQUEUE without the BLOB bit.
-debug.stagefright.c2-poolmask=851968
+# Use DMA-BUF heap/ION linear buffers for both the A11 V4L2 Codec2 HAL and
+# Android 15 software codecs (avoids the BLOB IPC issue in media.swcodec).
+debug.stagefright.c2-poolmask=327680
+debug.c2.use_dmabufheaps=1

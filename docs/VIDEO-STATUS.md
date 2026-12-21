@@ -36,6 +36,10 @@ Android 15 GSI, 21 December 2026.
     capture (bitstream), with capture buffers queued before STREAMON.
   - Decoder input uses MMAP+copy; decoder output uses MMAP capture buffers
     copied into client `C2GraphicBlock`s from a basic GRALLOC pool.
+  - Linear input/output allocators use `C2PlatformAllocatorStore::ION`
+    (DMA-BUF heap). `0002-android11-dmabuf-heap-compat.patch` teaches the A11
+    `C2AllocatorIon` to import DMA-BUF heap fds directly and to allocate from
+    `/dev/dma_heap/system` via `DMA_HEAP_IOCTL_ALLOC`.
   - Venus HFI 1xx does not progress when SPS/PPS is sent in a separate CSD-only
     input buffer; the HAL accumulates all CSD works (MediaCodec sends SPS and
     PPS as separate CSD works) and prepends them together to the first frame.
@@ -47,11 +51,13 @@ Android 15 GSI, 21 December 2026.
   - Android 15 client compatibility: decoder exposes the extra interface
     parameters modern clients query (`component.kind/domain`, reorder/delay
     hints) and the HAL advertises standard GRALLOC output allocation.
-- Android 15's Codec2 client checks `/dev/ion`: without it, it takes the
-  DMA-BUF-heaps mapping path and rejects the A11 HAL's gralloc BLOB handles
-  with `C2_BAD_VALUE (22)`. `init.shamrock.rc` creates
-  `/dev/ion -> /dev/dma_heap/system`; `vendor.prop` sets
-  `debug.stagefright.c2-poolmask=851968` so the client picks the BLOB allocator.
+- `init.shamrock.rc` creates `/dev/ion -> /dev/dma_heap/system` for the A11
+  `C2AllocatorIon` compatibility path. `vendor.prop` sets
+  `debug.stagefright.c2-poolmask=327680` (ION+BUFFERQUEUE, no BLOB) and
+  `debug.c2.use_dmabufheaps=1`, so both the A11 HAL and Android 15 software
+  codecs (including `c2.android.aac.decoder` in `media.swcodec`) use DMA-BUF
+  heap linear blocks. This removes the earlier BLOB-related
+  `queueCSDInputBuffer` / `Invalid rect info in C2GraphicBlock` AAC failure.
 
 ## Test results (MediaCodec NDK, 320x240)
 
@@ -61,14 +67,19 @@ Android 15 GSI, 21 December 2026.
   320x240 color-format 19), EOS.
 - `c2.v4l2.hevc.decoder`: 5 decoded frames (115200 bytes each), EOS.
 
-## Gallery Surface playback (21 December 2026)
+## Gallery Surface + audio playback (21 December 2026)
 
-- Generated a 1920x1080, 15 s, 30 fps H.264 High profile 4.2 (~14.6 Mbit/s)
-  test video (`/sdcard/Movies/venus_1080p_h264.mp4`, MediaStore id 39).
-- Opened it in Lineage Gallery (`org.lineageos.glimpse/.ViewActivity`):
-  `c2.v4l2.avc.decoder` allocates 10 output buffers at 1920x1088
-  (stride 1920), renders visible frames through the SurfaceView layer and
-  completes the full 15 s playback without HAL errors or a reboot.
+- Verified 1920x1080 H.264 playback through `c2.v4l2.avc.decoder` in Lineage
+  Gallery (`org.lineageos.glimpse/.ViewActivity`): 10 output buffers at
+  1920x1088 (stride 1920), visible SurfaceView frames, no HAL errors.
+- Verified audio + video playback with Big Buck Bunny 1080p trailer (H.264
+  Main 4.0, AAC LC stereo 48 kHz) and Sintel 1080p trailer (H.264 High 5.0,
+  AAC LC stereo 48 kHz). `c2.android.aac.decoder` reconfigures to 48 kHz
+  stereo and AudioFlinger shows an active 48 kHz stereo track for Gallery.
+- Re-verified MediaCodec NDK tests: `c2.v4l2.avc.encoder` 4 frames + 33-byte
+  CSD + EOS, `c2.v4l2.avc.decoder` 4 frames (including encoded output fed
+  back), `c2.v4l2.hevc.decoder` 5 frames, all EOS, with the ION/DMA-BUF heap
+  allocator path.
 
 `media_codecs_c2.xml` advertises only `c2.v4l2.avc.decoder`,
 `c2.v4l2.hevc.decoder` and `c2.v4l2.avc.encoder`; VP8/VP9 are not advertised.
@@ -76,7 +87,4 @@ Android 15 GSI, 21 December 2026.
 ## Not done / limitations
 
 - HEVC encode is not supported by this MSM8952 Venus firmware and is blacklisted.
-- Audio + video MP4 playback fails in the Android 15 software AAC decoder
-  (`c2.android.aac.decoder`) with a CSD / `Invalid rect info in C2GraphicBlock`
-  error, unrelated to Venus; the verified Gallery playback file is video-only.
 - Secure (DRM) decode is not configured.

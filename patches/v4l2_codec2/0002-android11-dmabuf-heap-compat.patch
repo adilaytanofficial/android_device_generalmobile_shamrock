@@ -1,0 +1,89 @@
+diff --git a/frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp b/frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp
+--- a/frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp
++++ b/frameworks/av/media/codec2/vndk/C2AllocatorIon.cpp
+@@ -18,12 +18,17 @@
+ #define LOG_TAG "C2AllocatorIon"
+ #include <utils/Log.h>
+ 
++#include <fcntl.h>
++#include <limits.h>
+ #include <list>
+-
+-#include <ion/ion.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/ioctl.h>
+ #include <sys/mman.h>
+ #include <unistd.h> // getpagesize, size_t, close, dup
+ 
++#include <ion/ion.h>
++
+ #include <C2AllocatorIon.h>
+ #include <C2Buffer.h>
+ #include <C2Debug.h>
+@@ -34,6 +39,33 @@
+ 
+ namespace {
+     constexpr size_t USAGE_LRU_CACHE_SIZE = 1024;
++
++    struct DmaHeapAllocationData {
++        uint64_t len;
++        uint32_t fd;
++        uint32_t fd_flags;
++        uint64_t heap_flags;
++    };
++
++    constexpr unsigned int DMA_HEAP_IOC_MAGIC = 'H';
++    constexpr unsigned int DMA_HEAP_IOCTL_ALLOC_CMD = 0x0;
++    constexpr unsigned long DMA_HEAP_IOCTL_ALLOC =
++        _IOWR(DMA_HEAP_IOC_MAGIC, DMA_HEAP_IOCTL_ALLOC_CMD, DmaHeapAllocationData);
++
++    // Android 15 uses DMA-BUF heap fds with the legacy C2HandleIon layout. Detect
++    // when /dev/ion is backed by a dma_heap node so import/allocate can bypass
++    // legacy ION ioctls and use the shared dma-buf fd directly.
++    bool isDmaHeapFd(int fd) {
++        char linkPath[64];
++        char target[PATH_MAX];
++        snprintf(linkPath, sizeof(linkPath), "/proc/self/fd/%d", fd);
++        ssize_t len = readlink(linkPath, target, sizeof(target) - 1);
++        if (len <= 0) {
++            return false;
++        }
++        target[len] = '\0';
++        return strstr(target, "dma_heap") != nullptr;
++    }
+ }
+ 
+ /* size_t <=> int(lo), int(hi) conversions */
+@@ -363,6 +395,9 @@
+ C2AllocationIon::Impl *C2AllocationIon::Impl::Import(int ionFd, size_t capacity, int bufferFd,
+         C2Allocator::id_t id) {
+     int ret = 0;
++    if (isDmaHeapFd(ionFd)) {
++        return new ImplV2(ionFd, capacity, bufferFd, id, ret);
++    }
+     if (ion_is_legacy(ionFd)) {
+         ion_user_handle_t buffer = -1;
+         ret = ion_import(ionFd, bufferFd, &buffer);
+@@ -379,6 +414,21 @@
+     size_t alignedSize = align == 0 ? size : (size + align - 1) & ~(align - 1);
+     int ret;
+ 
++    if (isDmaHeapFd(ionFd)) {
++        DmaHeapAllocationData data = {
++            static_cast<uint64_t>(alignedSize), 0, O_RDWR | O_CLOEXEC, 0
++        };
++        ret = ioctl(ionFd, DMA_HEAP_IOCTL_ALLOC, &data);
++        int err = 0;
++        if (ret < 0) {
++            err = errno;
++            ALOGE("dma_heap allocation failed: %s", strerror(err));
++        } else {
++            bufferFd = data.fd;
++        }
++        return new ImplV2(ionFd, alignedSize, bufferFd, id, err);
++    }
++
+     if (ion_is_legacy(ionFd)) {
+         ret = ion_alloc(ionFd, alignedSize, align, heapMask, flags, &buffer);
+         ALOGV("ion_alloc(ionFd = %d, size = %zu, align = %zu, prot = %d, flags = %d) "

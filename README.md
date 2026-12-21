@@ -47,7 +47,7 @@ Tested on the phone (LineageOS 24.0 GSI, kernel 7.1.3), December 2026.
 | Audio | Headphones / headset mic | 🟡 | headphone output and jack detection verified (JBL Tune 160, test tone heard); headset mic/remote not detected yet (manual ADC2 capture silent). See `docs/AUDIO-HEADSET-STATUS.md` |
 | Sensors | Accelerometer, gyro, magnetometer, proximity, light | ✅ | via ADSP (SMGR) |
 | Camera | Rear / front camera, flash | ❌ | kernel has CAMSS + imx258 (SoC has a dual ISP), no camera HAL |
-| Media | Hardware video decode/encode (Venus) | ✅ | mainline Venus H.264/H.265 decode + H.264 encode via Android 11 v4l2 Codec2 HAL (`device/shamrock_vendor/v4l2_codec2`, source patch in `patches/v4l2_codec2/`). MediaCodec tests at 320x240: H.264 2-frame decode, HEVC 5-frame decode, H.264 4-frame encode + CSD; 1080p H.264 shown on Surface in Gallery; see `docs/VIDEO-STATUS.md` |
+| Media | Hardware video decode/encode (Venus) | ✅ | mainline Venus H.264/H.265 decode + H.264 encode via Android 11 v4l2 Codec2 HAL (`device/shamrock_vendor/v4l2_codec2`, source patch in `patches/v4l2_codec2/`). MediaCodec tests at 320x240: H.264 2-frame decode, HEVC 5-frame decode, H.264 4-frame encode + CSD; 1080p H.264 + stereo AAC playback in Gallery; see `docs/VIDEO-STATUS.md` |
 | Other | GPS / GLONASS / BeiDou / Galileo | 🟡 | AIDL V7 GNSS HAL (`device/shamrock_vendor/gnss`) talks QMI LOC (service 0x10) over QRTR; standalone, no SIM/data required. NMEA/session callbacks and Android 17 `gps provider` verified; open-sky satellite fix test pending. See `docs/GNSS-STATUS.md` |
 | Other | FM radio | ❌ | hardware and stock support exist (`radio-iris`, `qcom,iris-fm`, APPS_FM SMD port, needs wired headset antenna), but mainline 7.1.3 has no `radio-iris` driver/DT node and there is no `/dev/radio0` |
 | Other | Vibration | ✅ | AIDL vibrator HAL drives spmi_haptics FF_RUMBLE; 1.5 s test felt on the phone (20 Dec) |
@@ -86,9 +86,11 @@ Mesa (optional, the db845c base already ships one): `NDK=/path/to/android-ndk-r2
 patches in `patches/mesa/` (apply in order to a clean mesa-26.2.6 with `patch -p1`).
 
 The Venus V4L2 Codec2 HAL is built from Android 11's `external/v4l2_codec2`:
-apply `patches/v4l2_codec2/0001-shamrock-venus-codec2-support.patch` in an
-Android 11 tree and run `PIXELOS=<tree> device/shamrock_vendor/v4l2_codec2/build.sh`
-to refresh the tracked prebuilt in `device/shamrock_vendor/v4l2_codec2/hal/`.
+apply `patches/v4l2_codec2/0002-android11-dmabuf-heap-compat.patch` from the
+Android 11 root, then `patches/v4l2_codec2/0001-shamrock-venus-codec2-support.patch`
+in `external/v4l2_codec2`, and run
+`PIXELOS=<tree> device/shamrock_vendor/v4l2_codec2/build.sh` to refresh the
+tracked prebuilt in `device/shamrock_vendor/v4l2_codec2/hal/`.
 
 ### Build inputs (release asset, not in git)
 
