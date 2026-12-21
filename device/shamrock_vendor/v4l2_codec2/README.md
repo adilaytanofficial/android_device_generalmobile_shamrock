@@ -14,6 +14,10 @@ Runtime notes:
   HAL's gralloc BLOB handles with `C2_BAD_VALUE (22)`.
 - `vendor.prop` sets `debug.stagefright.c2-poolmask=851968` so the A15 client
   selects the BLOB allocator for linear blocks.
+- Decoder accumulates all CSD works (MediaCodec delivers SPS and PPS as
+  separate CSD works) and prepends them together to the first frame; output
+  blocks request `BufferUsage::GPU_TEXTURE` so SurfaceFlinger can compose them.
 - `media_codecs_c2.xml` advertises only the tested Venus codecs: H.264/HEVC
   decode and H.264 encode. HEVC encode is blacklisted by the kernel Venus
-  resource; H.264/H.265 decode and H.264 encode were verified via MediaCodec.
+  resource; H.264/H.265 decode and H.264 encode were verified via MediaCodec,
+  and 1080p H.264 playback through a Surface was verified in Gallery.

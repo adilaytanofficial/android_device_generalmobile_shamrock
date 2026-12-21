@@ -37,7 +37,11 @@ Android 15 GSI, 21 December 2026.
   - Decoder input uses MMAP+copy; decoder output uses MMAP capture buffers
     copied into client `C2GraphicBlock`s from a basic GRALLOC pool.
   - Venus HFI 1xx does not progress when SPS/PPS is sent in a separate CSD-only
-    input buffer; the HAL caches the CSD work and prepends it to the first frame.
+    input buffer; the HAL accumulates all CSD works (MediaCodec sends SPS and
+    PPS as separate CSD works) and prepends them together to the first frame.
+  - Decoder output blocks also request `BufferUsage::GPU_TEXTURE`; without it
+    SurfaceFlinger logs `buffer is not gpu readable` and blacks out the
+    SurfaceView layer when composing the YCbCr buffer.
   - Drain completion waits until all asynchronously copied MMAP outputs have
     been delivered (avoids `reportEOSWork` seeing remaining works).
   - Android 15 client compatibility: decoder exposes the extra interface
@@ -57,12 +61,22 @@ Android 15 GSI, 21 December 2026.
   320x240 color-format 19), EOS.
 - `c2.v4l2.hevc.decoder`: 5 decoded frames (115200 bytes each), EOS.
 
+## Gallery Surface playback (21 December 2026)
+
+- Generated a 1920x1080, 15 s, 30 fps H.264 High profile 4.2 (~14.6 Mbit/s)
+  test video (`/sdcard/Movies/venus_1080p_h264.mp4`, MediaStore id 39).
+- Opened it in Lineage Gallery (`org.lineageos.glimpse/.ViewActivity`):
+  `c2.v4l2.avc.decoder` allocates 10 output buffers at 1920x1088
+  (stride 1920), renders visible frames through the SurfaceView layer and
+  completes the full 15 s playback without HAL errors or a reboot.
+
 `media_codecs_c2.xml` advertises only `c2.v4l2.avc.decoder`,
 `c2.v4l2.hevc.decoder` and `c2.v4l2.avc.encoder`; VP8/VP9 are not advertised.
 
 ## Not done / limitations
 
 - HEVC encode is not supported by this MSM8952 Venus firmware and is blacklisted.
-- Output/input through a Surface (camera/gallery UI playback) has not been
-  tested; the verified path is ByteBuffer-mode MediaCodec encode/decode.
+- Audio + video MP4 playback fails in the Android 15 software AAC decoder
+  (`c2.android.aac.decoder`) with a CSD / `Invalid rect info in C2GraphicBlock`
+  error, unrelated to Venus; the verified Gallery playback file is video-only.
 - Secure (DRM) decode is not configured.

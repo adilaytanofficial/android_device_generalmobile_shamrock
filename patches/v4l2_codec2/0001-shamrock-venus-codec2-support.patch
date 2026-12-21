@@ -138,7 +138,10 @@ index 1ea9a7b..3984470 100644
 +                    reportError(view.error());
 +                    return;
                  }
-+                mCodecConfig.assign(view.data(), view.data() + view.capacity());
++                // AVC/HEVC codec config may be delivered as multiple CSD works (e.g. one for
++                // SPS and one for PPS). Keep all pieces for the first frame.
++                mCodecConfig.insert(mCodecConfig.end(), view.data(),
++                                    view.data() + view.capacity());
 +                ALOGV("Cached codec config: %zu bytes", mCodecConfig.size());
 +                work->input.buffers.front().reset();
 +
@@ -1049,7 +1052,7 @@ index b6bbfab..0ef284b 100644
      }
  
      ALOGE("%s(): unknown allocator ID: %u", __func__, blockPool.getAllocatorId());
-@@ -90,8 +97,11 @@ VideoFramePool::VideoFramePool(std::shared_ptr<C2BlockPool> blockPool, const med
+@@ -90,8 +97,12 @@ VideoFramePool::VideoFramePool(std::shared_ptr<C2BlockPool> blockPool, const med
        : mBlockPool(std::move(blockPool)),
          mSize(size),
          mPixelFormat(pixelFormat),
@@ -1059,7 +1062,8 @@ index b6bbfab..0ef284b 100644
 +              C2MemoryUsage(isSecure ? static_cast<uint64_t>(C2MemoryUsage::READ_PROTECTED)
 +                                     : static_cast<uint64_t>(C2MemoryUsage::CPU_READ |
 +                                                             C2MemoryUsage::CPU_WRITE),
-+                            static_cast<uint64_t>(BufferUsage::VIDEO_DECODER))),
++                            static_cast<uint64_t>(BufferUsage::VIDEO_DECODER) |
++                            static_cast<uint64_t>(BufferUsage::GPU_TEXTURE))),
          mClientTaskRunner(std::move(taskRunner)) {
      ALOGV("%s(size=%dx%d)", __func__, size.width(), size.height());
      ALOG_ASSERT(mClientTaskRunner->RunsTasksInCurrentSequence());
