@@ -146,7 +146,8 @@ def main():
     errors = 0
     for root, _, names in os.walk(DEST):
         for fn in names:
-            if not (fn.endswith(".so") or "service-v4l2" in fn):
+            if not (fn.endswith(".so")
+                    or fn == "android.hardware.media.c2@1.0-service-v4l2"):
                 continue
             path = os.path.join(root, fn)
             for dep in needed(path):

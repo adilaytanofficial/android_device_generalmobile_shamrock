@@ -10,7 +10,7 @@ describes the part but we have not confirmed it is fitted on our units.
 | SoC | Qualcomm Snapdragon 617 (MSM8952): 4x Cortex-A53 up to 1.65 GHz (DTS OPP; Qualcomm says 1.5) + 4x A53 1.2 GHz | — | yes | ✅ |
 | GPU | Adreno 405, 550 MHz max (OpenGL ES 3.1 per Qualcomm) | — | `msm` + Mesa freedreno | ✅ |
 | Modem / DSPs | Snapdragon X8 LTE (Cat 7), Hexagon ADSP, WCNSS (Pronto) | SMD / QMI | remoteproc | 🟡 modem up, calls/SIM not done |
-| Video codec | Venus (H.264 / H.265 1080p) | — | `venus` | ✅ mainline Venus HFI 1xx + V4L2 Codec2 HAL: H.264/H.265 decode, H.264 encode verified via MediaCodec at 320x240 (HEVC encode blacklisted by hardware/firmware); see `docs/VIDEO-STATUS.md` |
+| Video codec | Venus (H.264 / H.265 1080p) | — | `venus` | ✅ mainline Venus HFI 1xx + V4L2 Codec2 HAL: H.264/H.265 decode, H.264 encode verified via MediaCodec at 320x240, and 1080p H.264 Surface playback verified in Gallery (HEVC encode blacklisted by hardware/firmware); see `docs/VIDEO-STATUS.md` |
 | Camera ISP | CAMSS (dual ISP) + CCI | — | `camss` | ❌ no camera HAL |
 | RAM | 3 GB LPDDR3 933 MHz | — | — | ✅ |
 | Storage | 32 GB eMMC, model `R21BMB` (maker not identified yet), HS400 | sdhc_1 | `sdhci-msm` | ✅ |
