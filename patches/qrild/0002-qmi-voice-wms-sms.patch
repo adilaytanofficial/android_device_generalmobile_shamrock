@@ -441,6 +441,50 @@ index 0000000..dfbeeb2
 +	return uim_power_cmd(state, QMI_UIM_POWER_ON_SIM_REQ, slot);
 +}
 +
++int qrild_qmi_dms_get_msisdn(struct rild_state *state, char **msisdn)
++{
++	struct dms_get_msisdn_resp *resp;
++	struct qrild_msg *msg = NULL;
++	struct qmi_response_type_v01 res;
++	int rc;
++	struct dms_get_msisdn_data msisdn_data = {};
++
++	*msisdn = NULL;
++
++	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_DMS, QRILD_STATE_PENDING);
++
++	msg = dms_get_msisdn_req_alloc(qrild_next_transaction_id());
++	if (!msg)
++		return QRILD_STATE_ERROR;
++
++	rc = qrild_msg_send_sync(state, QMI_SERVICE_DMS, msg->buf, msg->buf_len, TIMEOUT_DEFAULT, &resp);
++	qrild_msg_free(msg);
++	if (rc < 0 || !resp)
++		return rc < 0 ? rc : QRILD_STATE_ERROR;
++
++	res = qmi_tlv_get_result((struct qmi_tlv *)resp);
++	if (res.result) {
++		log_error("MSISDN: Modem returned error: %u", res.error);
++		dms_get_msisdn_resp_free(resp);
++		return QRILD_STATE_ERROR;
++	}
++
++	msisdn_data = dms_get_msisdn_resp_parse(resp);
++	dms_get_msisdn_resp_free(resp);
++
++	if (msisdn_data.msisdn && msisdn_data.msisdn_len > 0) {
++		*msisdn = malloc(msisdn_data.msisdn_len + 1);
++		if (*msisdn) {
++			memcpy(*msisdn, msisdn_data.msisdn, msisdn_data.msisdn_len);
++			(*msisdn)[msisdn_data.msisdn_len] = '\0';
++			log_info("MSISDN: Got phone number: %s", *msisdn);
++		}
++	}
++
++	dms_get_msisdn_data_free(&msisdn_data);
++	return *msisdn ? QRILD_STATE_DONE : QRILD_STATE_ERROR;
++}
++
 +int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable)
 +{
 +	struct qmi_tlv *req;
@@ -718,6 +762,9 @@ index 0000000..1e446be
 +/* QMI UIM power control */
 +int qrild_qmi_uim_power_off_sim(struct rild_state *state, uint8_t slot);
 +int qrild_qmi_uim_power_on_sim(struct rild_state *state, uint8_t slot);
++
++/* QMI DMS MSISDN helper */
++int qrild_qmi_dms_get_msisdn(struct rild_state *state, char **msisdn);
 +
 +/* QMI WMS helpers */
 +int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable);
@@ -1208,11 +1255,12 @@ diff --git a/qrild/qrild_android_sim.cc b/qrild/qrild_android_sim.cc
 index d1bcc2f..8647cc4 100644
 --- a/qrild/qrild_android_sim.cc
 +++ b/qrild/qrild_android_sim.cc
-@@ -21,6 +21,7 @@
+@@ -21,6 +21,8 @@
  #include <qrild.h>
  #include <util.h>
  #include <qrild_qmi.h>
 +#include <qrild_telephony.h>
++#include <cutils/properties.h>
  #include <qmi_uim.h>
  #include <workqueue.h>
  
@@ -1233,6 +1281,17 @@ index d1bcc2f..8647cc4 100644
 +        if (rc == QRILD_STATE_DONE) {
 +            mProvisioned = false;
 +            _provisionDefaultSim();
++
++            // Read MSISDN (phone number) from modem and store in system property
++            char *msisdn = nullptr;
++            int msisdn_rc = qrild_qmi_dms_get_msisdn(mState, &msisdn);
++            if (msisdn_rc == QRILD_STATE_DONE && msisdn) {
++                char prop_name[PROP_NAME_MAX];
++                snprintf(prop_name, sizeof(prop_name), "persist.radio.msisdn.%d", mSlot + 1);
++                property_set(prop_name, msisdn);
++                log_info("MSISDN: Stored phone number in property %s: %s", prop_name, msisdn);
++                free(msisdn);
++            }
 +        }
 +    }
 +    if (rc == QRILD_STATE_PENDING)
