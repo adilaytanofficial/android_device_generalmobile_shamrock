@@ -34,6 +34,8 @@
     <ctl name="ADC2 Volume" value="0" />
     <ctl name="PRI_MI2S_RX Voice Mixer VoiceMMode1" value="0" />
     <ctl name="VoiceMMode1 Capture Mixer TERT_MI2S_TX" value="0" />
+    <ctl name="PRI_MI2S_RX Voice Mixer CS-Voice" value="0" />
+    <ctl name="CS-Voice Capture Mixer TERT_MI2S_TX" value="0" />
 
     <path name="speaker">
         <ctl name="RX2 MIX1 INP1" value="RX1" />
@@ -75,11 +77,12 @@
         <ctl name="CIC1 MUX" value="AMIC" />
         <ctl name="ADC2 Volume" value="6" />
     </path>
-    <!-- CS voice call: modem DSP voice (VoiceMMode1, pcm 6) <-> codec back ends, as in the
-         postmarketOS shamrock UCM. The HAL adds the device path (earpiece/speaker/headphones)
-         and mic path, then opens pcm 6 to start the stream. -->
+    <!-- CS voice call: MSM8952 modem DSP voice uses the legacy CS-VOICE front end
+         (pcm 6, "default modem voice" session) <-> codec back ends. The HAL adds the
+         device path (earpiece/speaker/headphones) and mic path, then opens pcm 6 to start
+         the stream. -->
     <path name="voice-call">
-        <ctl name="PRI_MI2S_RX Voice Mixer VoiceMMode1" value="1" />
-        <ctl name="VoiceMMode1 Capture Mixer TERT_MI2S_TX" value="1" />
+        <ctl name="PRI_MI2S_RX Voice Mixer CS-Voice" value="1" />
+        <ctl name="CS-Voice Capture Mixer TERT_MI2S_TX" value="1" />
     </path>
 </mixer>

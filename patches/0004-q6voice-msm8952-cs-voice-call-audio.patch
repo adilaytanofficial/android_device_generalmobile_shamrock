@@ -1,0 +1,433 @@
+diff --git a/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts b/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
+index a2f036571..85178098b 100644
+--- a/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
++++ b/arch/arm64/boot/dts/qcom/msm8952-generalmobile-shamrock.dts
+@@ -609,6 +609,19 @@ &sound {
+ 	aux-devs = <&tpa6130a2>, <&speaker_amp>;
+ 
+ 	status = "okay";
++
++	/*
++	 * MSM8952 CS voice calls use the legacy CS-VOICE front end
++	 * (VOC_PATH_PASSIVE, "default modem voice"), matching the
++	 * "Circuit-Switch Voice" front end in the stock machine driver.
++	 */
++	/delete-node/ voicemmode1-dai-link;
++	cs-voice-dai-link {
++		link-name = "CS-Voice";
++		cpu {
++			sound-dai = <&q6voicedai CS_VOICE>;
++		};
++	};
+ };
+ 
+ &gpu {
+diff --git a/sound/soc/qcom/qdsp6/q6cvp.c b/sound/soc/qcom/qdsp6/q6cvp.c
+index 3549d3f14..4414c1a72 100644
+--- a/sound/soc/qcom/qdsp6/q6cvp.c
++++ b/sound/soc/qcom/qdsp6/q6cvp.c
+@@ -20,6 +20,31 @@
+ 
+ #define VSS_IVOCPROC_TOPOLOGY_ID_RX_DEFAULT		0x00010F77
+ 
++/*
++ * Without matching ACDB calibration the voice processing topologies can
++ * produce silence. Use the unprocessed TX/RX topologies by default; they can
++ * still be overridden via module parameters when calibration is available.
++ */
++static uint tx_topology = VSS_IVOCPROC_TOPOLOGY_ID_NONE;
++module_param(tx_topology, uint, 0644);
++MODULE_PARM_DESC(tx_topology, "Vocproc Tx topology ID (0x10F70 = passthrough)");
++
++static uint rx_topology = VSS_IVOCPROC_TOPOLOGY_ID_RX_DEFAULT;
++module_param(rx_topology, uint, 0644);
++MODULE_PARM_DESC(rx_topology, "Vocproc Rx topology ID");
++
++u32 q6cvp_get_tx_topology(void)
++{
++	return tx_topology;
++}
++
++u32 q6cvp_get_rx_topology(void)
++{
++	return rx_topology;
++}
++EXPORT_SYMBOL_GPL(q6cvp_get_tx_topology);
++EXPORT_SYMBOL_GPL(q6cvp_get_rx_topology);
++
+ #define VSS_IVOCPROC_VOCPROC_MODE_EC_INT_MIXING		0x00010F7C
+ #define VSS_IVOCPROC_VOCPROC_MODE_EC_EXT_MIXING		0x00010F7D
+ 
+@@ -91,17 +116,33 @@ struct vss_ivocproc_cmd_create_full_control_session_v2_cmd {
+ 	char name[20];
+ } __packed;
+ 
++static bool cvd_v22;
++module_param(cvd_v22, bool, 0644);
++MODULE_PARM_DESC(cvd_v22, "Use CVD 2.2+ voice setup (V3 session, device channels, topology commit)");
++
++#define VSS_IVOCPROC_CMD_CREATE_FULL_CONTROL_SESSION_V3	0x00013169
++#define VSS_IVOCPROC_CMD_TOPOLOGY_SET_DEV_CHANNELS	0x00013199
++#define VSS_IVOCPROC_CMD_TOPOLOGY_COMMIT		0x00013198
++
++struct vss_ivocproc_cmd_topology_set_dev_channels_cmd {
++	struct apr_hdr hdr;
++	u16 tx_num_channels;
++	u16 rx_num_channels;
++} __packed;
++
+ struct q6voice_session *q6cvp_session_create(enum q6voice_path_type path,
+ 					     u16 tx_port, u16 rx_port)
+ {
+ 	struct vss_ivocproc_cmd_create_full_control_session_v2_cmd cmd;
+ 
++	memset(&cmd, 0, sizeof(cmd));
+ 	cmd.hdr.pkt_size = sizeof(cmd);
+-	cmd.hdr.opcode = VSS_IVOCPROC_CMD_CREATE_FULL_CONTROL_SESSION_V2;
++	cmd.hdr.opcode = cvd_v22 ?
++		VSS_IVOCPROC_CMD_CREATE_FULL_CONTROL_SESSION_V3 :
++		VSS_IVOCPROC_CMD_CREATE_FULL_CONTROL_SESSION_V2;
+ 
+-	/* TODO: Implement calibration */
+-	cmd.tx_topology_id = VSS_IVOCPROC_TOPOLOGY_ID_TX_SM_ECNS;
+-	cmd.rx_topology_id = VSS_IVOCPROC_TOPOLOGY_ID_RX_DEFAULT;
++	cmd.tx_topology_id = tx_topology;
++	cmd.rx_topology_id = rx_topology;
+ 
+ 	cmd.direction = VSS_IVOCPROC_DIRECTION_RX_TX;
+ 	cmd.tx_port_id = tx_port;
+@@ -125,6 +166,35 @@ int q6cvp_enable(struct q6voice_session *cvp, bool state)
+ }
+ EXPORT_SYMBOL_GPL(q6cvp_enable);
+ 
++int q6cvp_configure(struct q6voice_session *cvp)
++{
++	struct {
++		struct apr_hdr hdr;
++	} commit;
++	struct vss_ivocproc_cmd_topology_set_dev_channels_cmd channels;
++	int ret;
++
++	if (!cvd_v22)
++		return 0;
++
++	memset(&channels, 0, sizeof(channels));
++	channels.hdr.pkt_size = sizeof(channels);
++	channels.hdr.opcode = VSS_IVOCPROC_CMD_TOPOLOGY_SET_DEV_CHANNELS;
++	channels.tx_num_channels = 1;
++	channels.rx_num_channels = 1;
++
++	ret = q6voice_common_send(cvp, &channels.hdr);
++	if (ret)
++		return ret;
++
++	memset(&commit, 0, sizeof(commit));
++	commit.hdr.pkt_size = APR_HDR_SIZE;
++	commit.hdr.opcode = VSS_IVOCPROC_CMD_TOPOLOGY_COMMIT;
++
++	return q6voice_common_send(cvp, &commit.hdr);
++}
++EXPORT_SYMBOL_GPL(q6cvp_configure);
++
+ static int q6cvp_probe(struct apr_device *adev)
+ {
+ 	return q6voice_common_probe(adev, Q6VOICE_SERVICE_CVP);
+diff --git a/sound/soc/qcom/qdsp6/q6cvp.h b/sound/soc/qcom/qdsp6/q6cvp.h
+index 2381a3cfe..4aeffc15f 100644
+--- a/sound/soc/qcom/qdsp6/q6cvp.h
++++ b/sound/soc/qcom/qdsp6/q6cvp.h
+@@ -9,5 +9,8 @@ struct q6voice_session;
+ struct q6voice_session *q6cvp_session_create(enum q6voice_path_type path,
+ 					     u16 tx_port, u16 rx_port);
+ int q6cvp_enable(struct q6voice_session *cvp, bool enable);
++int q6cvp_configure(struct q6voice_session *cvp);
++u32 q6cvp_get_tx_topology(void);
++u32 q6cvp_get_rx_topology(void);
+ 
+ #endif /*_Q6_CVP_H */
+diff --git a/sound/soc/qcom/qdsp6/q6cvs.c b/sound/soc/qcom/qdsp6/q6cvs.c
+index 440715870..465ddfe77 100644
+--- a/sound/soc/qcom/qdsp6/q6cvs.c
++++ b/sound/soc/qcom/qdsp6/q6cvs.c
+@@ -8,6 +8,66 @@
+ #include "q6cvs.h"
+ #include "q6voice-common.h"
+ 
++#define VSS_ISTREAM_CMD_CREATE_PASSIVE_CONTROL_SESSION	0x00011140
++
++struct vss_istream_cmd_create_passive_control_session_cmd {
++	struct apr_hdr hdr;
++
++	/* A variable-sized stream name. */
++	char name[20];
++} __packed;
++
++/*
++ * The passive CVS session must use the same name as the MVM session so the
++ * modem's full-control voice stream can be paired with the AP's stream.
++ */
++struct q6voice_session *q6cvs_session_create(enum q6voice_path_type path)
++{
++	struct vss_istream_cmd_create_passive_control_session_cmd cmd;
++	const char *session_name;
++
++	memset(&cmd, 0, sizeof(cmd));
++	cmd.hdr.pkt_size = sizeof(cmd);
++	cmd.hdr.opcode = VSS_ISTREAM_CMD_CREATE_PASSIVE_CONTROL_SESSION;
++
++	session_name = q6voice_session_name(path);
++	if (session_name)
++		strscpy(cmd.name, session_name, sizeof(cmd.name));
++
++	return q6voice_session_create(Q6VOICE_SERVICE_CVS, path, &cmd.hdr);
++}
++EXPORT_SYMBOL_GPL(q6cvs_session_create);
++
++#define VSS_IVOLUME_CMD_MUTE_V2		0x0001138B
++#define VSS_IVOLUME_DIRECTION_TX	0
++#define VSS_IVOLUME_DIRECTION_RX	1
++
++struct vss_ivolume_cmd_mute_v2_t {
++	u16 direction;
++	u16 mute_flag;
++	u16 ramp_duration_ms;
++} __packed;
++
++struct cvs_set_mute_cmd {
++	struct apr_hdr hdr;
++	struct vss_ivolume_cmd_mute_v2_t mute;
++} __packed;
++
++int q6cvs_mute(struct q6voice_session *cvs, u16 direction, bool mute)
++{
++	struct cvs_set_mute_cmd cmd;
++
++	cmd.hdr.pkt_size = sizeof(cmd);
++	cmd.hdr.opcode = VSS_IVOLUME_CMD_MUTE_V2;
++
++	cmd.mute.direction = direction;
++	cmd.mute.mute_flag = mute;
++	cmd.mute.ramp_duration_ms = 0;
++
++	return q6voice_common_send(cvs, &cmd.hdr);
++}
++EXPORT_SYMBOL_GPL(q6cvs_mute);
++
+ static int q6cvs_probe(struct apr_device *adev)
+ {
+ 	return q6voice_common_probe(adev, Q6VOICE_SERVICE_CVS);
+diff --git a/sound/soc/qcom/qdsp6/q6cvs.h b/sound/soc/qcom/qdsp6/q6cvs.h
+index 5c204682c..845bae4b1 100644
+--- a/sound/soc/qcom/qdsp6/q6cvs.h
++++ b/sound/soc/qcom/qdsp6/q6cvs.h
+@@ -6,4 +6,10 @@
+ 
+ struct q6voice_session;
+ 
++#define Q6CVS_VOLUME_DIRECTION_TX	0
++#define Q6CVS_VOLUME_DIRECTION_RX	1
++
++struct q6voice_session *q6cvs_session_create(enum q6voice_path_type path);
++int q6cvs_mute(struct q6voice_session *cvs, u16 direction, bool mute);
++
+ #endif /*_Q6_CVS_H */
+diff --git a/sound/soc/qcom/qdsp6/q6mvm.c b/sound/soc/qcom/qdsp6/q6mvm.c
+index ace0d9ca3..eeae139ef 100644
+--- a/sound/soc/qcom/qdsp6/q6mvm.c
++++ b/sound/soc/qcom/qdsp6/q6mvm.c
+@@ -46,30 +46,6 @@ struct vss_imvm_cmd_attach_vocproc_cmd {
+ #define VSS_IMVM_CMD_START_VOICE			0x00011190
+ #define VSS_IMVM_CMD_STOP_VOICE				0x00011192
+ 
+-static inline const char *q6mvm_session_name(enum q6voice_path_type path)
+-{
+-	switch (path) {
+-	case Q6VOICE_PATH_VOICE:
+-		return "default modem voice";
+-	case Q6VOICE_PATH_VOIP:
+-		return "10004000";
+-	case Q6VOICE_PATH_VOLTE:
+-		return "10C02000";
+-	case Q6VOICE_PATH_VOICE2:
+-		return "10DC1000";
+-	case Q6VOICE_PATH_QCHAT:
+-		return "10803000";
+-	case Q6VOICE_PATH_VOWLAN:
+-		return "10002000";
+-	case Q6VOICE_PATH_VOICEMMODE1:
+-		return "11C05000";
+-	case Q6VOICE_PATH_VOICEMMODE2:
+-		return "11DC5000";
+-	default:
+-		return NULL;
+-	}
+-}
+-
+ static int q6mvm_set_dual_control(struct q6voice_session *mvm)
+ {
+ 	struct vss_imvm_cmd_set_policy_dual_control_cmd cmd;
+@@ -89,10 +65,11 @@ struct q6voice_session *q6mvm_session_create(enum q6voice_path_type path)
+ 	const char *session_name;
+ 	int ret;
+ 
++	memset(&cmd, 0, sizeof(cmd));
+ 	cmd.hdr.pkt_size = sizeof(cmd);
+ 	cmd.hdr.opcode = VSS_IMVM_CMD_CREATE_PASSIVE_CONTROL_SESSION;
+ 
+-	session_name = q6mvm_session_name(path);
++	session_name = q6voice_session_name(path);
+ 	if (session_name)
+ 		strscpy(cmd.name, session_name, sizeof(cmd.name));
+ 
+diff --git a/sound/soc/qcom/qdsp6/q6voice-common.c b/sound/soc/qcom/qdsp6/q6voice-common.c
+index e0a5e4eea..247c5f82f 100644
+--- a/sound/soc/qcom/qdsp6/q6voice-common.c
++++ b/sound/soc/qcom/qdsp6/q6voice-common.c
+@@ -24,6 +24,46 @@ struct q6voice_service {
+ static DEFINE_SPINLOCK(q6voice_services_lock);
+ static struct q6voice_service *q6voice_services[Q6VOICE_SERVICE_COUNT] = {0};
+ 
++/*
++ * The modem firmware pairs its full-control voice stream with the AP's
++ * passive MVM/CVS sessions by name. MSM8952 CS calls use the legacy
++ * "default modem voice" session (VOC_PATH_PASSIVE), not the newer
++ * VoiceMMode1 VSID name ("11C05000") used by MSM8953+. A mismatched name
++ * is accepted silently by the ADSP but never bridges the vocoder, leaving
++ * the call completely silent in both directions. Keep this runtime
++ * writable so the pairing name can be checked without reloading.
++ */
++static char cs_session_name[20] = "default modem voice";
++module_param_string(session_name, cs_session_name,
++		    sizeof(cs_session_name), 0644);
++MODULE_PARM_DESC(session_name,
++		 "CVD session name used to pair passive MVM/CVS streams");
++
++const char *q6voice_session_name(enum q6voice_path_type path)
++{
++	switch (path) {
++	case Q6VOICE_PATH_VOICE:
++		return cs_session_name;
++	case Q6VOICE_PATH_VOIP:
++		return "10004000";
++	case Q6VOICE_PATH_VOLTE:
++		return "10C02000";
++	case Q6VOICE_PATH_VOICE2:
++		return "10DC1000";
++	case Q6VOICE_PATH_QCHAT:
++		return "10803000";
++	case Q6VOICE_PATH_VOWLAN:
++		return "10002000";
++	case Q6VOICE_PATH_VOICEMMODE1:
++		return "11C05000";
++	case Q6VOICE_PATH_VOICEMMODE2:
++		return "11DC5000";
++	default:
++		return NULL;
++	}
++}
++EXPORT_SYMBOL_GPL(q6voice_session_name);
++
+ int q6voice_common_probe(struct apr_device *adev, enum q6voice_service_type type)
+ {
+ 	struct device *dev = &adev->dev;
+@@ -151,7 +191,8 @@ q6voice_session_create(enum q6voice_service_type type,
+ 		goto err;
+ 	}
+ 
+-	dev_dbg(s->dev, "handle: %d\n", s->handle);
++	dev_info(s->dev, "session type %d path %d created (handle %#x)\n",
++		 type, path, s->handle);
+ 
+ 	return s;
+ 
+diff --git a/sound/soc/qcom/qdsp6/q6voice-common.h b/sound/soc/qcom/qdsp6/q6voice-common.h
+index 48735a935..c02d7feea 100644
+--- a/sound/soc/qcom/qdsp6/q6voice-common.h
++++ b/sound/soc/qcom/qdsp6/q6voice-common.h
+@@ -41,4 +41,6 @@ struct q6voice_session *q6voice_session_create(enum q6voice_service_type type,
+ 					       struct apr_hdr *hdr);
+ void q6voice_session_release(struct q6voice_session *s);
+ 
++const char *q6voice_session_name(enum q6voice_path_type path);
++
+ #endif /*_Q6_VOICE_COMMON_H */
+diff --git a/sound/soc/qcom/qdsp6/q6voice.c b/sound/soc/qcom/qdsp6/q6voice.c
+index d5751905a..4e234946b 100644
+--- a/sound/soc/qcom/qdsp6/q6voice.c
++++ b/sound/soc/qcom/qdsp6/q6voice.c
+@@ -49,8 +49,28 @@ static int q6voice_path_start(struct q6voice_path *p)
+ 		p->runtime->sessions[Q6VOICE_SERVICE_MVM] = mvm;
+ 	}
+ 
++	/*
++	 * Pair the AP's passive voice stream with the modem's full-control
++	 * stream by session name. Older firmware may not expose the CVS
++	 * service; keep the call path usable in that case.
++	 */
++	if (!p->runtime->sessions[Q6VOICE_SERVICE_CVS]) {
++		struct q6voice_session *cvs = q6cvs_session_create(p->type);
++		if (IS_ERR(cvs)) {
++			dev_warn(dev, "failed to create CVS session: %ld\n",
++				 PTR_ERR(cvs));
++		} else {
++			p->runtime->sessions[Q6VOICE_SERVICE_CVS] = cvs;
++		}
++	}
++
+ 	cvp = p->runtime->sessions[Q6VOICE_SERVICE_CVP];
+ 	if (!cvp) {
++		dev_info(dev, "starting path %d: name=%s tx=%d(a%d) rx=%d(a%d) topo tx=0x%x rx=0x%x\n",
++			 p->type, q6voice_session_name(p->type) ?: "",
++			 p->tx_port, q6afe_get_port_id(p->tx_port),
++			 p->rx_port, q6afe_get_port_id(p->rx_port),
++			 q6cvp_get_tx_topology(), q6cvp_get_rx_topology());
+ 		cvp = q6cvp_session_create(p->type,
+ 					   q6afe_get_port_id(p->tx_port),
+ 					   q6afe_get_port_id(p->rx_port));
+@@ -59,6 +79,10 @@ static int q6voice_path_start(struct q6voice_path *p)
+ 		p->runtime->sessions[Q6VOICE_SERVICE_CVP] = cvp;
+ 	}
+ 
++	ret = q6cvp_configure(cvp);
++	if (ret)
++		dev_warn(dev, "failed to configure cvp: %d\n", ret);
++
+ 	ret = q6cvp_enable(cvp, true);
+ 	if (ret) {
+ 		dev_err(dev, "failed to enable cvp: %d\n", ret);
+@@ -71,6 +95,13 @@ static int q6voice_path_start(struct q6voice_path *p)
+ 		goto attach_err;
+ 	}
+ 
++	if (p->runtime->sessions[Q6VOICE_SERVICE_CVS]) {
++		ret = q6cvs_mute(p->runtime->sessions[Q6VOICE_SERVICE_CVS],
++				 Q6CVS_VOLUME_DIRECTION_TX, false);
++		if (ret)
++			dev_warn(dev, "failed to unmute voice TX: %d\n", ret);
++	}
++
+ 	ret = q6mvm_start(mvm, true);
+ 	if (ret) {
+ 		dev_err(dev, "failed to start voice: %d\n", ret);
+@@ -81,10 +112,10 @@ static int q6voice_path_start(struct q6voice_path *p)
+ 
+ start_err:
+ 	q6mvm_start(mvm, false);
+-attach_err:
+ 	q6mvm_attach(mvm, cvp, false);
+-cvp_err:
++attach_err:
+ 	q6cvp_enable(cvp, false);
++cvp_err:
+ 	return ret;
+ }
+ 
+@@ -95,7 +126,7 @@ int q6voice_start(struct q6voice *v, enum q6voice_path_type path, bool capture)
+ 
+ 	mutex_lock(&p->lock);
+ 	if (!p->runtime) {
+-		p->runtime = kzalloc(sizeof(*p), GFP_KERNEL);
++		p->runtime = kzalloc(sizeof(*p->runtime), GFP_KERNEL);
+ 		if (!p->runtime) {
+ 			ret = -ENOMEM;
+ 			goto out;

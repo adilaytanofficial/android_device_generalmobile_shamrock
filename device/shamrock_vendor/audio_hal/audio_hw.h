@@ -26,7 +26,7 @@
 #define PORT_INTERNAL_SPEAKER 1
 /* shamrock: capture is MultiMedia2 = pcm 1 (db845c used 3) */
 #define PORT_BUILTIN_MIC 1
-/* VoiceMMode1 front end (q6voice); opening it starts the modem voice stream */
+/* CS-Voice front end (q6voice); opening it starts the modem voice stream */
 #define PORT_VOICE 6
 
 #define MIXER_XML_PATH "/vendor/etc/mixer_paths.xml"

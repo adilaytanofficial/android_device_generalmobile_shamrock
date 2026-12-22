@@ -62,8 +62,10 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       okumasında `card-slot-1` yerine primary-GW tip 0. Sonuç: 15 haneli IMSI, `gsm.sim.operator.numeric=28602`,
       `alpha=Vodafone`, `iso-country=tr`, LTE varsayılan veri ağı `CONNECTED` (`rmnet_data0` IP alıyor). SIM
       değişimi sonrası ilk açılışta bir kez geçici WDS `get_current_settings` hatası görüldü; radio-hal restart/temiz
-      reboot sonrası tekrarlanmadı. Sesli arama: HAL hazır (ahize/mikrofon yolu) ama qrild QMI VOICE
-      (dial/hangup/answer/call list) henüz yok. SMS yok
+      reboot sonrası tekrarlanmadı. Sesli arama ve SMS qrild'e eklendi (`patches/qrild/0002-qmi-voice-wms-sms.patch`):
+      QMI VOICE ile dial/answer/hangup/call list ve çağrı durumu bildirimleri, QMI WMS ile giden/gelen SMS ve
+      incoming SMS ack. Giden SMS teslimi (`SEND_SMS`) ve gelen SMS (`newSms`) doğrulandı; giden/gelen arama
+      sinyalleşmesi `DIALING -> ALERTING -> ACTIVE -> HANGUP` çalışıyor. Arama sesi için bkz. "Ses / Arama sesi"
 - [~] İkinci SIM yuvası / DSDS (20 Ara): `cards[0]`/slot 1 ve `cards[1]`/slot 2 ayrı ayrı takıldığında kart otomatik
       algılanıyor; her iki slotta da IMSI/ICCID/operatör ve LTE veri çalışıyor. Çift SIM aynı anda takılıyken iki
       abonelik ve iki AIDL radyo servisi (`/slot1`, `/slot2`) görünüyor (subId 2/3). SIM1 verisi çalışıyor; SIM2
@@ -101,7 +103,19 @@ Kaynak: 7bedada üzerinde 2026-12-16 yapılan kontroller (adb). Kernel 7.1.3 #32
       Android'den çalma (Twelve) PCM'i RUNNING yaptı
 - [x] Mikrofon (16 Ara): Android kaydı çalışıyor (AAudio -> audioserver -> shamrock HAL, `builtin_mic` yolu). db845c HAL yanlış PCM aygıtı (3) ve 32 bit format kullanıyordu; pcm 1 + S16_LE yapıldı. Hoparlör tonu sırasında rms 3 -> 60
 - [x] Ahize (16 Ara): `earpiece` yolu (stok "handset": RX1 -> EAR PA); kullanıcı kulakla duydu
-- [~] Arama sesi (16 Ara): HAL `IN_CALL` modunda pmOS q6voiced gibi VoiceMMode1'i (pcm 6) açıyor, `voice-call` yolu (PRI_MI2S_RX Voice Mixer + VoiceMMode1 Capture TERT_MI2S_TX) + ahize/hoparlör/kulaklık ve mikrofon yolu. Arama sesi seviyesi RX dijital kazançla (-30..0 dB), mikrofon kapatma TX1 ile. Doğrudan HAL testiyle doğrulandı; SIM olmadığı için gerçek aramada denenmedi
+- [~] Arama sesi (21 Ara): q6voice/MVM/CVS/CVP yolu tamamlandı; MSM8952 CS araması stok sürücüdeki gibi
+      `CS-Voice` ön ucu (pcm 6, `VOC_PATH_PASSIVE`/oturum 0, `"default modem voice"` eşleşmesi) üzerinden açılıyor.
+      HAL `IN_CALL` modunda `voice-call` yolu (`PRI_MI2S_RX Voice Mixer CS-Voice` +
+      `CS-Voice Capture Mixer TERT_MI2S_TX`) + ahize/hoparlör/kulaklık ve mikrofon yolu uyguluyor; RX dijital
+      kazanç (-30..0 dB), mikrofon kapatma TX1 ile. Kernel'de pasif CVS oturumu oluşturuluyor, CVP TX topolojisi
+      kalibrasyonsuz firmware'de sessizlik vermemesi için passthrough (`0x10F70`), CVP komut tamponu sıfırlanıyor
+      (`patches/0004-q6voice-msm8952-cs-voice-call-audio.patch`). HAL'deki `voice_config` periyodu
+      (`period_size=160`) `q6voice-dai` sınırının (`>=1024` kare / `2048` bayt) altında olduğu için
+      `1024 kare x 4 periyot` yapıldı; bu olmadan arama anında PCM open `EINVAL` alıyordu. Yerel olarak
+      pcm 6 capture+playback aynı anda açılıp ADSP yol başlatma doğrulandı (MVM/CVS/CVP oturumları
+      "default modem voice" adıyla oluştu, hata yok). Gerçek aramada eski `VoiceMMode1`/`11C05000` yolu iki
+      yönde sessizdi; yeni `CS-Voice` yolu ve düzeltilmiş HAL cihaza kalıcı kuruldu, gerçek arama sesi testi
+      kullanıcı tarafından yapılacak. Ayrıntılar: `docs/VOICE-CALL-STATUS.md`
 - [~] Kulaklık (21 Ara): `headphones` yolu ve jak algılama çalışıyor: JBL Tune 160 (kablolu 3.5 mm TRRS)
       takılınca `SW_HEADPHONE_INSERT` geliyor, `Headphone Jack: On` oluyor, 440 Hz test tonu kulaklıkta duyuldu.
       **Headset mikrofonu çalışmıyor:** `SW_MICROPHONE_INSERT` hiç gelmiyor, Android `headphone (type 0x8)` /

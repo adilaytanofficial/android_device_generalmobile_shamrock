@@ -966,8 +966,10 @@ static void adev_close_output_stream(struct audio_hw_device *dev,
 
 /* ---- shamrock voice call support (same approach as postmarketOS q6voiced) ---- */
 static struct pcm_config voice_config = {
-    /* no audio data is written: opening VoiceMMode1 starts the DSP voice session */
-    .channels = 1, .rate = 8000, .period_size = 160, .period_count = 2,
+    /* no audio data is written: opening CS-Voice starts the DSP voice session */
+    /* q6voice-dai requires period_bytes >= 2048 and <= 4 periods:
+     * 1024 frames * 2 bytes = 2048 bytes, 4 periods = 8192 bytes buffer */
+    .channels = 1, .rate = 8000, .period_size = 1024, .period_count = 4,
     .format = PCM_FORMAT_S16_LE,
 };
 

@@ -1,0 +1,2098 @@
+diff --git a/Android.bp b/Android.bp
+index e5992f8..bcbb342 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -3,6 +3,8 @@ cc_library {
+     vendor: true,
+     srcs: [
+         "libqril/qrild_qmi.c",
++        "libqril/qmi_tlv.c",
++        "libqril/qrild_telephony.c",
+         "libqril/qrild_msg.c",
+         "libqril/qrild_link.cc",
+         "libqril/util.c",
+diff --git a/libqril/meson.build b/libqril/meson.build
+index f3ccda4..8d01e45 100644
+--- a/libqril/meson.build
++++ b/libqril/meson.build
+@@ -43,6 +43,7 @@ libqril_headers = [
+   'qrild_link.h',
+   'qrild_msg.h',
+   'qrild_qmi.h',
++  'qmi_tlv.h',
+   'qrild.h',
+   'util.h',
+ ]
+@@ -50,6 +51,8 @@ libqril_headers = [
+ libqril_src = [
+   'qrild_msg.c',
+   'qrild_qmi.c',
++  'qmi_tlv.c',
++  'qrild_telephony.c',
+   'qrild_link.cc',
+   'util.c',
+ ]
+diff --git a/libqril/qrild_telephony.c b/libqril/qrild_telephony.c
+new file mode 100644
+index 0000000..dfbeeb2
+--- /dev/null
++++ b/libqril/qrild_telephony.c
+@@ -0,0 +1,607 @@
++#include <errno.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "qrild.h"
++#include "qrild_msg.h"
++#include "qrild_telephony.h"
++#include "qmi_tlv.h"
++#include "q_log.h"
++
++/* QMI VOICE service messages */
++#define QMI_VOICE_INDICATION_REGISTER_REQ 0x0003
++#define QMI_VOICE_DIAL_CALL_REQ 0x0020
++#define QMI_VOICE_END_CALL_REQ 0x0021
++#define QMI_VOICE_ANSWER_CALL_REQ 0x0022
++#define QMI_VOICE_BURST_DTMF_REQ 0x0028
++#define QMI_VOICE_START_DTMF_REQ 0x0029
++#define QMI_VOICE_STOP_DTMF_REQ 0x002A
++#define QMI_VOICE_ALL_CALL_STATUS_IND 0x002E
++#define QMI_VOICE_GET_ALL_CALL_INFO_REQ 0x002F
++
++/* QMI WMS service messages */
++#define QMI_WMS_SET_EVENT_REPORT_REQ 0x0001
++#define QMI_WMS_EVENT_REPORT_IND 0x0001
++#define QMI_WMS_RAW_SEND_REQ 0x0020
++#define QMI_WMS_RAW_READ_REQ 0x0022
++#define QMI_WMS_SEND_ACK_REQ 0x0037
++
++#define QMI_WMS_MESSAGE_FORMAT_GSM_WCDMA_POINT_TO_POINT 0x06
++#define QMI_WMS_MESSAGE_MODE_GSM_WCDMA 0x01
++#define QMI_WMS_MESSAGE_PROTOCOL_GSM_WCDMA 0x01
++
++/* QMI UIM service messages */
++#define QMI_UIM_POWER_OFF_SIM_REQ 0x0030
++#define QMI_UIM_POWER_ON_SIM_REQ 0x0031
++
++static uint16_t get_le16(const void *p)
++{
++	uint16_t v;
++	memcpy(&v, p, sizeof(v));
++	return v;
++}
++
++static uint32_t get_le32(const void *p)
++{
++	uint32_t v;
++	memcpy(&v, p, sizeof(v));
++	return v;
++}
++
++static void put_le16(void *p, uint16_t v)
++{
++	memcpy(p, &v, sizeof(v));
++}
++
++static void put_le32(void *p, uint32_t v)
++{
++	memcpy(p, &v, sizeof(v));
++}
++
++static int qmi_service_available(struct rild_state *state, enum qmi_service svc)
++{
++	bool available;
++
++	q_thread_mutex_lock(&state->services_mutex);
++	available = qmi_service_get(&state->services, svc) != NULL;
++	q_thread_mutex_unlock(&state->services_mutex);
++	return available;
++}
++
++/*
++ * Send a raw TLV request synchronously.  Returns 0 when the modem accepted the
++ * request, QRILD_STATE_PENDING when the QMI service is not discovered yet and
++ * a negative value on transport/protocol failure.  The decoded QMI result is
++ * written to out_res when supplied.
++ */
++static int telephony_send_sync(struct rild_state *state, enum qmi_service svc,
++			       uint32_t msg_id, struct qmi_tlv *req,
++			       struct qrild_msg **resp,
++			       struct qmi_response_type_v01 *out_res)
++{
++	struct qmi_response_type_v01 res = { QMI_RESULT_FAILURE_V01, QMI_ERR_INTERNAL_V01 };
++	struct qrild_msg *msg = NULL;
++	void *buf;
++	size_t len = 0;
++	int rc;
++
++	if (!qmi_service_available(state, svc)) {
++		qmi_tlv_free(req);
++		if (out_res)
++			*out_res = (struct qmi_response_type_v01){
++				QMI_RESULT_FAILURE_V01, QMI_ERR_NOT_SUPPORTED_V01 };
++		return QRILD_STATE_PENDING;
++	}
++
++	buf = qmi_tlv_encode(req, &len);
++	if (!buf) {
++		qmi_tlv_free(req);
++		if (out_res)
++			*out_res = res;
++		return QRILD_STATE_ERROR;
++	}
++
++	rc = qrild_msg_send_sync(state, svc, buf, len, TIMEOUT_DEFAULT, &msg);
++	qmi_tlv_free(req);
++	if (rc < 0 || !msg) {
++		if (out_res)
++			*out_res = res;
++		return rc < 0 ? rc : QRILD_STATE_ERROR;
++	}
++
++	struct qmi_tlv *tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	res = qmi_tlv_get_result(tlv);
++	qmi_tlv_free(tlv);
++	if (out_res)
++		*out_res = res;
++	if (resp)
++		*resp = msg;
++	else
++		qrild_msg_free(msg);
++
++	if (res.result)
++		return QRILD_STATE_ERROR;
++	return QRILD_STATE_DONE;
++}
++
++static void parse_call_info_tlv(struct qrild_voice_call_list *list,
++				const void *data, size_t len)
++{
++	const uint8_t *p = data;
++	uint8_t count;
++	unsigned int i;
++
++	if (!data || len < 1)
++		return;
++	count = p[0];
++	if (len < 1u + (size_t)count * 7u)
++		count = (len - 1u) / 7u;
++	for (i = 0; i < count && list->count < QRILD_MAX_CALLS; i++) {
++		const uint8_t *e = p + 1u + i * 7u;
++		struct qrild_voice_call *c = &list->calls[list->count++];
++
++		memset(c, 0, sizeof(*c));
++		c->id = e[0];
++		c->state = e[1];
++		c->type = e[2];
++		c->direction = e[3];
++		c->mode = e[4];
++		c->multipart = e[5];
++		c->als = e[6];
++		c->presentation = 0;
++	}
++}
++
++static void parse_remote_party_tlv(struct qrild_voice_call_list *list,
++				   const void *data, size_t len)
++{
++	const uint8_t *p = data;
++	size_t off = 1;
++	uint8_t count;
++	unsigned int i;
++
++	if (!data || len < 1)
++		return;
++	count = p[0];
++	for (i = 0; i < count; i++) {
++		uint8_t id, presentation, nlen;
++		unsigned int j;
++
++		if (off + 3 > len)
++			break;
++		id = p[off++];
++		presentation = p[off++];
++		nlen = p[off++];
++		if (off + nlen > len)
++			break;
++		for (j = 0; j < list->count; j++) {
++			struct qrild_voice_call *c = &list->calls[j];
++			if (c->id != id)
++				continue;
++			c->presentation = presentation;
++			size_t n = nlen;
++			if (n >= sizeof(c->number))
++				n = sizeof(c->number) - 1;
++			memcpy(c->number, p + off, n);
++			c->number[n] = '\0';
++			break;
++		}
++		off += nlen;
++	}
++}
++
++static int parse_call_info_response(struct qrild_msg *msg,
++				    struct qrild_voice_call_list *list,
++				    bool call_info_tlv_0x10)
++{
++	struct qmi_tlv *tlv;
++	struct qmi_response_type_v01 res;
++	const void *call_data, *party_data;
++	size_t call_len = 0, party_len = 0;
++	uint8_t party_tlv = call_info_tlv_0x10 ? 0x11 : 0x10;
++
++	if (!msg || !msg->buf)
++		return QRILD_STATE_ERROR;
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	if (!tlv)
++		return QRILD_STATE_ERROR;
++	res = qmi_tlv_get_result(tlv);
++	if (res.result) {
++		log_error("VOICE call info failed: result=%u error=%u", res.result, res.error);
++		qmi_tlv_free(tlv);
++		return QRILD_STATE_ERROR;
++	}
++
++	memset(list, 0, sizeof(*list));
++	call_data = qmi_tlv_get(tlv, call_info_tlv_0x10 ? 0x10 : 0x01, &call_len);
++	party_data = qmi_tlv_get(tlv, party_tlv, &party_len);
++	parse_call_info_tlv(list, call_data, call_len);
++	parse_remote_party_tlv(list, party_data, party_len);
++	qmi_tlv_free(tlv);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_voice_register_indications(struct rild_state *state)
++{
++	struct qmi_tlv *req;
++	uint8_t one = 1;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_VOICE_INDICATION_REGISTER_REQ, QMI_REQUEST);
++	qmi_tlv_set(req, 0x10, &one, 1); /* DTMF events */
++	qmi_tlv_set(req, 0x12, &one, 1); /* supplementary service events */
++	qmi_tlv_set(req, 0x13, &one, 1); /* call notification events */
++	qmi_tlv_set(req, 0x16, &one, 1); /* USSD notification events */
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_INDICATION_REGISTER_REQ, req,
++				 NULL, NULL);
++	if (rc == QRILD_STATE_DONE)
++		log_info("VOICE indications registered");
++	else
++		log_error("VOICE indication registration failed: %d", rc);
++	return rc;
++}
++
++int qrild_qmi_voice_dial_call(struct rild_state *state, const char *number,
++			      uint8_t *call_id)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_response_type_v01 res;
++	struct qmi_tlv *tlv;
++	const void *p;
++	size_t plen = 0;
++	int rc;
++
++	if (!number || !*number)
++		return QRILD_STATE_ERROR;
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_DIAL_CALL_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, (void *)number, strlen(number));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_DIAL_CALL_REQ, req, &msg, &res);
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	if (call_id) {
++		tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++		p = qmi_tlv_get(tlv, 0x10, &plen);
++		if (p && plen >= 1)
++			*call_id = *(const uint8_t *)p;
++		qmi_tlv_free(tlv);
++	}
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++static int voice_simple_call_cmd(struct rild_state *state, uint32_t msg_id,
++				 uint8_t call_id)
++{
++	struct qmi_tlv *req;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), msg_id, QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, &call_id, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE, msg_id, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_end_call(struct rild_state *state, uint8_t call_id)
++{
++	return voice_simple_call_cmd(state, QMI_VOICE_END_CALL_REQ, call_id);
++}
++
++int qrild_qmi_voice_answer_call(struct rild_state *state, uint8_t call_id)
++{
++	return voice_simple_call_cmd(state, QMI_VOICE_ANSWER_CALL_REQ, call_id);
++}
++
++int qrild_qmi_voice_get_all_call_info(struct rild_state *state,
++				      struct qrild_voice_call_list *list)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	int rc;
++
++	memset(list, 0, sizeof(*list));
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_VOICE_GET_ALL_CALL_INFO_REQ, QMI_REQUEST);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_GET_ALL_CALL_INFO_REQ, req, &msg, NULL);
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	rc = parse_call_info_response(msg, list, true);
++	qrild_msg_free(msg);
++	return rc;
++}
++
++int qrild_qmi_voice_parse_call_status(struct qrild_msg *msg,
++				      struct qrild_voice_call_list *list)
++{
++	if (!msg || msg->msg_id != QMI_VOICE_ALL_CALL_STATUS_IND)
++		return QRILD_STATE_ERROR;
++	return parse_call_info_response(msg, list, false);
++}
++
++int qrild_qmi_voice_burst_dtmf(struct rild_state *state, uint8_t call_id,
++			       const char *digits)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[64];
++	size_t len;
++	int rc;
++
++	if (!digits)
++		return QRILD_STATE_ERROR;
++	len = strlen(digits);
++	if (len > 32)
++		len = 32;
++	payload[0] = call_id;
++	payload[1] = (uint8_t)len;
++	memcpy(&payload[2], digits, len);
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_BURST_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, len + 2);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_BURST_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_start_dtmf(struct rild_state *state, uint8_t call_id,
++			       char digit)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[2] = { call_id, (uint8_t)digit };
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_START_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_START_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_stop_dtmf(struct rild_state *state, uint8_t call_id)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[1] = { call_id };
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_STOP_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_STOP_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++static int uim_power_cmd(struct rild_state *state, uint32_t msg_id, uint8_t slot)
++{
++	struct qmi_tlv *req;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), msg_id, QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, &slot, 1);
++	return telephony_send_sync(state, QMI_SERVICE_UIM, msg_id, req, NULL, NULL);
++}
++
++int qrild_qmi_uim_power_off_sim(struct rild_state *state, uint8_t slot)
++{
++	return uim_power_cmd(state, QMI_UIM_POWER_OFF_SIM_REQ, slot);
++}
++
++int qrild_qmi_uim_power_on_sim(struct rild_state *state, uint8_t slot)
++{
++	return uim_power_cmd(state, QMI_UIM_POWER_ON_SIM_REQ, slot);
++}
++
++int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable)
++{
++	struct qmi_tlv *req;
++	uint8_t v = enable ? 1 : 0;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_WMS_SET_EVENT_REPORT_REQ, QMI_REQUEST);
++	qmi_tlv_set(req, 0x10, &v, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS,
++				 QMI_WMS_SET_EVENT_REPORT_REQ, req, NULL, NULL);
++	if (rc == QRILD_STATE_DONE)
++		log_info("WMS event reporting %s", enable ? "enabled" : "disabled");
++	else
++		log_error("WMS set event report failed: %d", rc);
++	return rc;
++}
++
++int qrild_qmi_wms_raw_send(struct rild_state *state, const uint8_t *pdu,
++			   size_t pdu_len, uint16_t *message_id,
++			   struct qmi_response_type_v01 *res)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_tlv *tlv;
++	uint8_t *payload;
++	size_t payload_len;
++	const void *p;
++	size_t plen = 0;
++	int rc;
++	struct qmi_response_type_v01 local_res;
++
++	if (!pdu || !pdu_len)
++		return QRILD_STATE_ERROR;
++	payload_len = 1 + 2 + pdu_len;
++	payload = malloc(payload_len);
++	if (!payload)
++		return QRILD_STATE_ERROR;
++	payload[0] = QMI_WMS_MESSAGE_FORMAT_GSM_WCDMA_POINT_TO_POINT;
++	put_le16(&payload[1], (uint16_t)pdu_len);
++	memcpy(&payload[3], pdu, pdu_len);
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_RAW_SEND_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, payload_len);
++	free(payload);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_RAW_SEND_REQ,
++				 req, &msg, &local_res);
++	if (res)
++		*res = local_res;
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	if (message_id) {
++		tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++		p = qmi_tlv_get(tlv, 0x01, &plen);
++		if (p && plen >= 2)
++			*message_id = get_le16(p);
++		qmi_tlv_free(tlv);
++	}
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_wms_send_ack(struct rild_state *state, uint32_t transaction_id,
++			   bool success)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[6];
++
++	put_le32(&payload[0], transaction_id);
++	payload[4] = QMI_WMS_MESSAGE_PROTOCOL_GSM_WCDMA;
++	payload[5] = success ? 1 : 0;
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_SEND_ACK_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	return telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_SEND_ACK_REQ,
++				   req, NULL, NULL);
++}
++
++int qrild_qmi_wms_raw_read(struct rild_state *state, uint8_t storage_type,
++			   uint32_t memory_index, uint8_t *format,
++			   uint8_t **pdu, size_t *pdu_len,
++			   struct qmi_response_type_v01 *res)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_tlv *tlv;
++	uint8_t payload[5];
++	uint8_t mode = QMI_WMS_MESSAGE_MODE_GSM_WCDMA;
++	const uint8_t *p;
++	size_t plen = 0;
++	int rc;
++	struct qmi_response_type_v01 local_res;
++
++	if (pdu)
++		*pdu = NULL;
++	if (pdu_len)
++		*pdu_len = 0;
++	payload[0] = storage_type;
++	put_le32(&payload[1], memory_index);
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_RAW_READ_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	qmi_tlv_set(req, 0x10, &mode, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_RAW_READ_REQ,
++				 req, &msg, &local_res);
++	if (res)
++		*res = local_res;
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	p = qmi_tlv_get(tlv, 0x01, &plen);
++	if (p && plen >= 4) {
++		uint16_t rl = get_le16(p + 2);
++		if (rl <= plen - 4) {
++			if (format)
++				*format = p[1];
++			if (pdu && pdu_len) {
++				*pdu = malloc(rl);
++				if (*pdu) {
++					memcpy(*pdu, p + 4, rl);
++					*pdu_len = rl;
++				}
++			}
++		}
++	}
++	qmi_tlv_free(tlv);
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_wms_parse_event_report(struct qrild_msg *msg,
++				     struct qrild_wms_event *ev)
++{
++	struct qmi_tlv *tlv;
++	const uint8_t *p;
++	size_t plen = 0;
++
++	memset(ev, 0, sizeof(*ev));
++	if (!msg || !msg->buf || msg->msg_id != QMI_WMS_EVENT_REPORT_IND)
++		return QRILD_STATE_ERROR;
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	if (!tlv)
++		return QRILD_STATE_ERROR;
++
++	/* Transfer Route MT Message (TLV 0x11) */
++	p = qmi_tlv_get(tlv, 0x11, &plen);
++	if (p && plen >= 8) {
++		uint16_t raw_len = get_le16(p + 6);
++		if ((size_t)raw_len <= plen - 8) {
++			ev->has_transfer_route = true;
++			ev->ack_indicator = p[0];
++			ev->transaction_id = get_le32(p + 1);
++			ev->format = p[5];
++			ev->pdu = malloc(raw_len ? raw_len : 1);
++			if (ev->pdu) {
++				memcpy(ev->pdu, p + 8, raw_len);
++				ev->pdu_len = raw_len;
++			}
++		}
++	}
++
++	/* MT Message (TLV 0x10): storage type + memory index */
++	p = qmi_tlv_get(tlv, 0x10, &plen);
++	if (p && plen >= 5) {
++		ev->has_mt_storage = true;
++		ev->storage_type = p[0];
++		ev->memory_index = get_le32(p + 1);
++	}
++
++	/* Optional SMSC address string */
++	p = qmi_tlv_get(tlv, 0x15, &plen);
++	if (p && plen > 0) {
++		ev->smsc = malloc(plen + 1);
++		if (ev->smsc) {
++			memcpy(ev->smsc, p, plen);
++			ev->smsc[plen] = '\0';
++			ev->smsc_len = plen;
++		}
++	}
++
++	p = qmi_tlv_get(tlv, 0x16, &plen);
++	if (p && plen >= 1)
++		ev->sms_on_ims = !!p[0];
++
++	ev->valid = ev->has_transfer_route || ev->has_mt_storage;
++	qmi_tlv_free(tlv);
++	return ev->valid ? QRILD_STATE_DONE : QRILD_STATE_ERROR;
++}
++
++void qrild_qmi_wms_event_free(struct qrild_wms_event *ev)
++{
++	if (!ev)
++		return;
++	free(ev->pdu);
++	free(ev->smsc);
++	memset(ev, 0, sizeof(*ev));
++}
+diff --git a/libqril/qrild_telephony.h b/libqril/qrild_telephony.h
+new file mode 100644
+index 0000000..1e446be
+--- /dev/null
++++ b/libqril/qrild_telephony.h
+@@ -0,0 +1,86 @@
++#ifndef __QRILD_TELEPHONY_H__
++#define __QRILD_TELEPHONY_H__
++
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++
++#include "qrild.h"
++#include "qrild_msg.h"
++
++__BEGIN_DECLS
++
++#define QRILD_MAX_CALLS 8
++#define QRILD_MAX_NUMBER_LEN 128
++
++struct qrild_voice_call {
++	uint8_t id;
++	uint8_t state;
++	uint8_t type;
++	uint8_t direction;
++	uint8_t mode;
++	uint8_t multipart;
++	uint8_t als;
++	uint8_t presentation;
++	char number[QRILD_MAX_NUMBER_LEN];
++};
++
++struct qrild_voice_call_list {
++	int count;
++	struct qrild_voice_call calls[QRILD_MAX_CALLS];
++};
++
++struct qrild_wms_event {
++	bool valid;
++	bool has_transfer_route;
++	uint8_t ack_indicator;
++	uint32_t transaction_id;
++	uint8_t format;
++	uint8_t *pdu;
++	size_t pdu_len;
++	uint8_t *smsc;
++	size_t smsc_len;
++	bool has_mt_storage;
++	uint8_t storage_type;
++	uint32_t memory_index;
++	bool sms_on_ims;
++};
++
++/* QMI VOICE helpers */
++int qrild_qmi_voice_register_indications(struct rild_state *state);
++int qrild_qmi_voice_dial_call(struct rild_state *state, const char *number,
++			      uint8_t *call_id);
++int qrild_qmi_voice_end_call(struct rild_state *state, uint8_t call_id);
++int qrild_qmi_voice_answer_call(struct rild_state *state, uint8_t call_id);
++int qrild_qmi_voice_get_all_call_info(struct rild_state *state,
++				      struct qrild_voice_call_list *list);
++int qrild_qmi_voice_parse_call_status(struct qrild_msg *msg,
++				      struct qrild_voice_call_list *list);
++int qrild_qmi_voice_burst_dtmf(struct rild_state *state, uint8_t call_id,
++			       const char *digits);
++int qrild_qmi_voice_start_dtmf(struct rild_state *state, uint8_t call_id,
++			       char digit);
++int qrild_qmi_voice_stop_dtmf(struct rild_state *state, uint8_t call_id);
++
++/* QMI UIM power control */
++int qrild_qmi_uim_power_off_sim(struct rild_state *state, uint8_t slot);
++int qrild_qmi_uim_power_on_sim(struct rild_state *state, uint8_t slot);
++
++/* QMI WMS helpers */
++int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable);
++int qrild_qmi_wms_raw_send(struct rild_state *state, const uint8_t *pdu,
++			   size_t pdu_len, uint16_t *message_id,
++			   struct qmi_response_type_v01 *res);
++int qrild_qmi_wms_send_ack(struct rild_state *state, uint32_t transaction_id,
++			   bool success);
++int qrild_qmi_wms_raw_read(struct rild_state *state, uint8_t storage_type,
++			   uint32_t memory_index, uint8_t *format,
++			   uint8_t **pdu, size_t *pdu_len,
++			   struct qmi_response_type_v01 *res);
++int qrild_qmi_wms_parse_event_report(struct qrild_msg *msg,
++				     struct qrild_wms_event *ev);
++void qrild_qmi_wms_event_free(struct qrild_wms_event *ev);
++
++__END_DECLS
++
++#endif
+diff --git a/qrild/qrild_android_messaging.cc b/qrild/qrild_android_messaging.cc
+index d22611b..f2faa3c 100644
+--- a/qrild/qrild_android_messaging.cc
++++ b/qrild/qrild_android_messaging.cc
+@@ -18,163 +18,408 @@
+ #include <android-base/logging.h>
+ #include <q_log.h>
+ 
++#include <cstring>
++#include <vector>
++
+ #include <qrild.h>
++#include <qrild_telephony.h>
+ 
+ #include "qrild_radio.hh"
+ 
++static bool hex_string_to_bytes(const std::string &hex, std::vector<uint8_t> &out) {
++    out.clear();
++    if (hex.empty())
++        return true;
++    if (hex.size() % 2)
++        return false;
++    out.reserve(hex.size() / 2);
++    for (size_t i = 0; i < hex.size(); i += 2) {
++        auto nibble = [](char c) -> int {
++            if (c >= '0' && c <= '9')
++                return c - '0';
++            if (c >= 'a' && c <= 'f')
++                return c - 'a' + 10;
++            if (c >= 'A' && c <= 'F')
++                return c - 'A' + 10;
++            return -1;
++        };
++        int hi = nibble(hex[i]);
++        int lo = nibble(hex[i + 1]);
++        if (hi < 0 || lo < 0)
++            return false;
++        out.push_back(static_cast<uint8_t>((hi << 4) | lo));
++    }
++    return true;
++}
++
++static RadioError sms_error_from_qmi(int rc, const struct qmi_response_type_v01 *res) {
++    if (rc == QRILD_STATE_DONE)
++        return RadioError::NONE;
++    if (rc == QRILD_STATE_PENDING)
++        return RadioError::RADIO_NOT_AVAILABLE;
++    if (res) {
++        switch (res->error) {
++        case 50: /* QMI_ERR_WMS_MESSAGE_NOT_SENT */
++            return RadioError::SMS_SEND_FAIL_RETRY;
++        case 96: /* QMI_ERR_NO_SIM */
++            return RadioError::SIM_ABSENT;
++        default:
++            break;
++        }
++    }
++    return RadioError::GENERIC_FAILURE;
++}
++
+ RadioMessaging::RadioMessaging(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
+     log_debug("-RadioMessaging::%s slot %d\n", __func__, slot);
+ }
+ 
++bool RadioMessaging::_ensureWmsEvents() {
++    bool need;
++    {
++        std::lock_guard<std::mutex> lock(mSmsMutex);
++        need = !mWmsEventsRegistered;
++    }
++    if (!need)
++        return true;
++    int rc = qrild_qmi_wms_set_event_report(mState, true);
++    if (rc != QRILD_STATE_DONE)
++        return false;
++    {
++        std::lock_guard<std::mutex> lock(mSmsMutex);
++        mWmsEventsRegistered = true;
++    }
++    return true;
++}
++
++static ndk::ScopedAStatus messaging_send_result_response(
++      const std::shared_ptr<messaging::IRadioMessagingResponse> &rep,
++      int32_t serial, RadioError err, bool expect_more) {
++    messaging::SendSmsResult result;
++    result.messageRef = -1;
++    result.ackPDU.clear();
++    result.errorCode = -1;
++    RadioResponseInfo info;
++    buildResponseInfo(info, serial, RESP_SOLICITED, err);
++    if (rep) {
++        if (expect_more)
++            rep->sendSmsExpectMoreResponse(info, result);
++        else
++            rep->sendSmsResponse(info, result);
++    }
++    return ndk::ScopedAStatus::ok();
++}
++
++static ndk::ScopedAStatus messaging_send_sms(
++      RadioMessaging *self, struct rild_state *state,
++      const std::shared_ptr<messaging::IRadioMessagingResponse> &rep,
++      int32_t serial, const messaging::GsmSmsMessage &message, bool expect_more) {
++    std::vector<uint8_t> smsc, tpdu, raw;
++    if (!hex_string_to_bytes(message.smscPdu, smsc) ||
++        !hex_string_to_bytes(message.pdu, tpdu) || tpdu.empty()) {
++        return messaging_send_result_response(rep, serial,
++              RadioError::INVALID_ARGUMENTS, expect_more);
++    }
++    if (smsc.empty()) {
++        smsc.push_back(0); /* no SMSC address, use modem default */
++    }
++    raw.reserve(smsc.size() + tpdu.size());
++    raw.insert(raw.end(), smsc.begin(), smsc.end());
++    raw.insert(raw.end(), tpdu.begin(), tpdu.end());
++
++    struct qmi_response_type_v01 res = { 1, 0 };
++    uint16_t msg_id = 0;
++    int rc = qrild_qmi_wms_raw_send(state, raw.data(), raw.size(), &msg_id, &res);
++    RadioError err = sms_error_from_qmi(rc, &res);
++
++    messaging::SendSmsResult result;
++    result.messageRef = (rc == QRILD_STATE_DONE) ? static_cast<int32_t>(msg_id) : -1;
++    result.ackPDU.clear();
++    result.errorCode = (rc == QRILD_STATE_DONE) ? -1 : static_cast<int32_t>(res.error);
++    RadioResponseInfo info;
++    buildResponseInfo(info, serial, RESP_SOLICITED, err);
++    if (rep) {
++        if (expect_more)
++            rep->sendSmsExpectMoreResponse(info, result);
++        else
++            rep->sendSmsResponse(info, result);
++    }
++    return ndk::ScopedAStatus::ok();
++}
++
+ ndk::ScopedAStatus RadioMessaging::acknowledgeIncomingGsmSmsWithPdu(
+       int32_t in_serial, bool in_success, const std::string &in_ackPdu) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    log_debug("STUB: RadioMessaging::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->acknowledgeIncomingGsmSmsWithPduResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::acknowledgeLastIncomingCdmaSms(
+       int32_t in_serial, const messaging::CdmaSmsAck &in_smsAck) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->acknowledgeLastIncomingCdmaSmsResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::acknowledgeLastIncomingGsmSms(
+       int32_t in_serial, bool in_success, messaging::SmsAcknowledgeFailCause in_cause) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    log_debug("xRadioMessaging::acknowledgeLastIncomingGsmSms slot %d success=%d\n",
++          mSlot, in_success);
++    auto r_info = RESP_OK(in_serial);
++    bool have_ack;
++    uint32_t txn;
++    {
++        std::lock_guard<std::mutex> lock(mSmsMutex);
++        have_ack = mHasPendingSmsAck;
++        txn = mPendingSmsTxn;
++        mHasPendingSmsAck = false;
++    }
++    if (have_ack) {
++        int rc = qrild_qmi_wms_send_ack(mState, txn, in_success);
++        if (rc != QRILD_STATE_DONE)
++            r_info.error = RadioError::MODEM_ERR;
++    }
++    if (mRep)
++        mRep->acknowledgeLastIncomingGsmSmsResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::deleteSmsOnRuim(int32_t in_serial, int32_t in_index) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->deleteSmsOnRuimResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::deleteSmsOnSim(int32_t in_serial, int32_t in_index) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->deleteSmsOnSimResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::getCdmaBroadcastConfig(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->getCdmaBroadcastConfigResponse(r_info, {});
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::getGsmBroadcastConfig(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->getGsmBroadcastConfigResponse(r_info, {});
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::getSmscAddress(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    log_debug("xRadioMessaging::getSmscAddress slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    std::string smsc;
++    {
++        std::lock_guard<std::mutex> lock(mSmsMutex);
++        smsc = mSmscAddress;
++    }
++    if (mRep)
++        mRep->getSmscAddressResponse(r_info, smsc);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::reportSmsMemoryStatus(int32_t in_serial, bool in_available) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->reportSmsMemoryStatusResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::responseAcknowledgement() {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::sendCdmaSms(int32_t in_serial, const messaging::CdmaSmsMessage &in_sms) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
+-    return ndk::ScopedAStatus::ok();
++    return messaging_send_result_response(mRep, in_serial,
++          RadioError::REQUEST_NOT_SUPPORTED, false);
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::sendCdmaSmsExpectMore(int32_t in_serial, const messaging::CdmaSmsMessage &in_sms) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
+-    return ndk::ScopedAStatus::ok();
++    return messaging_send_result_response(mRep, in_serial,
++          RadioError::REQUEST_NOT_SUPPORTED, true);
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::sendImsSms(int32_t in_serial, const messaging::ImsSmsMessage &in_message) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    messaging::SendSmsResult result;
++    result.messageRef = -1;
++    result.errorCode = -1;
++    RadioResponseInfo info;
++    buildResponseInfo(info, in_serial, RESP_SOLICITED, RadioError::REQUEST_NOT_SUPPORTED);
++    if (mRep)
++        mRep->sendImsSmsResponse(info, result);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::sendSms(int32_t in_serial, const messaging::GsmSmsMessage &in_message) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
+-    return ndk::ScopedAStatus::ok();
++    log_debug("xRadioMessaging::sendSms slot %d pdu_len=%zu\n", mSlot, in_message.pdu.size());
++    _ensureWmsEvents();
++    return messaging_send_sms(this, mState, mRep, in_serial, in_message, false);
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::sendSmsExpectMore(int32_t in_serial, const messaging::GsmSmsMessage &in_message) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
+-    return ndk::ScopedAStatus::ok();
++    log_debug("xRadioMessaging::sendSmsExpectMore slot %d\n", mSlot);
++    _ensureWmsEvents();
++    return messaging_send_sms(this, mState, mRep, in_serial, in_message, true);
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setCdmaBroadcastActivation(int32_t in_serial, bool in_activate) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setCdmaBroadcastActivationResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setCdmaBroadcastConfig(
+       int32_t in_serial, const std::vector<messaging::CdmaBroadcastSmsConfigInfo> &in_configInfo) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setCdmaBroadcastConfigResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setGsmBroadcastActivation(int32_t in_serial, bool in_activate) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setGsmBroadcastActivationResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setGsmBroadcastConfig(
+       int32_t in_serial, const std::vector<messaging::GsmBroadcastSmsConfigInfo> &in_configInfo) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setGsmBroadcastConfigResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setResponseFunctions(
+       const std::shared_ptr<messaging::IRadioMessagingResponse> &in_radioMessagingResponse,
+       const std::shared_ptr<messaging::IRadioMessagingIndication> &in_radioMessagingIndication) {
+-    log_debug("xRadioMessaging::%s\n", __func__);
+-
++    log_debug("xRadioMessaging::%s slot %d\n", __func__, mSlot);
+     mRep = in_radioMessagingResponse;
+     mInd = in_radioMessagingIndication;
+-
++    _ensureWmsEvents();
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::setSmscAddress(int32_t in_serial, const std::string &in_smsc) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    {
++        std::lock_guard<std::mutex> lock(mSmsMutex);
++        mSmscAddress = in_smsc;
++    }
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->setSmscAddressResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::writeSmsToRuim(int32_t in_serial, const messaging::CdmaSmsWriteArgs &in_cdmaSms) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->writeSmsToRuimResponse(r_info, -1);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::writeSmsToSim(int32_t in_serial, const messaging::SmsWriteArgs &in_smsWriteArgs) {
+-    log_debug("FIXME! TODO: RadioMessaging::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->writeSmsToSimResponse(r_info, -1);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+-void RadioMessaging::_handleQmiIndications()
+-{
+-
++void RadioMessaging::_handleQmiIndications() {
++    if (!services.sim[mSlot] || !services.sim[mSlot]->mProvisioned)
++        return;
++    std::vector<struct qrild_wms_event> events;
++    struct qrild_msg *msg;
++
++    q_thread_mutex_lock(&mState->msg_mutex);
++    list_for_each_entry(msg, &mState->pending_rx, li) {
++        if (msg->type != 0x4 || msg->msg_id != 0x0001)
++            continue;
++        struct qrild_wms_event ev;
++        if (qrild_qmi_wms_parse_event_report(msg, &ev) == QRILD_STATE_DONE)
++            events.push_back(ev);
++    }
++    q_thread_mutex_unlock(&mState->msg_mutex);
++
++    for (auto &ev : events) {
++        auto ind = mInd;
++        if (!ind) {
++            qrild_qmi_wms_event_free(&ev);
++            continue;
++        }
++        std::vector<uint8_t> pdu;
++        uint8_t tmp_format = ev.format;
++        bool transfer_route = ev.has_transfer_route && ev.pdu && ev.pdu_len > 0;
++        int tpdu_offset = 0;
++
++        if (transfer_route) {
++            pdu.push_back(0); /* no SMSC address in transfer-route PDU */
++            pdu.insert(pdu.end(), ev.pdu, ev.pdu + ev.pdu_len);
++            tpdu_offset = 1;
++        } else if (ev.has_mt_storage) {
++            uint8_t *raw = nullptr;
++            size_t raw_len = 0;
++            struct qmi_response_type_v01 res = { 1, 0 };
++            int rc = qrild_qmi_wms_raw_read(mState, ev.storage_type,
++                  ev.memory_index, &tmp_format, &raw, &raw_len, &res);
++            if (rc == QRILD_STATE_DONE && raw && raw_len > 0) {
++                pdu.assign(raw, raw + raw_len);
++                if (pdu.size() >= 2) {
++                    size_t smsc_len = pdu[0];
++                    if (1 + smsc_len < pdu.size())
++                        tpdu_offset = 1 + smsc_len;
++                    else
++                        tpdu_offset = 0;
++                }
++            }
++            free(raw);
++        }
++
++        if (!pdu.empty() && (size_t)tpdu_offset < pdu.size()) {
++            if (transfer_route) {
++                std::lock_guard<std::mutex> lock(mSmsMutex);
++                mHasPendingSmsAck = (ev.ack_indicator == 0);
++                mPendingSmsTxn = ev.transaction_id;
++                mPendingSmsFormat = ev.format;
++            } else {
++                std::lock_guard<std::mutex> lock(mSmsMutex);
++                mHasPendingSmsAck = false;
++            }
++            uint8_t tpdu = pdu[tpdu_offset];
++            if ((tpdu & 0x03) == 0x02) {
++                log_info("WMS new SMS status report (%zu bytes)", pdu.size());
++                ind->newSmsStatusReport(RadioIndicationType::UNSOLICITED, pdu);
++            } else {
++                log_info("WMS new SMS deliver (%zu bytes)", pdu.size());
++                ind->newSms(RadioIndicationType::UNSOLICITED, pdu);
++            }
++        } else {
++            log_warn("WMS event report without usable PDU");
++        }
++        qrild_qmi_wms_event_free(&ev);
++    }
+ }
+diff --git a/qrild/qrild_android_sim.cc b/qrild/qrild_android_sim.cc
+index d1bcc2f..8647cc4 100644
+--- a/qrild/qrild_android_sim.cc
++++ b/qrild/qrild_android_sim.cc
+@@ -21,6 +21,7 @@
+ #include <qrild.h>
+ #include <util.h>
+ #include <qrild_qmi.h>
++#include <qrild_telephony.h>
+ #include <qmi_uim.h>
+ #include <workqueue.h>
+ 
+@@ -869,7 +870,26 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
+ }
+ 
+ ndk::ScopedAStatus RadioSim::setSimCardPower(int32_t in_serial, sim::CardPowerState in_powerUp) {
+-    log_debug("FIXME! TODO: RadioSim::%s\n", __func__);
++    log_debug("xRadioSim::setSimCardPower slot %d state=%d\n", mSlot, (int)in_powerUp);
++    auto r_info = RESP_OK(in_serial);
++    uint8_t phys_slot = (uint8_t)(mSlot + 1);
++    int rc = QRILD_STATE_ERROR;
++
++    if (in_powerUp == sim::CardPowerState::POWER_DOWN) {
++        rc = qrild_qmi_uim_power_off_sim(mState, phys_slot);
++    } else {
++        rc = qrild_qmi_uim_power_on_sim(mState, phys_slot);
++        if (rc == QRILD_STATE_DONE) {
++            mProvisioned = false;
++            _provisionDefaultSim();
++        }
++    }
++    if (rc == QRILD_STATE_PENDING)
++        r_info.error = RadioError::RADIO_NOT_AVAILABLE;
++    else if (rc != QRILD_STATE_DONE)
++        r_info.error = RadioError::MODEM_ERR;
++    if (mRep)
++        mRep->setSimCardPowerResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -916,4 +936,25 @@ ndk::ScopedAStatus RadioSim::updateSimPhonebookRecords(
+ }
+ 
+ void RadioSim::_handleQmiIndications() {
++    bool card_changed = false;
++    struct qrild_msg *msg;
++
++    q_thread_mutex_lock(&mState->msg_mutex);
++    list_for_each_entry(msg, &mState->pending_rx, li) {
++        if (msg->type == 0x4 && (msg->msg_id == 0x0032 || msg->msg_id == 0x0048)) {
++            card_changed = true;
++            break;
++        }
++    }
++    q_thread_mutex_unlock(&mState->msg_mutex);
++    if (!card_changed)
++        return;
++
++    log_info("UIM card status indication for slot %d", mSlot);
++    mProvisioned = false;
++    _provisionDefaultSim();
++    if (mInd) {
++        mInd->simStatusChanged(RadioIndicationType::UNSOLICITED);
++        mInd->subscriptionStatusChanged(RadioIndicationType::UNSOLICITED, true);
++    }
+ }
+diff --git a/qrild/qrild_android_voice.cc b/qrild/qrild_android_voice.cc
+index 7041458..5f890ee 100644
+--- a/qrild/qrild_android_voice.cc
++++ b/qrild/qrild_android_voice.cc
+@@ -18,36 +18,232 @@
+ #include <android-base/logging.h>
+ #include <q_log.h>
+ 
++#include <algorithm>
++#include <cstring>
++#include <vector>
++
+ #include <qrild.h>
++#include <qrild_telephony.h>
+ 
+ #include "qrild_radio.hh"
+ 
++static RadioError voice_error_from_rc(int rc) {
++    if (rc == QRILD_STATE_DONE)
++        return RadioError::NONE;
++    if (rc == QRILD_STATE_PENDING)
++        return RadioError::RADIO_NOT_AVAILABLE;
++    return RadioError::MODEM_ERR;
++}
++
++static int voice_map_call_state(uint8_t state) {
++    switch (state) {
++    case 1: /* ORIGINATION */
++    case 4: /* CC_IN_PROGRESS */
++        return voice::Call::STATE_DIALING;
++    case 2: /* INCOMING */
++    case 10: /* SETUP */
++    case 11: /* PRE_ALERTING */
++        return voice::Call::STATE_INCOMING;
++    case 3: /* CONVERSATION */
++        return voice::Call::STATE_ACTIVE;
++    case 5: /* ALERTING */
++        return voice::Call::STATE_ALERTING;
++    case 6: /* HOLD */
++        return voice::Call::STATE_HOLDING;
++    case 7: /* WAITING */
++        return voice::Call::STATE_WAITING;
++    default:
++        return voice::Call::STATE_ACTIVE;
++    }
++}
++
++static int voice_map_presentation(uint8_t presentation) {
++    switch (presentation) {
++    case 0:
++        return voice::Call::PRESENTATION_ALLOWED;
++    case 1:
++        return voice::Call::PRESENTATION_RESTRICTED;
++    case 4:
++        return voice::Call::PRESENTATION_PAYPHONE;
++    case 2:
++    default:
++        return voice::Call::PRESENTATION_UNKNOWN;
++    }
++}
++
++static std::vector<voice::Call> voice_calls_from_qmi(struct qrild_voice_call_list *list) {
++    std::vector<voice::Call> calls;
++    for (int i = 0; i < list->count; i++) {
++        struct qrild_voice_call *q = &list->calls[i];
++        if (q->state == 9) /* QMI VOICE CALL STATE END */
++            continue;
++        voice::Call c;
++        c.state = voice_map_call_state(q->state);
++        c.index = static_cast<int32_t>(q->id) + 1;
++        c.isMpty = !!q->multipart;
++        c.isMT = q->direction == 2;
++        c.als = static_cast<int8_t>(q->als);
++        c.isVoice = (q->type == 0 || q->type == 2);
++        c.isVoicePrivacy = false;
++        c.numberPresentation = voice_map_presentation(q->presentation);
++        if (c.numberPresentation == voice::Call::PRESENTATION_ALLOWED)
++            c.number = q->number;
++        else
++            c.number.clear();
++        c.toa = (!c.number.empty() && c.number[0] == '+') ? 145 : 129;
++        c.name.clear();
++        c.namePresentation = voice::Call::PRESENTATION_UNKNOWN;
++        c.audioQuality = voice::AudioQuality::UNSPECIFIED;
++        calls.push_back(std::move(c));
++    }
++    return calls;
++}
++
+ RadioVoice::RadioVoice(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
+     log_debug("-RadioVoice::%s slot %d\n", __func__, slot);
++    mMute = false;
++    mTtyMode = voice::TtyMode::OFF;
++}
++
++bool RadioVoice::_ensureVoiceEvents() {
++    bool need;
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        need = !mVoiceEventsRegistered;
++    }
++    if (!need)
++        return true;
++    int rc = qrild_qmi_voice_register_indications(mState);
++    if (rc != QRILD_STATE_DONE)
++        return false;
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mVoiceEventsRegistered = true;
++    }
++    return true;
++}
++
++void RadioVoice::_dispatchCalls(const std::vector<voice::Call> &calls) {
++    auto ind = mInd;
++    if (!ind)
++        return;
++    ind->callStateChanged(RadioIndicationType::UNSOLICITED);
++}
++
++int RadioVoice::_refreshCalls(bool notify) {
++    struct qrild_voice_call_list list;
++    std::vector<voice::Call> calls;
++    std::vector<voice::Call> oldCalls;
++    bool newIncoming = false;
++
++    if (!_ensureVoiceEvents())
++        return QRILD_STATE_ERROR;
++    int rc = qrild_qmi_voice_get_all_call_info(mState, &list);
++    if (rc != QRILD_STATE_DONE)
++        return rc;
++    calls = voice_calls_from_qmi(&list);
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        oldCalls = mCalls;
++        mCalls = calls;
++    }
++    if (notify) {
++        auto isIncoming = [](const std::vector<voice::Call> &v, int32_t idx) {
++            for (const auto &c : v)
++                if (c.index == idx &&
++                    (c.state == voice::Call::STATE_INCOMING ||
++                     c.state == voice::Call::STATE_WAITING))
++                    return true;
++            return false;
++        };
++        for (const auto &c : calls) {
++            if ((c.state == voice::Call::STATE_INCOMING ||
++                 c.state == voice::Call::STATE_WAITING) &&
++                !isIncoming(oldCalls, c.index)) {
++                newIncoming = true;
++                break;
++            }
++        }
++        auto ind = mInd;
++        if (ind) {
++            if (newIncoming) {
++                voice::CdmaSignalInfoRecord record;
++                ind->callRing(RadioIndicationType::UNSOLICITED, false, record);
++            }
++            ind->callStateChanged(RadioIndicationType::UNSOLICITED);
++        }
++    }
++    return QRILD_STATE_DONE;
++}
++
++int RadioVoice::_findCallId(int32_t state1, int32_t state2) {
++    std::lock_guard<std::mutex> lock(mCallMutex);
++    for (const auto &c : mCalls) {
++        if (c.state == state1 || (state2 >= 0 && c.state == state2))
++            return c.index - 1;
++    }
++    return -1;
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::acceptCall(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_INCOMING, voice::Call::STATE_WAITING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->acceptCallResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_answer_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->acceptCallResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::cancelPendingUssd(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->cancelPendingUssdResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::conference(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->conferenceResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::dial(
+       int32_t in_serial, const voice::Dial &in_dialInfo) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::dial slot %d address='%s' clir=%d\n", mSlot,
++          in_dialInfo.address.c_str(), in_dialInfo.clir);
++    auto r_info = RESP_OK(in_serial);
++    if (in_dialInfo.address.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->dialResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    uint8_t callId = 0;
++    int rc = qrild_qmi_voice_dial_call(mState, in_dialInfo.address.c_str(), &callId);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->dialResponse(r_info);
++    if (rc == QRILD_STATE_DONE) {
++        log_info("VOICE dial started: callId=%u", callId);
++        _refreshCalls(true);
++    }
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -55,164 +251,300 @@ ndk::ScopedAStatus RadioVoice::emergencyDial(int32_t in_serial,
+       const voice::Dial &in_dialInfo, int32_t in_categories,
+       const std::vector<std::string> &in_urns, voice::EmergencyCallRouting in_routing,
+       bool in_hasKnownUserIntentEmergency, bool in_isTesting) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::emergencyDial slot %d address='%s'\n", mSlot,
++          in_dialInfo.address.c_str());
++    auto r_info = RESP_OK(in_serial);
++    if (in_dialInfo.address.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->emergencyDialResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    uint8_t callId = 0;
++    int rc = qrild_qmi_voice_dial_call(mState, in_dialInfo.address.c_str(), &callId);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->emergencyDialResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::exitEmergencyCallbackMode(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->exitEmergencyCallbackModeResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::explicitCallTransfer(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->explicitCallTransferResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getCallForwardStatus(
+       int32_t in_serial, const voice::CallForwardInfo &in_callInfo) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->getCallForwardStatusResponse(r_info, {});
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getCallWaiting(int32_t in_serial, int32_t in_serviceClass) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->getCallWaitingResponse(r_info, false, 0);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getClip(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->getClipResponse(r_info, voice::ClipStatus::UNKNOWN);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getClir(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->getClirResponse(r_info, 0, 0);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getCurrentCalls(int32_t in_serial) {
+-    log_debug("xRadioVoice::%s\n", __func__);
+-    auto calls = std::vector<voice::Call>();
+-
+-    mRep->getCurrentCallsResponse(RESP_OK(in_serial), calls);
+-
++    log_debug("xRadioVoice::getCurrentCalls slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int rc = _refreshCalls(false);
++    r_info.error = voice_error_from_rc(rc);
++    std::vector<voice::Call> calls;
++    if (rc == QRILD_STATE_DONE) {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        calls = mCalls;
++    }
++    if (mRep)
++        mRep->getCurrentCallsResponse(r_info, calls);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getLastCallFailCause(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
++    auto r_info = RESP_OK(in_serial);
++    voice::LastCallFailCauseInfo info;
++    info.causeCode = voice::LastCallFailCause::NORMAL;
++    if (mRep)
++        mRep->getLastCallFailCauseResponse(r_info, info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getMute(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    bool mute;
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mute = mMute;
++    }
++    if (mRep)
++        mRep->getMuteResponse(r_info, mute);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getPreferredVoicePrivacy(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->getPreferredVoicePrivacyResponse(r_info, false);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::getTtyMode(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    voice::TtyMode mode;
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mode = mTtyMode;
++    }
++    if (mRep)
++        mRep->getTtyModeResponse(r_info, mode);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::handleStkCallSetupRequestFromSim(int32_t in_serial, bool in_accept) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->handleStkCallSetupRequestFromSimResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::hangup(int32_t in_serial, int32_t in_gsmIndex) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::hangup slot %d index=%d\n", mSlot, in_gsmIndex);
++    auto r_info = RESP_OK(in_serial);
++    if (in_gsmIndex <= 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->hangupConnectionResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_end_call(mState, static_cast<uint8_t>(in_gsmIndex - 1));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->hangupConnectionResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::hangupForegroundResumeBackground(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->hangupForegroundResumeBackgroundResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::hangupWaitingOrBackground(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_WAITING, voice::Call::STATE_HOLDING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->hangupWaitingOrBackgroundResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_end_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->hangupWaitingOrBackgroundResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::isVoNrEnabled(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->isVoNrEnabledResponse(r_info, false);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::rejectCall(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::rejectCall slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_INCOMING, voice::Call::STATE_WAITING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->rejectCallResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_end_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->rejectCallResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::responseAcknowledgement() {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::sendBurstDtmf(
+       int32_t in_serial, const std::string &in_dtmf, int32_t in_on, int32_t in_off) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::sendBurstDtmf slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_ACTIVE);
++    if (callId < 0 || in_dtmf.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->sendBurstDtmfResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    int rc = qrild_qmi_voice_burst_dtmf(mState, static_cast<uint8_t>(callId),
++          in_dtmf.c_str());
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->sendBurstDtmfResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::sendCdmaFeatureCode(int32_t in_serial, const std::string &in_featureCode) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->sendCdmaFeatureCodeResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::sendDtmf(int32_t in_serial, const std::string &in_s) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::sendDtmf slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_ACTIVE);
++    if (callId < 0 || in_s.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->sendDtmfResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    int rc = qrild_qmi_voice_burst_dtmf(mState, static_cast<uint8_t>(callId), in_s.c_str());
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->sendDtmfResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::sendUssd(int32_t in_serial, const std::string &in_ussd) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("STUB: RadioVoice::%s\n", __func__);
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep) {
++        mRep->sendUssdResponse(r_info);
++        if (mInd)
++            mInd->onUssd(RadioIndicationType::UNSOLICITED, voice::UssdModeType::NOT_SUPPORTED, "");
++    }
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::separateConnection(int32_t in_serial, int32_t in_gsmIndex) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->separateConnectionResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setCallForward(
+       int32_t in_serial, const voice::CallForwardInfo &in_callInfo) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setCallForwardResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setCallWaiting(int32_t in_serial, bool in_enable, int32_t in_serviceClass) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->setCallWaitingResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -220,73 +552,155 @@ ndk::ScopedAStatus RadioVoice::setClir(int32_t in_serial, int32_t in_status) {
+     log_debug("STUB: UNSUPPORTED: RadioVoice::%s\n", __func__);
+     auto r_info = RESP_OK(in_serial);
+     r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
+-
+-    mRep->setClirResponse(r_info);
+-
++    if (mRep)
++        mRep->setClirResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setMute(int32_t in_serial, bool in_enable) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mMute = in_enable;
++    }
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->setMuteResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setPreferredVoicePrivacy(int32_t in_serial, bool in_enable) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("(nop) preferred voice privacy: %d\n", in_enable);
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->setPreferredVoicePrivacyResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setResponseFunctions(
+       const std::shared_ptr< voice::IRadioVoiceResponse> &in_radioVoiceResponse,
+       const std::shared_ptr< voice::IRadioVoiceIndication> &in_radioVoiceIndication) {
+-    log_debug("xRadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
+     mRep = in_radioVoiceResponse;
+     mInd = in_radioVoiceIndication;
+-
++    _ensureVoiceEvents();
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setTtyMode(int32_t in_serial, voice::TtyMode in_mode) {
+-    log_debug("xRadioVoice::%s\n", __func__);
+-
+-    log_debug("(nop) Set TTY mode to %s\n", voice::toString(in_mode).c_str());
+-
+-    mRep->setTtyModeResponse(RESP_OK(in_serial));
+-
++    log_debug("xRadioVoice::setTtyMode slot %d mode=%s\n", mSlot,
++          voice::toString(in_mode).c_str());
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mTtyMode = in_mode;
++    }
++    auto r_info = RESP_OK(in_serial);
++    if (mRep)
++        mRep->setTtyModeResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::setVoNrEnabled(int32_t in_serial, bool in_enable) {
+     log_debug("STUB: RadioVoice::%s\n", __func__);
+-
+     LOG(INFO) << __func__ << ": " << in_enable;
+-    mRep->setVoNrEnabledResponse(RESP_OK(in_serial));
+-
++    if (mRep)
++        mRep->setVoNrEnabledResponse(RESP_OK(in_serial));
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::startDtmf(int32_t in_serial, const std::string &in_s) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::startDtmf slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_ACTIVE);
++    if (callId < 0 || in_s.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->startDtmfResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    int rc = qrild_qmi_voice_start_dtmf(mState, static_cast<uint8_t>(callId), in_s[0]);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->startDtmfResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::stopDtmf(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::stopDtmf slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_ACTIVE);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->stopDtmfResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    int rc = qrild_qmi_voice_stop_dtmf(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->stopDtmfResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::switchWaitingOrHoldingAndActive(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
+-    return ndk::ScopedAStatus::ok();
+-}
+-
+-void RadioVoice::_handleQmiIndications()
+-{
+-
++    auto r_info = RESP_OK(in_serial);
++    r_info.error = RadioError::REQUEST_NOT_SUPPORTED;
++    if (mRep)
++        mRep->switchWaitingOrHoldingAndActiveResponse(r_info);
++    return ndk::ScopedAStatus::ok();
++}
++
++void RadioVoice::_handleQmiIndications() {
++    if (!services.sim[mSlot] || !services.sim[mSlot]->mProvisioned)
++        return;
++    std::vector<struct qrild_voice_call_list> lists;
++    struct qrild_msg *msg;
++
++    q_thread_mutex_lock(&mState->msg_mutex);
++    list_for_each_entry(msg, &mState->pending_rx, li) {
++        if (msg->type != 0x4 || msg->msg_id != 0x002E)
++            continue;
++        struct qrild_voice_call_list list;
++        if (qrild_qmi_voice_parse_call_status(msg, &list) == QRILD_STATE_DONE)
++            lists.push_back(list);
++    }
++    q_thread_mutex_unlock(&mState->msg_mutex);
++
++    if (lists.empty())
++        return;
++
++    /* Apply each status report in order; the last one is the current state. */
++    for (auto &l : lists) {
++        std::vector<voice::Call> calls = voice_calls_from_qmi(&l);
++        std::vector<voice::Call> oldCalls;
++        bool newIncoming = false;
++        {
++            std::lock_guard<std::mutex> lock(mCallMutex);
++            oldCalls = mCalls;
++            mCalls = calls;
++        }
++        auto isIncoming = [](const std::vector<voice::Call> &v, int32_t idx) {
++            for (const auto &c : v)
++                if (c.index == idx &&
++                    (c.state == voice::Call::STATE_INCOMING ||
++                     c.state == voice::Call::STATE_WAITING))
++                    return true;
++            return false;
++        };
++        for (const auto &c : calls) {
++            if ((c.state == voice::Call::STATE_INCOMING ||
++                 c.state == voice::Call::STATE_WAITING) &&
++                !isIncoming(oldCalls, c.index)) {
++                newIncoming = true;
++                break;
++            }
++        }
++        auto ind = mInd;
++        if (ind) {
++            if (newIncoming) {
++                voice::CdmaSignalInfoRecord record;
++                ind->callRing(RadioIndicationType::UNSOLICITED, false, record);
++            }
++            ind->callStateChanged(RadioIndicationType::UNSOLICITED);
++        }
++    }
+ }
+diff --git a/qrild/qrild_radio.hh b/qrild/qrild_radio.hh
+index d600bed..5146d98 100644
+--- a/qrild/qrild_radio.hh
++++ b/qrild/qrild_radio.hh
+@@ -197,6 +197,15 @@ class RadioMessaging : public messaging::BnRadioMessaging, public IHandlesQmiInd
+     struct rild_state *mState;
+     int mSlot;
+ 
++    std::mutex mSmsMutex;
++    bool mWmsEventsRegistered = false;
++    bool mHasPendingSmsAck = false;
++    uint32_t mPendingSmsTxn = 0;
++    uint8_t mPendingSmsFormat = 0;
++    std::string mSmscAddress;
++
++    bool _ensureWmsEvents();
++
+ public:
+     RadioMessaging(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
+@@ -467,6 +476,17 @@ class RadioVoice : public voice::BnRadioVoice, public IHandlesQmiIndications {
+     struct rild_state *mState;
+     int mSlot;
+ 
++    std::mutex mCallMutex;
++    std::vector<voice::Call> mCalls;
++    bool mVoiceEventsRegistered = false;
++    bool mMute = false;
++    voice::TtyMode mTtyMode = voice::TtyMode::OFF;
++
++    bool _ensureVoiceEvents();
++    int _refreshCalls(bool notify);
++    int _findCallId(int32_t state1, int32_t state2 = -1);
++    void _dispatchCalls(const std::vector<voice::Call> &calls);
++
+ public:
+     RadioVoice(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;

@@ -26,6 +26,35 @@ The older binary-only single-SIM patch for the pristine prebuilt qrild is still
 available as `scripts/patch_qrild_sim.py`. The generated radio binary is not
 stored in this repository.
 
+`0002-qmi-voice-wms-sms.patch` is incremental on top of `0001` and adds the
+GSM voice/SMS support used on the phone:
+
+- `libqril/qrild_telephony.c/.h`: raw QMI VOICE (`0x09`) and WMS (`0x05`)
+  TLV helpers plus UIM slot power helpers.
+- `qrild/qrild_android_voice.cc`: QMI VOICE dial/answer/reject/hangup/DTMF,
+  call list/state mapping and incoming call/state indications.
+- `qrild/qrild_android_messaging.cc`: QMI WMS SMS send/raw-read, incoming
+  transfer-route SMS (prepends the missing SMSC-length byte) and
+  `acknowledgeLastIncomingGsmSms` -> QMI WMS Send Ack.
+- `qrild/qrild_android_sim.cc`: `setSimCardPower` via QMI UIM power off/on and
+  UIM card/slot status indication handling.
+- `Android.bp` / `libqril/meson.build`: wire in `qmi_tlv.c` and
+  `qrild_telephony.c`.
+
+Apply both patches in a qrild checkout at `7aef0f1`:
+
+```bash
+git apply patches/qrild/0001-shamrock-single-sim-dsds.patch
+git apply patches/qrild/0002-qmi-voice-wms-sms.patch
+```
+
+A host-side standalone build of the resulting binary used during bring-up is
+kept outside the repository at `/home/backenddeveloper/shamrock-work/opencode/`
+(`build_qrild.sh`, `qrild_src/`); the generated radio binary is not stored in
+this repository (`ril/` is gitignored). Build with the Android/Soong or NDK
+cross-build, then install `android.hardware.radio-service` and its `.rc`/`.xml`
+under `ril/qrild/`.
+
 Known open item: when both SIMs are inserted, slot 1's WDS bind subscription is
 still passed as `1`; SIM2 data connects and validates, but the subscription
 value (likely `2` for secondary) and SIM1 <-> SIM2 switching still need to be
