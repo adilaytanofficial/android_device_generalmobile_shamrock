@@ -59,3 +59,46 @@ Known open item: when both SIMs are inserted, slot 1's WDS bind subscription is
 still passed as `1`; SIM2 data connects and validates, but the subscription
 value (likely `2` for secondary) and SIM1 <-> SIM2 switching still need to be
 verified. See `docs/CELLULAR-DSDS-STATUS.md`.
+
+---
+
+## Recent Updates (December 2026)
+
+### IMS / VoLTE / VoWiFi Status
+
+The IMS/VoLTE/VoWiFi stack is **not implemented** on this device due to:
+- Modem/firmware limitation: single PDN (Packet Data Network) only
+- No IMS HAL/service: vendor VINTF has no `android.hardware.radio.ims`
+- Carrier config has `carrier_volte_available_bool=false` / `carrier_wfc_ims_available_bool=false`
+- Android logs `registerImsRegistrationCallback: ... no ImsService available`
+
+### IMS APN Handling Fix (December 2026)
+
+The framework requests IMS APN (`allowed_initial_attach_apn_types_string_array = [ia, default]`) but the modem only supports a single PDN. The fix:
+
+**In `qrild/qrild_android_data.cc`:**
+- Accept IMS APN requests (bitmap `0x40`) in `setupDataCall()`
+- Internally map IMS APN → "internet" APN parameters for the modem
+- Framework sees IMS APN accepted; modem gets working "internet" APN
+- Mobile data works on `rmnet_data0` with internet APN
+
+This allows the framework to proceed while providing actual mobile data connectivity.
+
+### MSISDN Auto-Read (December 2026)
+
+- Added MSISDN reading during SIM provisioning (`_provisionDefaultSim()`)
+- Fallback to `persist.radio.msisdn.settings` and `global.voice_mail_number` when SIM returns error 16 (MSISDN not on SIM - normal carrier behavior)
+- Phone number now displays correctly: `+905380832577` (matches +90 538 083 25 77)
+
+### Voice & SMS Working (December 2026)
+
+- QMI VOICE (0x09) and WMS (0x05) services registered and working
+- Voice dial/answer/hangup working with audio path (CS-Voice DAI, q6voice modules loaded)
+- SMS send/receive working via QMI WMS
+- Network registration shows `[VOICE,SMS,VIDEO]` available
+
+---
+
+**Deployed Binary**: `/vendor/bin/hw/android.hardware.radio-service` (built from `adilaytanofficial/android_device_generalmobile_shamrock` branch `last`)
+
+**Patches pushed to fork**: `adilaytanofficial/android_device_generalmobile_shamrock` branch `last` at commit `cba8170`
