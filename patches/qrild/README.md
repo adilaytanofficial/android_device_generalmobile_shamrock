@@ -66,11 +66,26 @@ verified. See `docs/CELLULAR-DSDS-STATUS.md`.
 
 ### IMS / VoLTE / VoWiFi Status
 
-The IMS/VoLTE/VoWiFi stack is **not implemented** on this device due to:
-- Modem/firmware limitation: single PDN (Packet Data Network) only
-- No IMS HAL/service: vendor VINTF has no `android.hardware.radio.ims`
-- Carrier config has `carrier_volte_available_bool=false` / `carrier_wfc_ims_available_bool=false`
-- Android logs `registerImsRegistrationCallback: ... no ImsService available`
+The IMS/VoLTE/VoWiFi stack is **not supported** on this device due to **hardware/modem limitations**:
+
+| Limitation | Status | Fixable? |
+|------------|--------|----------|
+| **Modem single PDN** | Returns `NO_EFFECT` for 2nd PDN | ❌ Requires modem firmware update (vendor only) |
+| **No IMS HAL service** | Not implemented in vendor tree | ❌ Massive effort (full AIDL impl, ~6-12 months) |
+| **No IMS VINTF** | Vendor VINTF missing `android.hardware.radio.ims` | ❌ Requires IMS HAL first |
+| **Carrier config disabled** | `carrier_volte_available_bool=false` | ✅ Can enable, but needs IMS HAL |
+
+**Android logs:** `registerImsRegistrationCallback: ... no ImsService available`
+
+**Why IMS HAL is not feasible:**
+- 80+ AIDL methods across `IRadioIms`, `IRadioImsResponse`, `IRadioImsIndication`
+- Full SIP/IMS call control, registration, media negotiation
+- Proper VNDK dependencies (`android.hardware.radio.ims-V1-ndk.so`)
+- VINTF manifest declaration
+- Carrier provisioning integration
+- **Requires modem multi-PDN support first** (modem firmware limitation)
+
+**VoLTE/VoWiFi is NOT achievable without modem firmware update from vendor.**
 
 ### IMS APN Handling Fix (December 2026)
 
