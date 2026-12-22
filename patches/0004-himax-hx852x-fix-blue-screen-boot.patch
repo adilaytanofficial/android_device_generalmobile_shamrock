@@ -1,0 +1,73 @@
+diff --git a/drivers/input/touchscreen/himax_hx852x.c b/drivers/input/touchscreen/himax_hx852x.c
+index b7d38aaf4..dfa220730 100644
+--- a/drivers/input/touchscreen/himax_hx852x.c
++++ b/drivers/input/touchscreen/himax_hx852x.c
+@@ -17,6 +17,7 @@
+ #include <linux/interrupt.h>
+ #include <linux/kernel.h>
+ #include <linux/mod_devicetable.h>
++#include <linux/delay.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/regulator/consumer.h>
+@@ -60,7 +61,7 @@ struct hx852x {
+ 	unsigned int keycount;
+ 	unsigned int keycodes[HX852X_MAX_KEY_COUNT];
+ 	struct drm_panel_follower panel_follower;
+-	struct work_struct panel_work;
++	struct delayed_work panel_work;
+ 	struct mutex lock;
+ 	bool panel_follower_registered;
+ 	bool powered;
+@@ -417,7 +418,7 @@ static void hx852x_input_close(struct input_dev *dev)
+ 
+ static void hx852x_panel_work(struct work_struct *work)
+ {
+-	struct hx852x *hx = container_of(work, struct hx852x, panel_work);
++	struct hx852x *hx = container_of(work, struct hx852x, panel_work.work);
+ 	bool powered;
+ 	int error;
+ 
+@@ -502,7 +503,12 @@ static int hx852x_panel_prepared(struct drm_panel_follower *follower)
+ 	hx852x_irq_disable(hx);
+ 	mutex_unlock(&hx->lock);
+ 
+-	schedule_work(&hx->panel_work);
++	/* Delay panel work to allow panel to fully initialize (especially during
++	 * bootloader splash handoff). The panel's prepare() takes ~120ms to exit
++	 * sleep mode and turn on display. Without delay, touchscreen powers on
++	 * prematurely during bootloader splash handoff, causing blue screen.
++	 */
++	schedule_delayed_work(&hx->panel_work, msecs_to_jiffies(200));
+ 	return 0;
+ }
+ 
+@@ -518,7 +524,7 @@ static int hx852x_panel_unpreparing(struct drm_panel_follower *follower)
+ 	hx852x_irq_disable(hx);
+ 	mutex_unlock(&hx->lock);
+ 
+-	schedule_work(&hx->panel_work);
++	schedule_delayed_work(&hx->panel_work, 0);
+ 	return 0;
+ }
+ 
+@@ -531,9 +537,7 @@ static void hx852x_cancel_panel_work(void *data)
+ {
+ 	struct hx852x *hx = data;
+ 
+-	cancel_work_sync(&hx->panel_work);
+-
+-	guard(mutex)(&hx->input_dev->mutex);
++	cancel_delayed_work_sync(&hx->panel_work);
+ 	mutex_lock(&hx->lock);
+ 	hx852x_irq_disable(hx);
+ 	if (hx->powered) {
+@@ -605,7 +609,7 @@ static int hx852x_probe(struct i2c_client *client)
+ 	input_set_drvdata(hx->input_dev, hx);
+ 
+ 	mutex_init(&hx->lock);
+-	INIT_WORK(&hx->panel_work, hx852x_panel_work);
++	INIT_DELAYED_WORK(&hx->panel_work, hx852x_panel_work);
+ 
+ 	hx->supplies[0].supply = "vcca";
+ 	hx->supplies[1].supply = "vccd";
