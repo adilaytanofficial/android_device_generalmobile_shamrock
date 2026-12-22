@@ -1,0 +1,5311 @@
+diff --git a/_android/qmi_uim.c b/_android/qmi_uim.c
+index db83748..e3f218a 100644
+--- a/_android/qmi_uim.c
++++ b/_android/qmi_uim.c
+@@ -789,7 +789,7 @@ uint8_t *uim_read_transparent_resp_get_read_result(struct uim_read_transparent_r
+ 	size_t size;
+ 	size_t len;
+ 
+-	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_transparent_resp, 17, 1, &len, &size);
++	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_transparent_resp, 17, 2, &len, &size);
+ 	if (!ptr)
+ 		return NULL;
+ 
+@@ -986,7 +986,7 @@ uint8_t *uim_read_record_resp_get_read_result(struct uim_read_record_resp *read_
+ 	size_t size;
+ 	size_t len;
+ 
+-	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_record_resp, 17, 1, &len, &size);
++	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_record_resp, 17, 2, &len, &size);
+ 	if (!ptr)
+ 		return NULL;
+ 
+@@ -1006,7 +1006,7 @@ uint8_t *uim_read_record_resp_get_additional_read_result(struct uim_read_record_
+ 	size_t size;
+ 	size_t len;
+ 
+-	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_record_resp, 18, 1, &len, &size);
++	ptr = qmi_tlv_get_array((struct qmi_tlv*)read_record_resp, 18, 2, &len, &size);
+ 	if (!ptr)
+ 		return NULL;
+ 
+diff --git a/android.hardware.radio.xml b/android.hardware.radio.xml
+index 5b09c7a..717e7f3 100644
+--- a/android.hardware.radio.xml
++++ b/android.hardware.radio.xml
+@@ -7,25 +7,31 @@
+     <hal format="aidl">
+         <name>android.hardware.radio.data</name>
+         <fqname>IRadioData/slot1</fqname>
++        <fqname>IRadioData/slot2</fqname>
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.radio.modem</name>
+         <fqname>IRadioModem/slot1</fqname>
++        <fqname>IRadioModem/slot2</fqname>
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.radio.network</name>
+         <fqname>IRadioNetwork/slot1</fqname>
++        <fqname>IRadioNetwork/slot2</fqname>
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.radio.sim</name>
+         <fqname>IRadioSim/slot1</fqname>
++        <fqname>IRadioSim/slot2</fqname>
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.radio.messaging</name>
+         <fqname>IRadioMessaging/slot1</fqname>
++        <fqname>IRadioMessaging/slot2</fqname>
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.radio.voice</name>
+         <fqname>IRadioVoice/slot1</fqname>
++        <fqname>IRadioVoice/slot2</fqname>
+     </hal>
+ </manifest>
+diff --git a/libqril/q_log.c b/libqril/q_log.c
+index e373eff..68b4fef 100644
+--- a/libqril/q_log.c
++++ b/libqril/q_log.c
+@@ -22,6 +22,7 @@
+ 
+ #include "q_log.h"
+ #include <unistd.h>
++#include <sys/syscall.h>
+ 
+ #define LOG_USE_COLOR 1
+ 
+@@ -55,20 +56,23 @@ static const char *level_colors[] = {
+ 
+ static void stdout_callback(log_Event *ev) {
+   char buf[16];
+-  pid_t tid = gettid();
++  char msg[4096];
++  va_list ap;
++  pid_t tid = syscall(SYS_gettid);
+   buf[strftime(buf, sizeof(buf), "%H:%M:%S", ev->time)] = '\0';
++  va_copy(ap, ev->ap);
++  vsnprintf(msg, sizeof(msg), ev->fmt, ap);
++  va_end(ap);
+ #ifdef LOG_USE_COLOR
+   fprintf(
+-    ev->udata, "%1$s.%2$06d %3$s%4$s\x1b[0m (%5$d) \x1b[90m%6$s:%7$d:\x1b[0m ",
++    ev->udata, "%s.%06ld %s%s\x1b[0m (%d) \x1b[90m%s:%d:\x1b[0m %s\n",
+     buf, ev->time_ms, level_colors[ev->level], level_strings[ev->level], tid,
+-    ev->file, ev->line);
++    ev->file, ev->line, msg);
+ #else
+   fprintf(
+-    ev->udata, "%s %-5s %s:%d: ",
+-    buf, level_strings[ev->level], ev->file, ev->line);
++    ev->udata, "%s %-5s %s:%d: %s\n",
++    buf, level_strings[ev->level], ev->file, ev->line, msg);
+ #endif
+-  vfprintf(ev->udata, ev->fmt, ev->ap);
+-  fprintf(ev->udata, "\n");
+   fflush(ev->udata);
+ }
+ 
+diff --git a/libqril/qmi_tlv.c b/libqril/qmi_tlv.c
+new file mode 100644
+index 0000000..612de28
+--- /dev/null
++++ b/libqril/qmi_tlv.c
+@@ -0,0 +1,261 @@
++#include <ctype.h>
++#include <errno.h>
++#include <string.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <stdbool.h>
++#include <stdio.h>
++
++#include "libqrtr.h"
++#include "util.h"
++
++struct qmi_tlv *qmi_tlv_init(uint16_t txn, uint32_t msg_id, uint32_t msg_type)
++{
++	struct qmi_header *pkt;
++	struct qmi_tlv *tlv;
++
++	tlv = malloc(sizeof(struct qmi_tlv));
++	memset(tlv, 0, sizeof(struct qmi_tlv));
++
++	tlv->size = sizeof(struct qmi_header);
++	tlv->allocated = malloc(tlv->size);
++	tlv->buf = tlv->allocated;
++
++	pkt = tlv->buf;
++	pkt->type = msg_type;
++	pkt->txn_id = txn;
++	pkt->msg_id = msg_id;
++	pkt->msg_len = 0;
++
++	return tlv;
++}
++
++struct qmi_tlv *qmi_tlv_decode(void *buf, size_t len)
++{
++	struct qmi_tlv *tlv;
++
++	tlv = malloc(sizeof(struct qmi_tlv));
++	memset(tlv, 0, sizeof(struct qmi_tlv));
++
++	tlv->buf = buf;
++	tlv->size = len;
++
++	return tlv;
++}
++
++void *qmi_tlv_encode(struct qmi_tlv *tlv, size_t *len)
++{
++	struct qmi_header *pkt;
++
++	if (!tlv || tlv->error)
++		return NULL;
++
++	pkt = tlv->buf;
++	pkt->msg_len = tlv->size - sizeof(struct qmi_header);
++
++	*len = tlv->size;
++	return tlv->buf;
++}
++
++void qmi_tlv_free(struct qmi_tlv *tlv)
++{
++	free(tlv->allocated);
++	free(tlv);
++}
++
++static struct qmi_tlv_item *qmi_tlv_get_item(struct qmi_tlv *tlv, unsigned id)
++{
++	struct qmi_tlv_item *item;
++	struct qmi_header *pkt;
++	unsigned offset = 0;
++	void *pkt_data;
++
++	pkt = tlv->buf;
++	pkt_data = &pkt[1];
++
++	while (offset < tlv->size) {
++		item = pkt_data + offset;
++		if (item->key == id)
++			return pkt_data + offset;
++
++		offset += sizeof(struct qmi_tlv_item) + item->len;
++	}
++	return NULL;
++}
++
++void *qmi_tlv_get(struct qmi_tlv *tlv, uint8_t id, size_t *len)
++{
++	struct qmi_tlv_item *item;
++
++	item = qmi_tlv_get_item(tlv, id);
++	if (!item)
++		return NULL;
++
++	if (len)
++		*len = item->len;
++	return item->data;
++}
++
++void *qmi_tlv_get_array(struct qmi_tlv *tlv, uint8_t id, size_t len_size,
++			size_t *len, size_t *size)
++{
++	struct qmi_tlv_item *item;
++	unsigned count = 0;
++	uint8_t *ptr;
++
++	item = qmi_tlv_get_item(tlv, id);
++	if (!item)
++		return NULL;
++
++	ptr = item->data;
++	switch (len_size) {
++	case 4:
++		memcpy(&count, ptr, sizeof(uint32_t));
++		break;
++	case 2: {
++		uint16_t c16;
++		memcpy(&c16, ptr, sizeof(uint16_t));
++		count = c16;
++		break;
++	}
++	case 1:
++		count = *ptr;
++		break;
++	default:
++		return NULL;
++	}
++
++	if (count == 0)
++		return NULL;
++
++	ptr += len_size;
++	*len = count;
++	*size = (item->len - len_size) / count;
++
++	return ptr;
++}
++
++static struct qmi_tlv_item *qmi_tlv_alloc_item(struct qmi_tlv *tlv, unsigned id,
++					       size_t len)
++{
++	struct qmi_tlv_item *item;
++	size_t new_size;
++	bool migrate;
++	void *newp;
++
++	/* If using user provided buffer, migrate data */
++	migrate = !tlv->allocated;
++
++	new_size = tlv->size + sizeof(struct qmi_tlv_item) + len;
++	newp = realloc(tlv->allocated, new_size);
++	if (!newp)
++		return NULL;
++
++	if (migrate)
++		memcpy(newp, tlv->buf, tlv->size);
++
++	item = newp + tlv->size;
++	item->key = id;
++	item->len = len;
++
++	tlv->buf = tlv->allocated = newp;
++	tlv->size = new_size;
++
++	return item;
++}
++
++int qmi_tlv_set(struct qmi_tlv *tlv, uint8_t id, void *buf, size_t len)
++{
++	struct qmi_tlv_item *item;
++
++	if (!tlv)
++		return -EINVAL;
++
++	item = qmi_tlv_alloc_item(tlv, id, len);
++	if (!item) {
++		tlv->error = ENOMEM;
++		return -ENOMEM;
++	}
++
++	memcpy(item->data, buf, len);
++
++	return 0;
++}
++
++int qmi_tlv_set_array(struct qmi_tlv *tlv, uint8_t id, size_t len_size,
++		      void *buf, size_t len, size_t size)
++{
++	struct qmi_tlv_item *item;
++	size_t array_size;
++	uint8_t *ptr;
++
++	if (!tlv)
++		return -EINVAL;
++
++	array_size = len * size;
++	item = qmi_tlv_alloc_item(tlv, id, len_size + array_size);
++	if (!item) {
++		tlv->error = ENOMEM;
++		return -ENOMEM;
++	}
++
++	ptr = item->data;
++
++	switch (len_size) {
++	case 4: {
++		uint32_t c32 = len;
++		memcpy(ptr, &c32, sizeof(uint32_t));
++		break;
++	}
++	case 2: {
++		uint16_t c16 = len;
++		memcpy(ptr, &c16, sizeof(uint16_t));
++		break;
++	}
++	case 1:
++		*ptr = len;
++		break;
++	}
++	ptr += len_size;
++	memcpy(ptr, buf, array_size);
++
++	return 0;
++}
++
++struct qmi_response_type_v01 qmi_tlv_get_result(struct qmi_tlv *tlv)
++{
++	struct qmi_response_type_v01 *r = qmi_tlv_get(tlv, 2, NULL);
++	if (r)
++		return *r;
++	return (struct qmi_response_type_v01){0, 0};
++}
++
++const struct qmi_header *qmi_get_header(const struct qrtr_packet *pkt)
++{
++	const struct qmi_header *qmi = pkt->data;
++
++	if (!qmi || pkt->data_len < sizeof(*qmi))
++		return NULL;
++	if (qmi->msg_len != pkt->data_len - sizeof(*qmi))
++		return NULL;
++
++	return qmi;
++}
++
++int qmi_decode_header2(const struct qrtr_packet *pkt, unsigned int *msg_id,
++		       unsigned char *type, unsigned short *txn_id)
++{
++	const struct qmi_header *qmi = qmi_get_header(pkt);
++
++	if (!qmi)
++		return -1;
++
++	if (type)
++		*type = qmi->type;
++	if (msg_id)
++		*msg_id = qmi->msg_id;
++	if (txn_id)
++		*txn_id = qmi->txn_id;
++
++	return 0;
++}
+diff --git a/libqril/qmi_tlv.h b/libqril/qmi_tlv.h
+new file mode 100644
+index 0000000..7f4cb74
+--- /dev/null
++++ b/libqril/qmi_tlv.h
+@@ -0,0 +1,55 @@
++#ifndef __QMI_TLV_H__
++#define __QMI_TLV_H__
++
++#include <stdint.h>
++#include <stddef.h>
++#include <libqrtr.h>
++
++// Fix for missing __kernel_sa_family_t in NDK sysroot linux headers
++#ifndef __kernel_sa_family_t
++#define __kernel_sa_family_t unsigned short
++#endif
++
++// Fix for __errno_location on bionic (Android libc uses __errno() instead)
++#if defined(__ANDROID__) && !defined(__errno_location)
++#define __errno_location __errno
++#endif
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++struct qmi_tlv {
++	void *allocated;
++	void *buf;
++	size_t size;
++	int error;
++};
++
++struct qmi_tlv_item {
++	uint8_t key;
++	uint16_t len;
++	uint8_t data[];
++} __attribute__((__packed__));
++
++struct qmi_tlv_msg_name {
++	int msg_id;
++	const char *msg_name;
++};
++
++struct qmi_tlv *qmi_tlv_init(uint16_t txn, uint32_t msg_id, uint32_t msg_type);
++void *qmi_tlv_encode(struct qmi_tlv *tlv, size_t *len);
++struct qmi_tlv *qmi_tlv_decode(void *buf, size_t len);
++void qmi_tlv_free(struct qmi_tlv *tlv);
++void *qmi_tlv_get(struct qmi_tlv *tlv, uint8_t id, size_t *len);
++void *qmi_tlv_get_array(struct qmi_tlv *tlv, uint8_t id, size_t len_size,
++                        size_t *len, size_t *size);
++int qmi_tlv_set(struct qmi_tlv *tlv, uint8_t id, void *buf, size_t len);
++int qmi_tlv_set_array(struct qmi_tlv *tlv, uint8_t id, size_t len_size,
++                      void *buf, size_t len, size_t size);
++struct qmi_response_type_v01 qmi_tlv_get_result(struct qmi_tlv *tlv);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/libqril/qrild_link.cc b/libqril/qrild_link.cc
+index cf8ac87..967a72d 100644
+--- a/libqril/qrild_link.cc
++++ b/libqril/qrild_link.cc
+@@ -33,6 +33,26 @@
+ #include <unistd.h>
+ 
+ #include <linux/rtnetlink.h>
++
++#ifndef RMNET_FLAGS_INGRESS_DEAGGREGATION
++#define RMNET_FLAGS_INGRESS_DEAGGREGATION (1U << 0)
++#define RMNET_FLAGS_INGRESS_MAP_COMMANDS (1U << 1)
++#define RMNET_FLAGS_INGRESS_MAP_CKSUMV4 (1U << 2)
++#define RMNET_FLAGS_EGRESS_MAP_CKSUMV4 (1U << 3)
++#define RMNET_FLAGS_INGRESS_MAP_CKSUMV5 (1U << 4)
++#define RMNET_FLAGS_EGRESS_MAP_CKSUMV5 (1U << 5)
++enum {
++    IFLA_RMNET_UNSPEC,
++    IFLA_RMNET_MUX_ID,
++    IFLA_RMNET_FLAGS,
++    __IFLA_RMNET_MAX,
++};
++struct ifla_rmnet_flags {
++    uint32_t flags;
++    uint32_t mask;
++};
++#endif
++
+ #include <linux/netlink.h>
+ #include <linux/if_addr.h>
+ #define __USE_MISC
+@@ -240,8 +260,7 @@ int qrild_link_add_link(const char *ifname, uint32_t base_ifindex, uint16_t mux_
+ 	//log_info("before append mux_id");
+ 	nl_append_val(msg, IFLA_RMNET_MUX_ID, mux_id);
+ 
+-	flags.flags = RMNET_FLAGS_INGRESS_DEAGGREGATION | RMNET_FLAGS_INGRESS_MAP_CKSUMV4 |
+-		      RMNET_FLAGS_EGRESS_MAP_CKSUMV4;
++	flags.flags = RMNET_FLAGS_INGRESS_DEAGGREGATION;
+ 	flags.mask = flags.flags;
+ 	//log_info("before append IFLA_RMNET_FLAGS");
+ 	nl_append_attr(msg, IFLA_RMNET_FLAGS, &flags, sizeof(struct ifla_rmnet_flags));
+diff --git a/libqril/qrild_link_c.c b/libqril/qrild_link_c.c
+new file mode 100644
+index 0000000..3f88a41
+--- /dev/null
++++ b/libqril/qrild_link_c.c
+@@ -0,0 +1,387 @@
++/*
++ * Copyright (C) 2022, Linaro Ltd.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ * 
++ * qrild_link.c: rmnet link configuration
++ */
++
++#include <arpa/inet.h>
++#include <dirent.h>
++#include <fcntl.h>
++#include <libgen.h>
++#include <linux/qrtr.h>
++#include <memory.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <sys/socket.h>
++#include <sys/time.h>
++#include <sys/types.h>
++#include <sys/ioctl.h>
++#include <syslog.h>
++#include <errno.h>
++#include <unistd.h>
++
++#include <linux/rtnetlink.h>
++#include <linux/netlink.h>
++#include <linux/if_addr.h>
++//#define __USE_MISC
++#include <net/if.h>
++#include <net/if_arp.h>
++
++#include "logging.h"
++
++#include "qrild.h"
++#include "util.h"
++
++#define RMNET_DATA_TYPE "rmnet"
++
++typedef struct bytearray nlmessage;
++
++#define nl_new(extra) (nlmessage*)ba_init(extra);
++#define nl_header(msg) ((struct nlmsghdr*)(msg->data))
++#define nl_hdr_ifinfo(msg) ((struct ifinfomsg*)(((char*)(msg->data)) + NLMSG_HDRLEN))
++#define nl_hdr_ifaddr(msg) ((struct ifaddrmsg*)(((char*)(msg->data)) + NLMSG_HDRLEN))
++#define nl_hdr_rt(msg) ((struct rtmsg*)(((char*)(msg->data)) + NLMSG_HDRLEN))
++#define nl_next_attr(msg) NLMSG_ALIGN(msg->len)
++#define nl_tail(msg) ((void *)(((char*)(msg->data)) + NLMSG_ALIGN(nl_header(msg)->nlmsg_len)))
++#define nl_free(nlm) ba_free(nlm)
++
++static int sock_fd;
++static int sndbuf = 32768;
++
++/**
++ * Get the CIDR / notation for a subnet mask
++ */
++static uint32_t mask_to_prefix(struct in_addr *mask) {
++	uint32_t prefix = 0;
++	uint32_t n = ntohl(mask->s_addr);
++
++	for(prefix = 0; n & (1 << 31);) {
++		prefix++;
++		n = n << 1;
++		if (prefix > 31)
++			break;
++	}
++
++	return prefix;
++}
++
++static void nl_append_attr(nlmessage *msg, uint16_t type, const void *buf, size_t len) {
++	struct rtattr *rta;
++	size_t attr_len;
++
++	attr_len = RTA_LENGTH(len);
++	printf("Resizing from %zu to %zu\n", msg->len, NLMSG_ALIGN(msg->len) + RTA_ALIGN(attr_len));
++	printf("Adding attr type %u\n", type);
++	print_hex_dump("ATTR", buf, len);
++	ba_set_size(msg, NLMSG_ALIGN(msg->len + attr_len));
++	rta = nl_tail(msg);
++
++	rta->rta_len = attr_len;
++	rta->rta_type = type;
++
++	if (buf) {
++		memcpy(RTA_DATA(rta), buf, len);
++	}
++
++	nl_header(msg)->nlmsg_len = NLMSG_ALIGN(nl_header(msg)->nlmsg_len) + RTA_ALIGN(attr_len);
++}
++
++static void nl_append_str(nlmessage *msg, uint16_t type, const char* str) {
++	size_t len = strlen(str);
++	char* allocd = malloc(len + 1);
++	strncpy(allocd, str, len);
++	allocd[len] = '\0';
++
++	nl_append_attr(msg, type, str, len + 1);
++}
++
++#define nl_append_nested(msg, type) nl_append_attr(msg, type, NULL, 0);
++#define nl_append_val(msg, type, val) nl_append_attr(msg, type, &val, sizeof(val))
++
++static nlmessage *nl_message_new(uint16_t type, uint16_t flags, size_t extra) {
++	nlmessage *msg = nl_new(sizeof(struct nlmsghdr) + extra);
++	struct nlmsghdr *hdr = nl_header(msg);
++
++	hdr->nlmsg_len = msg->len;
++	hdr->nlmsg_type = type;
++	hdr->nlmsg_flags = NLM_F_REQUEST | flags;
++
++	return msg;
++}
++
++static int qrild_link_open() {
++	struct sockaddr_nl src_addr;
++	int recvbuf = 1024 * 1024;
++
++	sock_fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
++	if (sock_fd < 0)
++		return QRILD_STATE_ERROR;
++
++	if (setsockopt(sock_fd, SOL_SOCKET, SO_SNDBUF,
++		       &sndbuf, sizeof(sndbuf)) < 0) {
++		PLOGE_AND_EXIT("SO_SNDBUF\n");
++	}
++
++	if (setsockopt(sock_fd, SOL_SOCKET, SO_RCVBUF,
++		       &recvbuf, sizeof(recvbuf)) < 0) {
++		PLOGE_AND_EXIT("SO_RCVBUF\n");
++	}
++
++	printf("Got sndbuf: %d and recvbuf: %d\n", sndbuf, recvbuf);
++
++	memset(&src_addr, 0, sizeof(src_addr));
++	src_addr.nl_family = AF_NETLINK;
++	src_addr.nl_pid = getpid(); /* self pid */
++
++	if (bind(sock_fd, (struct sockaddr *)&src_addr, sizeof(src_addr)) < 0) {
++		PLOGE_AND_EXIT("Can't bind()\n");
++	}
++
++	return 0;
++}
++
++static int qrild_link_send(nlmessage *msg) {
++	struct sockaddr_nl dest_addr;
++	struct msghdr skmsg;
++	//struct nlmsghdr *hdr;
++	struct iovec iov, resp;
++	
++	uint8_t *buf;
++	//size_t recv_len;
++
++	memset(&dest_addr, 0, sizeof(dest_addr));
++	dest_addr.nl_family = AF_NETLINK;
++
++	printf("msg len: %zu, hdr_len: %u\n", msg->len, nl_header(msg)->nlmsg_len);
++	if (msg->len != nl_header(msg)->nlmsg_len) {
++		fprintf(stderr, "message length mismatch!\n");
++		return -1;
++	}
++	print_hex_dump("LINK", msg->data, msg->len);
++	iov.iov_base = (void *)msg->data;
++	iov.iov_len = nl_header(msg)->nlmsg_len;
++	memset(&skmsg, 0, sizeof(skmsg));
++	skmsg.msg_name = (void *)&dest_addr;
++	skmsg.msg_namelen = sizeof(dest_addr);
++	skmsg.msg_iov = &iov;
++	skmsg.msg_iovlen = 1;
++
++	printf("Sending message to kernel (fd: %d)\n", sock_fd);
++	if (sendmsg(sock_fd, &skmsg, 0) < 0) {
++		PLOGE_AND_EXIT("Can't sendmsg()\n");
++	}
++
++	buf = malloc(sndbuf);
++	resp.iov_base = buf;
++	resp.iov_len = sndbuf;
++
++	skmsg.msg_iov = &resp;
++	skmsg.msg_iovlen = 1;
++
++	/* Read message from kernel */
++	// recv_len = recvmsg(sock_fd, &skmsg, 0);
++	// print_hex_dump("RESP: First 8 bytes", resp.iov_base, recv_len);
++	// hdr = (struct nlmsghdr*)resp.iov_base;
++	// printf("Reply len: %u, type: %u, flags: %u, seq: %u, pid: %u\n", hdr->nlmsg_len, hdr->nlmsg_type, hdr->nlmsg_flags, hdr->nlmsg_seq, hdr->nlmsg_pid);
++	// close(sock_fd);
++
++	return QRILD_STATE_DONE;
++}
++
++/**
++ * @brief: create an rmnet link
++ *
++ * @ifname: name of the new link (e.g rmnet_data0).
++ * @base_ifindex: index of the iface to link to
++ * @mux_id: rmnet mux to use
++ */
++int qrild_link_add_link(char* ifname, uint32_t base_ifindex, uint16_t mux_id) {
++	nlmessage *msg;
++	struct rtattr *link, *data;
++	struct ifinfomsg *ifi;
++	struct ifla_rmnet_flags  flags;
++
++	//printf("Before create msg\n");
++	msg = nl_message_new(RTM_NEWLINK, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifinfomsg));
++	//printf("before append base_ifindex, msg size: %zu\n", msg->len);
++	nl_append_val(msg, IFLA_LINK, base_ifindex);
++	//printf("before append ifname (%s)\n", ifname);
++	nl_append_str(msg, IFLA_IFNAME, ifname);
++
++	link = nl_tail(msg);
++	//printf("before append IFLA_LINKINFO\n");
++	nl_append_nested(msg, IFLA_LINKINFO);
++	//printf("before append RMNET_DATA_TYPE\n");
++	// This string ISN'T null terminated, i guess it's not really a "string"
++	nl_append_attr(msg, IFLA_INFO_KIND, RMNET_DATA_TYPE, strlen(RMNET_DATA_TYPE));
++
++	data = nl_tail(msg);
++	//printf("before append IFLA_INFO_DATA\n");
++	nl_append_nested(msg, IFLA_INFO_DATA);
++	//printf("before append mux_id\n");
++	nl_append_val(msg, IFLA_RMNET_MUX_ID, mux_id);
++
++	flags.flags = RMNET_FLAGS_INGRESS_DEAGGREGATION |
++		      RMNET_FLAGS_INGRESS_MAP_CKSUMV4 |
++		      RMNET_FLAGS_EGRESS_MAP_CKSUMV4;
++	flags.mask = flags.flags;
++	//printf("before append IFLA_RMNET_FLAGS\n");
++	nl_append_attr(msg, IFLA_RMNET_FLAGS, &flags, sizeof(struct ifla_rmnet_flags));
++	// Inner nested data
++	data->rta_len = (uint16_t)((char*)nl_tail(msg) - (char*)data);
++	printf("data len: %u\n", data->rta_len);
++	// Outer nested data
++	link->rta_len = (uint16_t)((char*)nl_tail(msg) - (char*)link);
++	printf("link len: %u\n", link->rta_len);
++
++	ifi = nl_hdr_ifinfo(msg);
++	//ifi->ifi_index = base_ifindex;
++	ifi->ifi_family = PF_UNSPEC;
++	ifi->ifi_type = 0;
++	ifi->ifi_flags = 0;
++	ifi->ifi_change = 0x0;
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_set_addr(char* dev_ifname, struct in_addr *addr, struct in_addr *mask) {
++	nlmessage *msg;
++	struct ifaddrmsg *ifa;
++	uint32_t dev_ifindex;
++
++	msg = nl_message_new(RTM_NEWADDR, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifaddrmsg));
++	// Local address we're setting
++	nl_append_val(msg, IFA_LOCAL, addr->s_addr);
++	nl_append_val(msg, IFA_ADDRESS, addr->s_addr);
++
++	dev_ifindex = if_nametoindex(dev_ifname);
++	if (!dev_ifindex) {
++		fprintf(stderr, "%s: Couldn't find dev '%s'\n", __func__, dev_ifname);
++		nl_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	ifa = nl_hdr_ifaddr(msg);
++	// Index of device we're setting the address on
++	ifa->ifa_index = dev_ifindex;
++	// hardcode IPv4 for now
++	ifa->ifa_family = AF_INET;
++	// IPA should always give us a /29
++	ifa->ifa_prefixlen = mask_to_prefix(mask);
++	printf("Got subnet: %u\n", ifa->ifa_prefixlen);
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_add_default_route(char* dev_ifname, struct in_addr *gateway) {
++	nlmessage *msg;
++	struct rtmsg *rt;
++	uint32_t dev_ifindex;
++
++	msg = nl_message_new(RTM_NEWROUTE, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct rtmsg));
++
++	rt = nl_hdr_rt(msg);
++	rt->rtm_family = AF_INET; // good
++	rt->rtm_table = RT_TABLE_MAIN; // good
++	rt->rtm_protocol = RTPROT_BOOT; // good
++	rt->rtm_scope = RT_SCOPE_UNIVERSE; // was RT_SCOPE_LINK which is wrong (not what iproute2 does anyway)
++	rt->rtm_type = RTN_UNICAST; // good
++
++	nl_append_val(msg, RTA_GATEWAY, gateway->s_addr);
++
++	dev_ifindex = if_nametoindex(dev_ifname);
++	if (!dev_ifindex) {
++		fprintf(stderr, "%s: Couldn't find dev '%s'\n", __func__, dev_ifname);
++		nl_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	// Index of "output interface", it's rmnet_data0 here
++	nl_append_val(msg, RTA_OIF, dev_ifindex);
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_set_up(char* dev_ifname) {
++	struct ifreq ifr;
++	int fd;
++	int rc;
++
++	strncpy(ifr.ifr_name, dev_ifname, IF_NAMESIZE);
++	if (ifr.ifr_name[IF_NAMESIZE-1] != '\0') {
++		ifr.ifr_name[IF_NAMESIZE-1] = '\0';
++		fprintf(stderr, "Trunacted dev name to %s\n", ifr.ifr_name);
++	}
++	fd = socket(PF_INET, SOCK_DGRAM, 0);
++	if (fd < 0)
++		PLOGE_AND_EXIT("%s: failed to open socket\n", __func__);
++	
++	rc = ioctl(fd, SIOCGIFFLAGS, &ifr);
++	if (rc)
++		PLOGE_AND_EXIT("%s: ioctl(SIOCGIFFLAGS)\n", __func__);
++
++	if (!(ifr.ifr_flags & IFF_UP)) {
++		ifr.ifr_flags |= IFF_UP;
++		rc = ioctl(fd, SIOCSIFFLAGS, &ifr);
++		if (rc)
++			PLOGE_AND_EXIT("%s: ioctl(SIOCSIFFLAGS)\n", __func__);
++	}
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_configure(struct in_addr *addr, struct in_addr *mask, struct in_addr *gateway) {
++	int rc;
++	uint32_t ipa0_index;
++
++	qrild_link_open();
++
++	printf("before qrild_link_add_link\n");
++	ipa0_index = if_nametoindex("rmnet_ipa0");
++	rc = qrild_link_add_link("rmnet_data0", ipa0_index, 1);
++
++	printf("before qrild_link_set_addr\n");
++	rc = rc ?: qrild_link_set_addr("rmnet_data0", addr, mask);
++
++	printf("before qrild_link_set_up\n");
++	rc = rc ?: qrild_link_set_up("rmnet_ipa0");
++	printf("before qrild_link_set_up2\n");
++	rc = rc ?: qrild_link_set_up("rmnet_data0");
++
++#ifndef ANDROID
++	printf("before qrild_link_add_default_route\n");
++	rc = rc ?: qrild_link_add_default_route("rmnet_data0", gateway);
++#endif
++
++	if (rc < 0) {
++		fprintf(stderr, "Failed to configure netlink\n");
++	}
++
++	close(sock_fd);
++
++	printf("DONE!\n");
++
++	return rc;
++}
++
+diff --git a/libqril/qrild_link_fixed.c b/libqril/qrild_link_fixed.c
+new file mode 100644
+index 0000000..95d4132
+--- /dev/null
++++ b/libqril/qrild_link_fixed.c
+@@ -0,0 +1,421 @@
++/*
++ * Copyright (C) 2022, Linaro Ltd.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ * 
++ * qrild_link.c: rmnet link configuration
++ */
++
++#include <arpa/inet.h>
++#include <dirent.h>
++#include <fcntl.h>
++#include <libgen.h>
++#include <linux/qrtr.h>
++#include <memory.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <sys/socket.h>
++#include <sys/time.h>
++#include <sys/types.h>
++#include <sys/ioctl.h>
++#include <syslog.h>
++#include <errno.h>
++#include <unistd.h>
++
++#include <linux/rtnetlink.h>
++
++#ifndef RMNET_FLAGS_INGRESS_DEAGGREGATION
++#define RMNET_FLAGS_INGRESS_DEAGGREGATION (1U << 0)
++#define RMNET_FLAGS_INGRESS_MAP_COMMANDS (1U << 1)
++#define RMNET_FLAGS_INGRESS_MAP_CKSUMV4 (1U << 2)
++#define RMNET_FLAGS_EGRESS_MAP_CKSUMV4 (1U << 3)
++#define RMNET_FLAGS_INGRESS_MAP_CKSUMV5 (1U << 4)
++#define RMNET_FLAGS_EGRESS_MAP_CKSUMV5 (1U << 5)
++enum {
++    IFLA_RMNET_UNSPEC,
++    IFLA_RMNET_MUX_ID,
++    IFLA_RMNET_FLAGS,
++    __IFLA_RMNET_MAX,
++};
++struct ifla_rmnet_flags {
++    uint32_t flags;
++    uint32_t mask;
++};
++#endif
++
++#include <linux/netlink.h>
++#include <linux/if_addr.h>
++#define __USE_MISC
++#include <net/if.h>
++#include <net/if_arp.h>
++
++#include "q_log.h"
++
++#include "qrild.h"
++#include "util.h"
++
++#define RMNET_DATA_TYPE "rmnet"
++
++typedef struct bytearray nlmessage;
++
++#define nl_new(extra)	   (nlmessage *)ba_init(extra);
++#define nl_header(msg)	   ((struct nlmsghdr *)(msg->data))
++#define nl_hdr_ifinfo(msg) ((struct ifinfomsg *)(((char *)(msg->data)) + NLMSG_HDRLEN))
++#define nl_hdr_ifaddr(msg) ((struct ifaddrmsg *)(((char *)(msg->data)) + NLMSG_HDRLEN))
++#define nl_hdr_rt(msg)	   ((struct rtmsg *)(((char *)(msg->data)) + NLMSG_HDRLEN))
++#define nl_next_attr(msg)  NLMSG_ALIGN(msg->len)
++#define nl_tail(msg)	   ((void *)(((char *)(msg->data)) + NLMSG_ALIGN(nl_header(msg)->nlmsg_len)))
++#define nl_free(nlm)	   ba_free(nlm)
++
++static int sock_fd;
++static int sndbuf = 32768;
++
++/**
++ * Get the CIDR / notation for a subnet mask
++ */
++uint32_t mask_to_prefix(struct in_addr *mask)
++{
++	uint32_t prefix = 0;
++	uint32_t n = ntohl(mask->s_addr);
++
++	for (prefix = 0; n & (1 << 31);) {
++		prefix++;
++		n = n << 1;
++		if (prefix > 31)
++			break;
++	}
++
++	return prefix;
++}
++
++static void nl_append_attr(nlmessage *msg, uint16_t type, const void *buf, size_t len)
++{
++	struct rtattr *rta;
++	size_t attr_len;
++
++	attr_len = RTA_LENGTH(len);
++	log_info("Resizing from %zu to %zu", msg->len,
++		 NLMSG_ALIGN(msg->len) + RTA_ALIGN(attr_len));
++	log_info("Adding attr type %u", type);
++	print_hex_dump("ATTR", buf, len);
++	ba_set_size(msg, NLMSG_ALIGN(msg->len + attr_len));
++	rta = (struct rtattr *)nl_tail(msg);
++
++	rta->rta_len = attr_len;
++	rta->rta_type = type;
++
++	if (buf) {
++		memcpy(RTA_DATA(rta), buf, len);
++	}
++
++	nl_header(msg)->nlmsg_len = NLMSG_ALIGN(nl_header(msg)->nlmsg_len) + RTA_ALIGN(attr_len);
++}
++
++static void nl_append_str(nlmessage *msg, uint16_t type, const char *str)
++{
++	size_t len = strlen(str);
++	char *allocd = (char *)malloc(len + 1);
++	strncpy(allocd, str, len);
++	allocd[len] = '\0';
++
++	nl_append_attr(msg, type, str, len + 1);
++}
++
++#define nl_append_nested(msg, type)   nl_append_attr(msg, type, NULL, 0);
++#define nl_append_val(msg, type, val) nl_append_attr(msg, type, &val, sizeof(val))
++
++static nlmessage *nl_message_new(uint16_t type, uint16_t flags, size_t extra)
++{
++	nlmessage *msg = nl_new(sizeof(struct nlmsghdr) + extra);
++	struct nlmsghdr *hdr = nl_header(msg);
++
++	hdr->nlmsg_len = msg->len;
++	hdr->nlmsg_type = type;
++	hdr->nlmsg_flags = NLM_F_REQUEST | flags;
++
++	return msg;
++}
++
++static int qrild_link_open()
++{
++	struct sockaddr_nl src_addr;
++	int recvbuf = 1024 * 1024;
++
++	sock_fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
++	if (sock_fd < 0)
++		return QRILD_STATE_ERROR;
++
++	if (setsockopt(sock_fd, SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof(sndbuf)) < 0) {
++		log_error("SO_SNDBUF: %d (%s)", errno, strerror(errno));
++	}
++
++	if (setsockopt(sock_fd, SOL_SOCKET, SO_RCVBUF, &recvbuf, sizeof(recvbuf)) < 0) {
++		log_error("SO_RCVBUF: %d (%s)", errno, strerror(errno));
++	}
++
++	log_info("Got sndbuf: %d and recvbuf: %d", sndbuf, recvbuf);
++
++	memset(&src_addr, 0, sizeof(src_addr));
++	src_addr.nl_family = AF_NETLINK;
++	src_addr.nl_pid = getpid(); /* self pid */
++
++	if (bind(sock_fd, (struct sockaddr *)&src_addr, sizeof(src_addr)) < 0) {
++		log_error("Can't bind(): %d (%s)", errno, strerror(errno));
++	}
++
++	return 0;
++}
++
++static int qrild_link_send(nlmessage *msg)
++{
++	struct sockaddr_nl dest_addr;
++	struct msghdr skmsg;
++	struct nlmsghdr *hdr;
++	struct iovec iov, resp;
++
++	uint8_t *buf;
++	size_t recv_len;
++
++	memset(&dest_addr, 0, sizeof(dest_addr));
++	dest_addr.nl_family = AF_NETLINK;
++
++	log_info("msg len: %zu, hdr_len: %u", msg->len, nl_header(msg)->nlmsg_len);
++	if (msg->len != nl_header(msg)->nlmsg_len) {
++		log_error("message length mismatch!");
++		return -1;
++	}
++	print_hex_dump("LINK", msg->data, msg->len);
++	iov.iov_base = (void *)msg->data;
++	iov.iov_len = nl_header(msg)->nlmsg_len;
++	memset(&skmsg, 0, sizeof(skmsg));
++	skmsg.msg_name = (void *)&dest_addr;
++	skmsg.msg_namelen = sizeof(dest_addr);
++	skmsg.msg_iov = &iov;
++	skmsg.msg_iovlen = 1;
++
++	log_info("Sending message to kernel (fd: %d)", sock_fd);
++	if (sendmsg(sock_fd, &skmsg, 0) < 0) {
++		log_error("Can't sendmsg(): %d (%s)", errno, strerror(errno));
++	}
++
++	buf = (uint8_t *)malloc(sndbuf);
++	resp.iov_base = buf;
++	resp.iov_len = sndbuf;
++
++	skmsg.msg_iov = &resp;
++	skmsg.msg_iovlen = 1;
++
++	/* Read message from kernel */
++	// recv_len = recvmsg(sock_fd, &skmsg, 0);
++	// print_hex_dump("RESP: First 8 bytes", resp.iov_base, recv_len);
++	// hdr = (struct nlmsghdr*)resp.iov_base;
++	// log_info("Reply len: %u, type: %u, flags: %u, seq: %u, pid: %u", hdr->nlmsg_len, hdr->nlmsg_type, hdr->nlmsg_flags, hdr->nlmsg_seq, hdr->nlmsg_pid);
++	// close(sock_fd);
++
++	return QRILD_STATE_DONE;
++}
++
++/**
++ * @brief: create an rmnet link
++ *
++ * @ifname: name of the new link (e.g rmnet_data0).
++ * @base_ifindex: index of the iface to link to
++ * @mux_id: rmnet mux to use
++ */
++int qrild_link_add_link(const char *ifname, uint32_t base_ifindex, uint16_t mux_id)
++{
++	nlmessage *msg;
++	struct rtattr *link, *data;
++	struct ifinfomsg *ifi;
++	struct ifla_rmnet_flags flags;
++	uint32_t link_off, mux_off;
++
++	//log_info("Before create msg");
++	msg = nl_message_new(RTM_NEWLINK, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifinfomsg));
++	//log_info("before append base_ifindex, msg size: %zu", msg->len);
++	nl_append_val(msg, IFLA_LINK, base_ifindex);
++	//log_info("before append ifname (%s)", ifname);
++	nl_append_str(msg, IFLA_IFNAME, ifname);
++
++	link = (struct rtattr *)nl_tail(msg);
++	//log_info("before append IFLA_LINKINFO");
++	nl_append_nested(msg, IFLA_LINKINFO);
++	//log_info("before append RMNET_DATA_TYPE");
++	// This string ISN'T null terminated, i guess it's not really a "string"
++	nl_append_attr(msg, IFLA_INFO_KIND, RMNET_DATA_TYPE, strlen(RMNET_DATA_TYPE));
++
++	data = (struct rtattr *)nl_tail(msg);
++	//log_info("before append IFLA_INFO_DATA");
++	nl_append_nested(msg, IFLA_INFO_DATA);
++	//log_info("before append mux_id");
++	nl_append_val(msg, IFLA_RMNET_MUX_ID, mux_id);
++
++	flags.flags = RMNET_FLAGS_INGRESS_DEAGGREGATION;
++	flags.mask = flags.flags;
++	//log_info("before append IFLA_RMNET_FLAGS");
++	nl_append_attr(msg, IFLA_RMNET_FLAGS, &flags, sizeof(struct ifla_rmnet_flags));
++	// Inner nested data
++	data->rta_len = (uint16_t)((char *)nl_tail(msg) - (char *)data);
++	log_info("data len: %u", data->rta_len);
++	// Outer nested data
++	link->rta_len = (uint16_t)((char *)nl_tail(msg) - (char *)link);
++	log_info("link len: %u", link->rta_len);
++
++	ifi = nl_hdr_ifinfo(msg);
++	//ifi->ifi_index = base_ifindex;
++	ifi->ifi_family = PF_UNSPEC;
++	ifi->ifi_type = 0;
++	ifi->ifi_flags = 0;
++	ifi->ifi_change = 0x0;
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_set_addr(const char *dev_ifname, struct in_addr *addr, struct in_addr *mask)
++{
++	nlmessage *msg;
++	struct ifaddrmsg *ifa;
++	uint32_t dev_ifindex;
++
++	msg = nl_message_new(RTM_NEWADDR, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifaddrmsg));
++	// Local address we're setting
++	nl_append_val(msg, IFA_LOCAL, addr->s_addr);
++	nl_append_val(msg, IFA_ADDRESS, addr->s_addr);
++
++	dev_ifindex = if_nametoindex(dev_ifname);
++	if (!dev_ifindex) {
++		log_error("%s: Couldn't find dev '%s'", __func__, dev_ifname);
++		nl_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	ifa = nl_hdr_ifaddr(msg);
++	// Index of device we're setting the address on
++	ifa->ifa_index = dev_ifindex;
++	// hardcode IPv4 for now
++	ifa->ifa_family = AF_INET;
++	// IPA should always give us a /29
++	ifa->ifa_prefixlen = mask_to_prefix(mask);
++	log_info("Got subnet: %u", ifa->ifa_prefixlen);
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_add_default_route(char *dev_ifname, struct in_addr *gateway)
++{
++	nlmessage *msg;
++	struct rtmsg *rt;
++	uint32_t dev_ifindex;
++
++	msg = nl_message_new(RTM_NEWROUTE, NLM_F_CREATE | NLM_F_EXCL, sizeof(struct rtmsg));
++
++	rt = nl_hdr_rt(msg);
++	rt->rtm_family = AF_INET; // good
++	rt->rtm_table = RT_TABLE_MAIN; // good
++	rt->rtm_protocol = RTPROT_BOOT; // good
++	rt->rtm_scope =
++		RT_SCOPE_UNIVERSE; // was RT_SCOPE_LINK which is wrong (not what iproute2 does anyway)
++	rt->rtm_type = RTN_UNICAST; // good
++
++	nl_append_val(msg, RTA_GATEWAY, gateway->s_addr);
++
++	dev_ifindex = if_nametoindex(dev_ifname);
++	if (!dev_ifindex) {
++		log_error("%s: Couldn't find dev '%s'", __func__, dev_ifname);
++		nl_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	// Index of "output interface", it's rmnet_data0 here
++	nl_append_val(msg, RTA_OIF, dev_ifindex);
++
++	qrild_link_send(msg);
++	nl_free(msg);
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_set_up(const char *dev_ifname)
++{
++	struct ifreq ifr;
++	int fd;
++	int rc;
++
++	strncpy(ifr.ifr_name, dev_ifname, IF_NAMESIZE);
++	if (ifr.ifr_name[IF_NAMESIZE - 1] != '\0') {
++		ifr.ifr_name[IF_NAMESIZE - 1] = '\0';
++		log_error("Trunacted dev name to %s", ifr.ifr_name);
++	}
++	fd = socket(PF_INET, SOCK_DGRAM, 0);
++	if (fd < 0)
++		log_error("%s: failed to open socket: %d (%s)", __func__, errno,
++			  strerror(errno));
++
++	rc = ioctl(fd, SIOCGIFFLAGS, &ifr);
++	if (rc)
++		log_error("%s: ioctl(SIOCGIFFLAGS): %d (%s)", __func__, errno,
++			  strerror(errno));
++
++	if (!(ifr.ifr_flags & IFF_UP)) {
++		ifr.ifr_flags |= IFF_UP;
++		rc = ioctl(fd, SIOCSIFFLAGS, &ifr);
++		if (rc)
++			log_error("%s: ioctl(SIOCSIFFLAGS): %d (%s)", __func__, errno,
++				  strerror(errno));
++	}
++
++	return QRILD_STATE_DONE;
++}
++
++int qrild_link_configure(struct in_addr *addr, struct in_addr *mask,
++				    struct in_addr *gateway)
++{
++	int rc;
++	uint32_t ipa0_index;
++	const char *ipa_iface = "rmnet_ipa0";
++	const char *rmnet_iface = "rmnet_data0";
++
++	qrild_link_open();
++
++	log_info("before qrild_link_add_link");
++	ipa0_index = if_nametoindex(ipa_iface);
++	rc = qrild_link_add_link(rmnet_iface, ipa0_index, 1);
++
++	log_info("before qrild_link_set_addr");
++	rc = rc ?: qrild_link_set_addr(rmnet_iface, addr, mask);
++
++	log_info("before qrild_link_set_up");
++	rc = rc ?: qrild_link_set_up(ipa_iface);
++	log_info("before qrild_link_set_up2");
++	rc = rc ?: qrild_link_set_up(rmnet_iface);
++
++#ifndef ANDROID
++	log_info("before qrild_link_add_default_route");
++	rc = rc ?: qrild_link_add_default_route("rmnet_data0", gateway);
++	close(sock_fd);
++#endif
++
++	close(sock_fd);
++
++	if (rc < 0) {
++		log_error("Failed to configure netlink");
++	}
++
++	return rc;
++}
+diff --git a/libqril/qrild_msg.c b/libqril/qrild_msg.c
+index 05b7d58..c2be63c 100644
+--- a/libqril/qrild_msg.c
++++ b/libqril/qrild_msg.c
+@@ -454,7 +454,7 @@ int qrild_msg_send_resp_check(struct rild_state *state,
+ {
+ 	struct qmi_tlv *tlv;
+ 	struct qrild_msg *resp = NULL;
+-	struct qmi_response_type_v01 *_res;
++	struct qmi_response_type_v01 _res;
+ 	int rc;
+ 
+ 	rc = qrild_msg_send_sync(state, svc_id, data, sz, timeout_ms, &resp);
+@@ -464,13 +464,13 @@ int qrild_msg_send_resp_check(struct rild_state *state,
+ 	tlv = qmi_tlv_decode(resp->buf, resp->buf_len);
+ 	_res = qmi_tlv_get_result(tlv);
+ 	if (res) {
+-		res->result = _res->result;
+-		res->error = _res->error;
++		res->result = _res.result;
++		res->error = _res.error;
+ 	}
+ 
+ 	qmi_tlv_free(tlv);
+ 	qrild_msg_free(resp);
+-	if (!_res->result)
++	if (!_res.result)
+ 		return 0;
+ 
+ 	return -1;
+diff --git a/libqril/qrild_qmi.c b/libqril/qrild_qmi.c
+index 6919be0..9259ade 100644
+--- a/libqril/qrild_qmi.c
++++ b/libqril/qrild_qmi.c
+@@ -18,6 +18,9 @@
+ #include "qrild.h"
+ #include "qrild_link.h"
+ #include "qrild_qmi.h"
++
++int qrild_qmi_wds_bind_subscription_for(struct rild_state *state, uint8_t subscription);
++int qrild_qmi_wds_bind_mux_data_port_for(struct rild_state *state, uint8_t mux_id);
+ #include "qrild_msg.h"
+ 
+ #include "qmi_uim.h"
+@@ -173,7 +176,7 @@ int qrild_qmi_dms_get_ids(struct rild_state *state, struct dms_get_ids_resp_data
+ {
+ 	struct qrild_msg *msg = NULL;
+ 	struct dms_get_ids_resp *resp;
+-	struct qmi_response_type_v01 *res;
++	struct qmi_response_type_v01 res;
+ 	int rc;
+ 	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_DMS, QRILD_STATE_PENDING);
+ 
+@@ -186,9 +189,9 @@ int qrild_qmi_dms_get_ids(struct rild_state *state, struct dms_get_ids_resp_data
+ 	resp = dms_get_ids_resp_parse(msg->buf, msg->buf_len);
+ 
+ 	res = qmi_tlv_get_result((struct qmi_tlv *)resp);
+-	if (res->result) {
++	if (res.result) {
+ 		log_error("Couldn't get IDs, modem returned error:");
+-		qrild_qmi_result_print(res);
++		qrild_qmi_result_print(&res);
+ 		qrild_msg_free(msg);
+ 		return QRILD_STATE_ERROR;
+ 	}
+@@ -283,7 +286,7 @@ int qrild_qmi_uim_get_slot_status(struct rild_state *state,
+ {
+ 	struct qrild_msg *msg = NULL;
+ 	struct uim_get_slot_status_resp *resp;
+-	struct qmi_response_type_v01 *res;
++	struct qmi_response_type_v01 res;
+ 	size_t eid_count;
+ 	int rc, ret = QRILD_STATE_DONE;
+ 
+@@ -298,9 +301,9 @@ int qrild_qmi_uim_get_slot_status(struct rild_state *state,
+ 
+ 	resp = uim_get_slot_status_resp_parse(msg->buf, msg->buf_len);
+ 	res = qmi_tlv_get_result((void *)resp);
+-	if (res->result) {
++	if (res.result) {
+ 		log_error("Failed to get card status:");
+-		qrild_qmi_result_print(res);
++		qrild_qmi_result_print(&res);
+ 		ret = QRILD_STATE_ERROR;
+ 		goto out_free;
+ 	}
+@@ -319,8 +322,8 @@ out_free:
+  * @aid: application ID to provision
+  * @aid_len: Length of AID
+  */
+-int qrild_qmi_uim_set_provisioning(struct rild_state *state, int slot, uint8_t *aid,
+-				   uint8_t aid_len)
++int qrild_qmi_uim_set_provisioning_session(struct rild_state *state, int session_type,
++					   int slot, uint8_t *aid, uint8_t aid_len)
+ {
+ 	struct uim_provisioning_session_change change;
+ 	struct uim_provisioning_session_application application;
+@@ -332,9 +335,9 @@ int qrild_qmi_uim_set_provisioning(struct rild_state *state, int slot, uint8_t *
+ 
+ 	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_UIM, QRILD_STATE_PENDING);
+ 
+-	log_info("Provisioning slot %d!", slot);
++	log_info("Provisioning session %d slot %d!", session_type, slot);
+ 
+-	change.session_type = QMI_UIM_SESSION_TYPE_PRIMARY_GW_PROVISIONING;
++	change.session_type = session_type;
+ 	change.activate = true;
+ 
+ 	application.slot = slot;
+@@ -360,6 +363,14 @@ int qrild_qmi_uim_set_provisioning(struct rild_state *state, int slot, uint8_t *
+ 	return QRILD_STATE_DONE;
+ }
+ 
++int qrild_qmi_uim_set_provisioning(struct rild_state *state, int slot, uint8_t *aid,
++				   uint8_t aid_len)
++{
++	/* Legacy helper: primary session on slot 1, secondary session on other slots. */
++	int session_type = (slot == 1) ? QMI_UIM_SESSION_TYPE_PRIMARY_GW_PROVISIONING : 2;
++	return qrild_qmi_uim_set_provisioning_session(state, session_type, slot, aid, aid_len);
++}
++
+ int qrild_qmi_uim_icc_open_logical_channel(struct rild_state *state, int slot, const char *aid,
+ 					   int fileControl,
+ 					   struct uim_icc_open_logical_channel_resp_data *resp_data)
+@@ -420,8 +431,8 @@ int qrild_qmi_dpm_open_port(struct rild_state *state)
+ 
+ 	port.ep_type = 4;
+ 	port.iface_id = 1;
+-	port.consumer_pipe_num = 2;
+-	port.producer_pipe_num = 10;
++	port.consumer_pipe_num = 4;
++	port.producer_pipe_num = 5;
+ 
+ 	req = dpm_open_port_req_alloc(qrild_next_transaction_id());
+ 	dpm_open_port_req_set_port_list(req, &port, 1);
+@@ -456,8 +467,8 @@ int qrild_qmi_wda_set_data_format(struct rild_state *state)
+ 
+ 	req = wda_set_data_format_req_alloc(qrild_next_transaction_id());
+ 	wda_set_data_format_req_set_link_prot(req, 2);
+-	wda_set_data_format_req_set_ul_data_aggregation_protocol(req, 8);
+-	wda_set_data_format_req_set_dl_data_aggregation_protocol(req, 8);
++	wda_set_data_format_req_set_ul_data_aggregation_protocol(req, 5);
++	wda_set_data_format_req_set_dl_data_aggregation_protocol(req, 5);
+ 	wda_set_data_format_req_set_dl_data_aggretation_max_datagrams(req, 1);
+ 	wda_set_data_format_req_set_dl_data_aggregation_max_size(req, 1504);
+ 
+@@ -481,6 +492,11 @@ int qrild_qmi_wda_set_data_format(struct rild_state *state)
+ }
+ 
+ int qrild_qmi_wds_bind_subscription(struct rild_state *state)
++{
++	return qrild_qmi_wds_bind_subscription_for(state, 0);
++}
++
++int qrild_qmi_wds_bind_subscription_for(struct rild_state *state, uint8_t subscription)
+ {
+ 	struct wds_bind_subscription_req *req;
+ 	struct qmi_response_type_v01 res;
+@@ -490,11 +506,11 @@ int qrild_qmi_wds_bind_subscription(struct rild_state *state)
+ 
+ 	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_WDS, QRILD_STATE_PENDING);
+ 
+-	log_info("Binding subscription!");
++	log_info("Binding subscription %u!", subscription);
+ 
+ 	req = wds_bind_subscription_req_alloc(qrild_next_transaction_id());
+ 
+-	wds_bind_subscription_req_set_subscription(req, 0);
++	wds_bind_subscription_req_set_subscription(req, subscription);
+ 
+ 	buf = wds_bind_subscription_req_encode(req, &buf_sz);
+ 
+@@ -511,6 +527,11 @@ int qrild_qmi_wds_bind_subscription(struct rild_state *state)
+ }
+ 
+ int qrild_qmi_wds_bind_mux_data_port(struct rild_state *state)
++{
++	return qrild_qmi_wds_bind_mux_data_port_for(state, 1);
++}
++
++int qrild_qmi_wds_bind_mux_data_port_for(struct rild_state *state, uint8_t mux_id)
+ {
+ 	struct wds_bind_mux_data_port_req *req;
+ 	struct wds_ep_type_iface_id ep_type;
+@@ -521,14 +542,14 @@ int qrild_qmi_wds_bind_mux_data_port(struct rild_state *state)
+ 
+ 	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_WDS, QRILD_STATE_PENDING);
+ 
+-	log_info("Muxing data port!");
++	log_info("Muxing data port %u!", mux_id);
+ 
+ 	req = wds_bind_mux_data_port_req_alloc(qrild_next_transaction_id());
+ 
+ 	ep_type.ep_type = 4;
+ 	ep_type.iface_id = 1;
+ 	wds_bind_mux_data_port_req_set_ep_id(req, &ep_type);
+-	wds_bind_mux_data_port_req_set_mux_id(req, 1);
++	wds_bind_mux_data_port_req_set_mux_id(req, mux_id);
+ 
+ 	buf = wds_bind_mux_data_port_req_encode(req, &buf_sz);
+ 
+@@ -804,29 +825,6 @@ int qrild_qmi_dms_uim_get_imsi(struct rild_state *state, struct dms_uim_get_imsi
+ 	return QRILD_STATE_DONE;
+ }
+ 
+-int qrild_qmi_dms_get_msisdn(struct rild_state *state, struct dms_get_msisdn_data *data)
+-{
+-	struct dms_get_msisdn *resp;
+-	struct qrild_msg *msg;
+-	int rc;
+-
+-	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_DMS, QRILD_STATE_PENDING);
+-
+-	rc = qrild_qmi_send_basic_request_sync(state, QMI_SERVICE_DMS, QMI_DMS_GET_MSISDN, &msg);
+-	if (rc < 0)
+-		return QRILD_STATE_ERROR;
+-
+-	resp = dms_get_msisdn_parse(msg->buf, msg->buf_len);
+-	if (!resp) {
+-		return QRILD_STATE_ERROR;
+-	}
+-
+-	dms_get_msisdn_getall(resp, data);
+-	qrild_msg_free(msg);
+-
+-	return QRILD_STATE_DONE;
+-}
+-
+ int qrild_qmi_nas_get_operator_name(struct rild_state *state,
+ 				    struct nas_get_operator_name_resp_data *data)
+ {
+@@ -890,13 +888,13 @@ int qrild_qmi_nas_get_plmn_name(struct rild_state *state,
+ int qrild_qmi_wds_start_network_interface_resp(struct rild_state *state, struct qrild_msg *msg)
+ {
+ 	struct wds_start_network_interface_resp *resp;
+-	struct qmi_response_type_v01 *res;
++	struct qmi_response_type_v01 res;
+ 
+ 	resp = wds_start_network_interface_resp_parse(msg->buf, msg->buf_len);
+ 
+-	res = (struct qmi_response_type_v01 *)qmi_tlv_get_result(resp);
+-	if (res->result) {
+-		log_error("Failed to start network interface! QMI err: %u", res->error);
++	res = qmi_tlv_get_result((struct qmi_tlv *)resp);
++	if (res.result) {
++		log_error("Failed to start network interface! QMI err: %u", res.error);
+ 		state->exit = true;
+ 	}
+ 
+@@ -911,7 +909,8 @@ int qrild_qmi_wds_start_network_interface_resp(struct rild_state *state, struct
+  * error 14: ERR_CALL_FAILED
+  */
+ int qrild_qmi_wds_start_network_interface(struct rild_state *state,
+-					  struct wds_start_network_interface_resp_data *data)
++					  struct wds_start_network_interface_resp_data *data,
++					  const char *apn_name)
+ {
+ 	struct wds_start_network_interface_req *req;
+ 	struct wds_start_network_interface_resp *resp;
+@@ -921,13 +920,13 @@ int qrild_qmi_wds_start_network_interface(struct rild_state *state,
+ 	size_t buf_sz;
+ 	int rc, i;
+ 	uint16_t txn = qrild_next_transaction_id();
+-	char *apn_name = "Three.co.uk";
+ 
+-	log_info("Starting net ifaces!");
++	log_info("Starting net ifaces, apn '%s'", apn_name ? apn_name : "");
+ 
+ 	req = wds_start_network_interface_req_alloc(txn);
+ 
+-	wds_start_network_interface_req_set_apn_name(req, apn_name, strlen(apn_name));
++	if (apn_name && apn_name[0])
++		wds_start_network_interface_req_set_apn_name(req, (char *)apn_name, strlen(apn_name));
+ 	wds_start_network_interface_req_set_ip_family_preference(req, 4);
+ 
+ 	buf = wds_start_network_interface_req_encode(req, &buf_sz);
+@@ -951,12 +950,45 @@ int qrild_qmi_wds_start_network_interface(struct rild_state *state,
+ 	return QRILD_STATE_DONE;
+ }
+ 
++int qrild_qmi_wds_stop_network_interface(struct rild_state *state, uint32_t handle)
++{
++	struct qmi_tlv *req;
++	void *buf;
++	size_t buf_sz;
++	struct qmi_response_type_v01 res;
++	int rc;
++
++	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_WDS, QRILD_STATE_PENDING);
++
++	log_info("Stopping net iface handle 0x%x", handle);
++	req = qmi_tlv_init(qrild_next_transaction_id(), 0x21, 0);
++	if (!req)
++		return QRILD_STATE_ERROR;
++	if (qmi_tlv_set(req, 0x01, &handle, sizeof(handle))) {
++		qmi_tlv_free(req);
++		return QRILD_STATE_ERROR;
++	}
++	buf = qmi_tlv_encode(req, &buf_sz);
++	if (!buf) {
++		qmi_tlv_free(req);
++		return QRILD_STATE_ERROR;
++	}
++	rc = qrild_msg_send_resp_check(state, QMI_SERVICE_WDS, buf, buf_sz, TIMEOUT_DEFAULT, &res);
++	qmi_tlv_free(req);
++	if (rc < 0) {
++		log_error("Failed to stop network interface:");
++		qrild_qmi_result_print(&res);
++		return QRILD_STATE_ERROR;
++	}
++	return QRILD_STATE_DONE;
++}
++
+ int qrild_qmi_wds_get_current_settings(struct rild_state *state, struct wds_data_settings *settings)
+ {
+ 	struct wds_get_current_settings_req *req;
+ 	struct wds_get_current_settings_resp *resp;
+ 	struct qrild_msg *msg = NULL;
+-	struct qmi_response_type_v01 *res;
++	struct qmi_response_type_v01 res;
+ 	struct in_addr ip, brd, sub;
+ 	uint32_t val;
+ 	uint8_t val8;
+@@ -985,7 +1017,7 @@ int qrild_qmi_wds_get_current_settings(struct rild_state *state, struct wds_data
+ 	qrild_msg_free(msg);
+ 
+ 	res = qmi_tlv_get_result((void *)resp);
+-	if (res->result)
++	if (res.result)
+ 		return QRILD_STATE_ERROR;
+ 
+ 	rc = wds_get_current_settings_resp_get_ipv4_address_preference(resp, &val);
+diff --git a/libqril/qrild_qmi.h b/libqril/qrild_qmi.h
+index ad2ac16..257d5f9 100644
+--- a/libqril/qrild_qmi.h
++++ b/libqril/qrild_qmi.h
+@@ -37,13 +37,17 @@ int qrild_qmi_uim_get_slot_status(struct rild_state *state,
+ 				  struct uim_get_slot_status_resp_data *slot_status);
+ int qrild_qmi_uim_set_provisioning(struct rild_state *state, int slot, uint8_t *aid,
+ 				   uint8_t aid_len);
++int qrild_qmi_uim_set_provisioning_session(struct rild_state *state, int session_type,
++					   int slot, uint8_t *aid, uint8_t aid_len);
+ int qrild_qmi_uim_icc_open_logical_channel(struct rild_state *state, int slot, const char *aid,
+ 					   int fileControl,
+ 					   struct uim_icc_open_logical_channel_resp_data *resp_data);
+ int qrild_qmi_dpm_open_port(struct rild_state *state);
+ int qrild_qmi_wda_set_data_format(struct rild_state *state);
+ int qrild_qmi_wds_bind_subscription(struct rild_state *state);
++int qrild_qmi_wds_bind_subscription_for(struct rild_state *state, uint8_t subscription);
+ int qrild_qmi_wds_bind_mux_data_port(struct rild_state *state);
++int qrild_qmi_wds_bind_mux_data_port_for(struct rild_state *state, uint8_t mux_id);
+ int qrild_qmi_nas_get_signal_strength(struct rild_state *state,
+ 				      struct nas_get_signal_strength_resp_data *data);
+ int qrild_qmi_nas_show_signal_strength(struct nas_get_signal_strength_resp_data *data);
+@@ -57,14 +61,16 @@ int qrild_qmi_nas_network_register(struct rild_state *state, uint8_t action);
+ int qrild_qmi_nas_get_serving_system(struct rild_state *state,
+ 				     struct nas_serving_system_resp_data *data);
+ int qrild_qmi_dms_uim_get_imsi(struct rild_state *state, struct dms_uim_get_imsi_data *data);
+-int qrild_qmi_dms_get_msisdn(struct rild_state *state, struct dms_get_msisdn_data *data);
++int qrild_qmi_dms_get_msisdn(struct rild_state *state, char **msisdn);
+ int qrild_qmi_nas_get_operator_name(struct rild_state *state,
+ 				    struct nas_get_operator_name_resp_data *data);
+ int qrild_qmi_nas_get_plmn_name(struct rild_state *state,
+ 				struct nas_get_plmn_name_req_data *req_data,
+ 				struct nas_get_plmn_name_resp_data *data);
+ int qrild_qmi_wds_start_network_interface(struct rild_state *state,
+-					  struct wds_start_network_interface_resp_data *data);
++					  struct wds_start_network_interface_resp_data *data,
++					  const char *apn_name);
++int qrild_qmi_wds_stop_network_interface(struct rild_state *state, uint32_t handle);
+ int qrild_qmi_wds_get_current_settings(struct rild_state *state,
+ 				       struct wds_data_settings *settings);
+ 
+diff --git a/libqril/qrild_telephony.c b/libqril/qrild_telephony.c
+new file mode 100644
+index 0000000..ea675bf
+--- /dev/null
++++ b/libqril/qrild_telephony.c
+@@ -0,0 +1,647 @@
++#include "qrild.h"
++#include "qrild_msg.h"
++#include "qrild_telephony.h"
++#include "qmi_tlv.h"
++#include "q_log.h"
++#include "qmi_dms.h"
++
++/* QMI VOICE service messages */
++#define QMI_VOICE_INDICATION_REGISTER_REQ 0x0003
++#define QMI_VOICE_DIAL_CALL_REQ 0x0020
++#define QMI_VOICE_END_CALL_REQ 0x0021
++#define QMI_VOICE_ANSWER_CALL_REQ 0x0022
++#define QMI_VOICE_BURST_DTMF_REQ 0x0028
++#define QMI_VOICE_START_DTMF_REQ 0x0029
++#define QMI_VOICE_STOP_DTMF_REQ 0x002A
++#define QMI_VOICE_ALL_CALL_STATUS_IND 0x002E
++#define QMI_VOICE_GET_ALL_CALL_INFO_REQ 0x002F
++
++/* QMI WMS service messages */
++#define QMI_WMS_SET_EVENT_REPORT_REQ 0x0001
++#define QMI_WMS_EVENT_REPORT_IND 0x0001
++#define QMI_WMS_RAW_SEND_REQ 0x0020
++#define QMI_WMS_RAW_READ_REQ 0x0022
++#define QMI_WMS_SEND_ACK_REQ 0x0037
++
++#define QMI_WMS_MESSAGE_FORMAT_GSM_WCDMA_POINT_TO_POINT 0x06
++#define QMI_WMS_MESSAGE_MODE_GSM_WCDMA 0x01
++#define QMI_WMS_MESSAGE_PROTOCOL_GSM_WCDMA 0x01
++
++/* QMI UIM service messages */
++#define QMI_UIM_POWER_OFF_SIM_REQ 0x0030
++#define QMI_UIM_POWER_ON_SIM_REQ 0x0031
++
++static uint16_t get_le16(const void *p)
++{
++	uint16_t v;
++	memcpy(&v, p, sizeof(v));
++	return v;
++}
++
++static uint32_t get_le32(const void *p)
++{
++	uint32_t v;
++	memcpy(&v, p, sizeof(v));
++	return v;
++}
++
++static void put_le16(void *p, uint16_t v)
++{
++	memcpy(p, &v, sizeof(v));
++}
++
++static void put_le32(void *p, uint32_t v)
++{
++	memcpy(p, &v, sizeof(v));
++}
++
++static int qmi_service_available(struct rild_state *state, enum qmi_service svc)
++{
++	bool available;
++
++	q_thread_mutex_lock(&state->services_mutex);
++	available = qmi_service_get(&state->services, svc) != NULL;
++	q_thread_mutex_unlock(&state->services_mutex);
++	return available;
++}
++
++/*
++ * Send a raw TLV request synchronously.  Returns 0 when the modem accepted the
++ * request, QRILD_STATE_PENDING when the QMI service is not discovered yet and
++ * a negative value on transport/protocol failure.  The decoded QMI result is
++ * written to out_res when supplied.
++ */
++static int telephony_send_sync(struct rild_state *state, enum qmi_service svc,
++			       uint32_t msg_id, struct qmi_tlv *req,
++			       struct qrild_msg **resp,
++			       struct qmi_response_type_v01 *out_res)
++{
++	struct qmi_response_type_v01 res = { QMI_RESULT_FAILURE_V01, QMI_ERR_INTERNAL_V01 };
++	struct qrild_msg *msg = NULL;
++	void *buf;
++	size_t len = 0;
++	int rc;
++
++	if (!qmi_service_available(state, svc)) {
++		qmi_tlv_free(req);
++		if (out_res)
++			*out_res = (struct qmi_response_type_v01){
++				QMI_RESULT_FAILURE_V01, QMI_ERR_NOT_SUPPORTED_V01 };
++		return QRILD_STATE_PENDING;
++	}
++
++	buf = qmi_tlv_encode(req, &len);
++	if (!buf) {
++		qmi_tlv_free(req);
++		if (out_res)
++			*out_res = res;
++		return QRILD_STATE_ERROR;
++	}
++
++	rc = qrild_msg_send_sync(state, svc, buf, len, TIMEOUT_DEFAULT, &msg);
++	qmi_tlv_free(req);
++	if (rc < 0 || !msg) {
++		if (out_res)
++			*out_res = res;
++		return rc < 0 ? rc : QRILD_STATE_ERROR;
++	}
++
++	struct qmi_tlv *tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	res = qmi_tlv_get_result(tlv);
++	qmi_tlv_free(tlv);
++	if (out_res)
++		*out_res = res;
++	if (resp)
++		*resp = msg;
++	else
++		qrild_msg_free(msg);
++
++	if (res.result)
++		return QRILD_STATE_ERROR;
++	return QRILD_STATE_DONE;
++}
++
++static void parse_call_info_tlv(struct qrild_voice_call_list *list,
++				const void *data, size_t len)
++{
++	const uint8_t *p = data;
++	uint8_t count;
++	unsigned int i;
++
++	if (!data || len < 1)
++		return;
++	count = p[0];
++	if (len < 1u + (size_t)count * 7u)
++		count = (len - 1u) / 7u;
++	for (i = 0; i < count && list->count < QRILD_MAX_CALLS; i++) {
++		const uint8_t *e = p + 1u + i * 7u;
++		struct qrild_voice_call *c = &list->calls[list->count++];
++
++		memset(c, 0, sizeof(*c));
++		c->id = e[0];
++		c->state = e[1];
++		c->type = e[2];
++		c->direction = e[3];
++		c->mode = e[4];
++		c->multipart = e[5];
++		c->als = e[6];
++		c->presentation = 0;
++	}
++}
++
++static void parse_remote_party_tlv(struct qrild_voice_call_list *list,
++				   const void *data, size_t len)
++{
++	const uint8_t *p = data;
++	size_t off = 1;
++	uint8_t count;
++	unsigned int i;
++
++	if (!data || len < 1)
++		return;
++	count = p[0];
++	for (i = 0; i < count; i++) {
++		uint8_t id, presentation, nlen;
++		unsigned int j;
++
++		if (off + 3 > len)
++			break;
++		id = p[off++];
++		presentation = p[off++];
++		nlen = p[off++];
++		if (off + nlen > len)
++			break;
++		for (j = 0; j < list->count; j++) {
++			struct qrild_voice_call *c = &list->calls[j];
++			if (c->id != id)
++				continue;
++			c->presentation = presentation;
++			size_t n = nlen;
++			if (n >= sizeof(c->number))
++				n = sizeof(c->number) - 1;
++			memcpy(c->number, p + off, n);
++			c->number[n] = '\0';
++			break;
++		}
++		off += nlen;
++	}
++}
++
++static int parse_call_info_response(struct qrild_msg *msg,
++				    struct qrild_voice_call_list *list,
++				    bool call_info_tlv_0x10)
++{
++	struct qmi_tlv *tlv;
++	struct qmi_response_type_v01 res;
++	const void *call_data, *party_data;
++	size_t call_len = 0, party_len = 0;
++	uint8_t party_tlv = call_info_tlv_0x10 ? 0x11 : 0x10;
++
++	if (!msg || !msg->buf)
++		return QRILD_STATE_ERROR;
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	if (!tlv)
++		return QRILD_STATE_ERROR;
++	res = qmi_tlv_get_result(tlv);
++	if (res.result) {
++		log_error("VOICE call info failed: result=%u error=%u", res.result, res.error);
++		qmi_tlv_free(tlv);
++		return QRILD_STATE_ERROR;
++	}
++
++	memset(list, 0, sizeof(*list));
++	call_data = qmi_tlv_get(tlv, call_info_tlv_0x10 ? 0x10 : 0x01, &call_len);
++	party_data = qmi_tlv_get(tlv, party_tlv, &party_len);
++	parse_call_info_tlv(list, call_data, call_len);
++	parse_remote_party_tlv(list, party_data, party_len);
++	qmi_tlv_free(tlv);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_voice_register_indications(struct rild_state *state)
++{
++	struct qmi_tlv *req;
++	uint8_t one = 1;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_VOICE_INDICATION_REGISTER_REQ, QMI_REQUEST);
++	qmi_tlv_set(req, 0x10, &one, 1); /* DTMF events */
++	qmi_tlv_set(req, 0x11, &one, 1); /* Call state events */
++	qmi_tlv_set(req, 0x12, &one, 1); /* supplementary service events */
++	qmi_tlv_set(req, 0x13, &one, 1); /* call notification events */
++	qmi_tlv_set(req, 0x14, &one, 1); /* call forward events */
++	qmi_tlv_set(req, 0x16, &one, 1); /* USSD notification events */
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_INDICATION_REGISTER_REQ, req,
++				 NULL, NULL);
++	if (rc == QRILD_STATE_DONE)
++		log_info("VOICE indications registered");
++	else
++		log_error("VOICE indication registration failed: %d", rc);
++	return rc;
++}
++
++int qrild_qmi_voice_dial_call(struct rild_state *state, const char *number,
++			      uint8_t *call_id)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_response_type_v01 res;
++	struct qmi_tlv *tlv;
++	const void *p;
++	size_t plen = 0;
++	int rc;
++
++	if (!number || !*number)
++		return QRILD_STATE_ERROR;
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_DIAL_CALL_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, (void *)number, strlen(number));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_DIAL_CALL_REQ, req, &msg, &res);
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	if (call_id) {
++		tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++		p = qmi_tlv_get(tlv, 0x10, &plen);
++		if (p && plen >= 1)
++			*call_id = *(const uint8_t *)p;
++		qmi_tlv_free(tlv);
++	}
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++static int voice_simple_call_cmd(struct rild_state *state, uint32_t msg_id,
++				 uint8_t call_id)
++{
++	struct qmi_tlv *req;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), msg_id, QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, &call_id, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE, msg_id, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_end_call(struct rild_state *state, uint8_t call_id)
++{
++	return voice_simple_call_cmd(state, QMI_VOICE_END_CALL_REQ, call_id);
++}
++
++int qrild_qmi_voice_answer_call(struct rild_state *state, uint8_t call_id)
++{
++	return voice_simple_call_cmd(state, QMI_VOICE_ANSWER_CALL_REQ, call_id);
++}
++
++int qrild_qmi_voice_get_all_call_info(struct rild_state *state,
++				      struct qrild_voice_call_list *list)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	int rc;
++
++	memset(list, 0, sizeof(*list));
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_VOICE_GET_ALL_CALL_INFO_REQ, QMI_REQUEST);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_GET_ALL_CALL_INFO_REQ, req, &msg, NULL);
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	rc = parse_call_info_response(msg, list, true);
++	qrild_msg_free(msg);
++	return rc;
++}
++
++int qrild_qmi_voice_parse_call_status(struct qrild_msg *msg,
++				      struct qrild_voice_call_list *list)
++{
++	if (!msg || msg->msg_id != QMI_VOICE_ALL_CALL_STATUS_IND)
++		return QRILD_STATE_ERROR;
++	return parse_call_info_response(msg, list, false);
++}
++
++int qrild_qmi_voice_burst_dtmf(struct rild_state *state, uint8_t call_id,
++			       const char *digits)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[64];
++	size_t len;
++	int rc;
++
++	if (!digits)
++		return QRILD_STATE_ERROR;
++	len = strlen(digits);
++	if (len > 32)
++		len = 32;
++	payload[0] = call_id;
++	payload[1] = (uint8_t)len;
++	memcpy(&payload[2], digits, len);
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_BURST_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, len + 2);
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_BURST_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_start_dtmf(struct rild_state *state, uint8_t call_id,
++			       char digit)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[2] = { call_id, (uint8_t)digit };
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_START_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_START_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++int qrild_qmi_voice_stop_dtmf(struct rild_state *state, uint8_t call_id)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[1] = { call_id };
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_VOICE_STOP_DTMF_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	rc = telephony_send_sync(state, QMI_SERVICE_VOICE,
++				 QMI_VOICE_STOP_DTMF_REQ, req, NULL, NULL);
++	return rc;
++}
++
++static int uim_power_cmd(struct rild_state *state, uint32_t msg_id, uint8_t slot)
++{
++	struct qmi_tlv *req;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), msg_id, QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, &slot, 1);
++	return telephony_send_sync(state, QMI_SERVICE_UIM, msg_id, req, NULL, NULL);
++}
++
++int qrild_qmi_uim_power_off_sim(struct rild_state *state, uint8_t slot)
++{
++	return uim_power_cmd(state, QMI_UIM_POWER_OFF_SIM_REQ, slot);
++}
++
++int qrild_qmi_uim_power_on_sim(struct rild_state *state, uint8_t slot)
++{
++	return uim_power_cmd(state, QMI_UIM_POWER_ON_SIM_REQ, slot);
++}
++
++int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable)
++{
++	struct qmi_tlv *req;
++	uint8_t v = enable ? 1 : 0;
++	int rc;
++
++	req = qmi_tlv_init(qrild_next_transaction_id(),
++			   QMI_WMS_SET_EVENT_REPORT_REQ, QMI_REQUEST);
++	qmi_tlv_set(req, 0x10, &v, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS,
++				 QMI_WMS_SET_EVENT_REPORT_REQ, req, NULL, NULL);
++	if (rc == QRILD_STATE_DONE)
++		log_info("WMS event reporting %s", enable ? "enabled" : "disabled");
++	else
++		log_error("WMS set event report failed: %d", rc);
++	return rc;
++}
++
++int qrild_qmi_wms_raw_send(struct rild_state *state, const uint8_t *pdu,
++			   size_t pdu_len, uint16_t *message_id,
++			   struct qmi_response_type_v01 *res)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_tlv *tlv;
++	uint8_t *payload;
++	size_t payload_len;
++	const void *p;
++	size_t plen = 0;
++	int rc;
++	struct qmi_response_type_v01 local_res;
++
++	if (!pdu || !pdu_len)
++		return QRILD_STATE_ERROR;
++	payload_len = 1 + 2 + pdu_len;
++	payload = malloc(payload_len);
++	if (!payload)
++		return QRILD_STATE_ERROR;
++	payload[0] = QMI_WMS_MESSAGE_FORMAT_GSM_WCDMA_POINT_TO_POINT;
++	put_le16(&payload[1], (uint16_t)pdu_len);
++	memcpy(&payload[3], pdu, pdu_len);
++
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_RAW_SEND_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, payload_len);
++	free(payload);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_RAW_SEND_REQ,
++				 req, &msg, &local_res);
++	if (res)
++		*res = local_res;
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	if (message_id) {
++		tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++		p = qmi_tlv_get(tlv, 0x01, &plen);
++		if (p && plen >= 2)
++			*message_id = get_le16(p);
++		qmi_tlv_free(tlv);
++	}
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_wms_send_ack(struct rild_state *state, uint32_t transaction_id,
++			   bool success)
++{
++	struct qmi_tlv *req;
++	uint8_t payload[6];
++
++	put_le32(&payload[0], transaction_id);
++	payload[4] = QMI_WMS_MESSAGE_PROTOCOL_GSM_WCDMA;
++	payload[5] = success ? 1 : 0;
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_SEND_ACK_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	return telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_SEND_ACK_REQ,
++				   req, NULL, NULL);
++}
++
++int qrild_qmi_wms_raw_read(struct rild_state *state, uint8_t storage_type,
++			   uint32_t memory_index, uint8_t *format,
++			   uint8_t **pdu, size_t *pdu_len,
++			   struct qmi_response_type_v01 *res)
++{
++	struct qmi_tlv *req;
++	struct qrild_msg *msg = NULL;
++	struct qmi_tlv *tlv;
++	uint8_t payload[5];
++	uint8_t mode = QMI_WMS_MESSAGE_MODE_GSM_WCDMA;
++	const uint8_t *p;
++	size_t plen = 0;
++	int rc;
++	struct qmi_response_type_v01 local_res;
++
++	if (pdu)
++		*pdu = NULL;
++	if (pdu_len)
++		*pdu_len = 0;
++	payload[0] = storage_type;
++	put_le32(&payload[1], memory_index);
++	req = qmi_tlv_init(qrild_next_transaction_id(), QMI_WMS_RAW_READ_REQ,
++			   QMI_REQUEST);
++	qmi_tlv_set(req, 0x01, payload, sizeof(payload));
++	qmi_tlv_set(req, 0x10, &mode, 1);
++	rc = telephony_send_sync(state, QMI_SERVICE_WMS, QMI_WMS_RAW_READ_REQ,
++				 req, &msg, &local_res);
++	if (res)
++		*res = local_res;
++	if (rc != QRILD_STATE_DONE) {
++		if (msg)
++			qrild_msg_free(msg);
++		return rc;
++	}
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	p = qmi_tlv_get(tlv, 0x01, &plen);
++	if (p && plen >= 4) {
++		uint16_t rl = get_le16(p + 2);
++		if (rl <= plen - 4) {
++			if (format)
++				*format = p[1];
++			if (pdu && pdu_len) {
++				*pdu = malloc(rl);
++				if (*pdu) {
++					memcpy(*pdu, p + 4, rl);
++					*pdu_len = rl;
++				}
++			}
++		}
++	}
++	qmi_tlv_free(tlv);
++	qrild_msg_free(msg);
++	return QRILD_STATE_DONE;
++}
++
++int qrild_qmi_wms_parse_event_report(struct qrild_msg *msg,
++				     struct qrild_wms_event *ev)
++{
++	struct qmi_tlv *tlv;
++	const uint8_t *p;
++	size_t plen = 0;
++
++	memset(ev, 0, sizeof(*ev));
++	if (!msg || !msg->buf || msg->msg_id != QMI_WMS_EVENT_REPORT_IND)
++		return QRILD_STATE_ERROR;
++	tlv = qmi_tlv_decode(msg->buf, msg->buf_len);
++	if (!tlv)
++		return QRILD_STATE_ERROR;
++
++	/* Transfer Route MT Message (TLV 0x11) */
++	p = qmi_tlv_get(tlv, 0x11, &plen);
++	if (p && plen >= 8) {
++		uint16_t raw_len = get_le16(p + 6);
++		if ((size_t)raw_len <= plen - 8) {
++			ev->has_transfer_route = true;
++			ev->ack_indicator = p[0];
++			ev->transaction_id = get_le32(p + 1);
++			ev->format = p[5];
++			ev->pdu = malloc(raw_len ? raw_len : 1);
++			if (ev->pdu) {
++				memcpy(ev->pdu, p + 8, raw_len);
++				ev->pdu_len = raw_len;
++			}
++		}
++	}
++
++	/* MT Message (TLV 0x10): storage type + memory index */
++	p = qmi_tlv_get(tlv, 0x10, &plen);
++	if (p && plen >= 5) {
++		ev->has_mt_storage = true;
++		ev->storage_type = p[0];
++		ev->memory_index = get_le32(p + 1);
++	}
++
++	/* Optional SMSC address string */
++	p = qmi_tlv_get(tlv, 0x15, &plen);
++	if (p && plen > 0) {
++		ev->smsc = malloc(plen + 1);
++		if (ev->smsc) {
++			memcpy(ev->smsc, p, plen);
++			ev->smsc[plen] = '\0';
++			ev->smsc_len = plen;
++		}
++	}
++
++	p = qmi_tlv_get(tlv, 0x16, &plen);
++	if (p && plen >= 1)
++		ev->sms_on_ims = !!p[0];
++
++	ev->valid = ev->has_transfer_route || ev->has_mt_storage;
++	qmi_tlv_free(tlv);
++	return ev->valid ? QRILD_STATE_DONE : QRILD_STATE_ERROR;
++}
++
++int qrild_qmi_dms_get_msisdn(struct rild_state *state, char **msisdn)
++{
++	*msisdn = NULL;
++
++	QMI_SERVICE_OR_RETURN(&state->services, QMI_SERVICE_DMS, QRILD_STATE_PENDING);
++
++	struct qrild_msg *msg = NULL;
++	int rc = qrild_qmi_send_basic_request_sync(state, QMI_SERVICE_DMS, QMI_DMS_GET_MSISDN, &msg);
++	if (rc < 0) {
++		log_error("Couldn't get MSISDN");
++		return rc;
++	}
++
++	struct dms_get_msisdn *resp = dms_get_msisdn_parse(msg->buf, msg->buf_len);
++	if (!resp) {
++		log_error("Failed to parse MSISDN response");
++		qrild_msg_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	struct qmi_response_type_v01 res = qmi_tlv_get_result((struct qmi_tlv *)resp);
++	if (res.result) {
++		log_error("MSISDN: Modem returned error: %u", res.error);
++		dms_get_msisdn_free(resp);
++		qrild_msg_free(msg);
++		return QRILD_STATE_ERROR;
++	}
++
++	char *msisdn_str = dms_get_msisdn_get_msisdn(resp);
++	if (msisdn_str && *msisdn_str) {
++		*msisdn = strdup(msisdn_str);
++		log_info("MSISDN: Got phone number: %s", *msisdn);
++	} else {
++		log_info("MSISDN: No phone number stored on SIM");
++	}
++
++	dms_get_msisdn_free(resp);
++	qrild_msg_free(msg);
++	return *msisdn ? QRILD_STATE_DONE : QRILD_STATE_ERROR;
++}
++
++void qrild_qmi_wms_event_free(struct qrild_wms_event *ev)
++{
++	if (!ev)
++		return;
++	free(ev->pdu);
++	free(ev->smsc);
++	memset(ev, 0, sizeof(*ev));
++}
+diff --git a/libqril/qrild_telephony.h b/libqril/qrild_telephony.h
+new file mode 100644
+index 0000000..60114ac
+--- /dev/null
++++ b/libqril/qrild_telephony.h
+@@ -0,0 +1,90 @@
++#ifndef __QRILD_TELEPHONY_H__
++#define __QRILD_TELEPHONY_H__
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include "qrild.h"
++#include "qrild_msg.h"
++
++__BEGIN_DECLS
++
++#define QRILD_MAX_CALLS 8
++#define QRILD_MAX_NUMBER_LEN 128
++
++struct qrild_voice_call {
++	uint8_t id;
++	uint8_t state;
++	uint8_t type;
++	uint8_t direction;
++	uint8_t mode;
++	uint8_t multipart;
++	uint8_t als;
++	uint8_t presentation;
++	char number[QRILD_MAX_NUMBER_LEN];
++};
++
++struct qrild_voice_call_list {
++	int count;
++	struct qrild_voice_call calls[QRILD_MAX_CALLS];
++};
++
++struct qrild_wms_event {
++	bool valid;
++	bool has_transfer_route;
++	uint8_t ack_indicator;
++	uint32_t transaction_id;
++	uint8_t format;
++	uint8_t *pdu;
++	size_t pdu_len;
++	uint8_t *smsc;
++	size_t smsc_len;
++	bool has_mt_storage;
++	uint8_t storage_type;
++	uint32_t memory_index;
++	bool sms_on_ims;
++};
++
++#define QMI_VOICE_ALL_CALL_STATUS_IND 0x002E
++
++/* QMI VOICE helpers */
++int qrild_qmi_voice_register_indications(struct rild_state *state);
++int qrild_qmi_voice_dial_call(struct rild_state *state, const char *number,
++			      uint8_t *call_id);
++int qrild_qmi_voice_end_call(struct rild_state *state, uint8_t call_id);
++int qrild_qmi_voice_answer_call(struct rild_state *state, uint8_t call_id);
++int qrild_qmi_voice_get_all_call_info(struct rild_state *state,
++				      struct qrild_voice_call_list *list);
++int qrild_qmi_voice_parse_call_status(struct qrild_msg *msg,
++				      struct qrild_voice_call_list *list);
++int qrild_qmi_voice_burst_dtmf(struct rild_state *state, uint8_t call_id,
++			       const char *digits);
++int qrild_qmi_voice_start_dtmf(struct rild_state *state, uint8_t call_id,
++			       char digit);
++int qrild_qmi_voice_stop_dtmf(struct rild_state *state, uint8_t call_id);
++
++/* QMI UIM power control */
++int qrild_qmi_uim_power_off_sim(struct rild_state *state, uint8_t slot);
++int qrild_qmi_uim_power_on_sim(struct rild_state *state, uint8_t slot);
++
++/* QMI DMS MSISDN helper */
++int qrild_qmi_dms_get_msisdn(struct rild_state *state, char **msisdn);
++
++/* QMI WMS helpers */
++int qrild_qmi_wms_set_event_report(struct rild_state *state, bool enable);
++int qrild_qmi_wms_raw_send(struct rild_state *state, const uint8_t *pdu,
++			   size_t pdu_len, uint16_t *message_id,
++			   struct qmi_response_type_v01 *res);
++int qrild_qmi_wms_send_ack(struct rild_state *state, uint32_t transaction_id,
++			   bool success);
++int qrild_qmi_wms_raw_read(struct rild_state *state, uint8_t storage_type,
++			   uint32_t memory_index, uint8_t *format,
++			   uint8_t **pdu, size_t *pdu_len,
++			   struct qmi_response_type_v01 *res);
++int qrild_qmi_wms_parse_event_report(struct qrild_msg *msg,
++				     struct qrild_wms_event *ev);
++void qrild_qmi_wms_event_free(struct qrild_wms_event *ev);
++
++__END_DECLS
++
++#endif
+diff --git a/libqril/util.c b/libqril/util.c
+index 9d09144..bb72887 100644
+--- a/libqril/util.c
++++ b/libqril/util.c
+@@ -4,6 +4,7 @@
+ #include <time.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include <sys/syscall.h>
+ 
+ #include "libqrtr.h"
+ 
+@@ -333,7 +334,7 @@ static void track_lock(const char *mtex, uintptr_t addr, const char *file, const
+ 		       int line, bool lock, bool trace)
+ {
+ 	char buf[64];
+-	pid_t tid = gettid();
++	pid_t tid = syscall(SYS_gettid);
+ 	unsigned long hash;
+ 	struct qlock *l_global, *l;
+ 
+diff --git a/libqril/util.h b/libqril/util.h
+index d6f17ba..aac9780 100644
+--- a/libqril/util.h
++++ b/libqril/util.h
+@@ -6,6 +6,7 @@
+ #include <string.h>
+ 
+ #include "libqrtr.h"
++#include "qmi_tlv.h"
+ 
+ __BEGIN_DECLS
+ 
+diff --git a/qrild/qrild_android.cc b/qrild/qrild_android.cc
+index 0fcf014..4087f9c 100644
+--- a/qrild/qrild_android.cc
++++ b/qrild/qrild_android.cc
+@@ -84,8 +84,9 @@ int QmiUimPhysicalCardStateToCardState(int physical_card_state) {
+     }
+ }
+ 
+-template <typename T> std::shared_ptr<T> addService(std::string type, struct rild_state *state) {
+-    std::shared_ptr<T> ser = ndk::SharedRefBase::make<T>(state);
++template <typename T>
++std::shared_ptr<T> addService(std::string type, struct rild_state *state, int slot) {
++    std::shared_ptr<T> ser = ndk::SharedRefBase::make<T>(state, slot);
+     auto instanceName = std::string(T::descriptor) + type;
+     LOG(INFO) << "adding qrild service instance: " << instanceName;
+     binder_status_t status =
+@@ -112,26 +113,37 @@ void *qrild_event_loop(void *data) {
+ void *qmi_indications_loop(void *arg) {
+     struct rild_state *state = (struct rild_state *)arg;
+     while (!state->exit) {
+-        /* Wait for a new indication, call each service to let them process it */
++        struct qrild_msg *msg;
++        std::vector<struct qrild_msg *> batch;
++
++        /* Wait until there is at least one pending indication.  Checking the
++         * list instead of relying only on the condition variable avoids losing
++         * an indication that arrives while services are still processing the
++         * previous batch. */
+         q_thread_mutex_lock(&state->msg_mutex);
+-        q_thread_cond_wait(&state->pending_indications, &state->msg_mutex);
++        while (!state->exit) {
++            batch.clear();
++            list_for_each_entry(msg, &state->pending_rx, li) {
++                if (msg->type == 0x4)
++                    batch.push_back(msg);
++            }
++            if (!batch.empty())
++                break;
++            q_thread_cond_wait(&state->pending_indications, &state->msg_mutex);
++        }
+         q_thread_mutex_unlock(&state->msg_mutex);
++        if (state->exit)
++            break;
++
+         for (auto svc : services_list) {
+             svc->_handleQmiIndications();
+         }
+ 
++        /* Only free the indications that were present before we started
++         * dispatching.  Indications that arrived meanwhile are handled on the
++         * next iteration. */
+         q_thread_mutex_lock(&state->msg_mutex);
+-        /* Free all indications */
+-        struct qrild_msg *msg;
+-        // FIXME: Should use list_for_each_entry_safe
+-        // To avoid the silly extra loop here.
+-        auto to_free = std::vector<struct qrild_msg *>();
+-        list_for_each_entry(msg, &state->pending_rx, li) {
+-            if (msg->type == 0x4)
+-                to_free.push_back(msg);
+-        }
+-
+-        for (auto m : to_free)
++        for (auto m : batch)
+             qrild_msg_free_locked(m);
+         q_thread_mutex_unlock(&state->msg_mutex);
+     }
+@@ -146,33 +158,47 @@ extern "C" void qrild_android_main(struct rild_state *qril_state) {
+     services.initialised = false;
+     services_list = std::vector<std::shared_ptr<IHandlesQmiIndications> >();
+ 
+-    std::shared_ptr<RadioConfig> radioConfig = addService<RadioConfig>("/default", qril_state);
++    std::shared_ptr<RadioConfig> radioConfig = addService<RadioConfig>("/default", qril_state, 0);
+     services_list.push_back(radioConfig);
+     services.config = radioConfig;
+-    // Need to understand why hwservicemanager wants /slot1 here and what that means for
+-    // dual-sim devices.
+-    std::shared_ptr<RadioData> radioData = addService<RadioData>("/slot1", qril_state);
+-    services_list.push_back(radioData);
+-    services.data = radioData;
+-    std::shared_ptr<RadioMessaging> radioMessaging =
+-          addService<RadioMessaging>("/slot1", qril_state);
+-    services_list.push_back(radioMessaging);
+-    services.messaging = radioMessaging;
+-    std::shared_ptr<RadioModem> radioModem = addService<RadioModem>("/slot1", qril_state);
+-    services_list.push_back(radioModem);
+-    services.modem = radioModem;
+-    std::shared_ptr<RadioNetwork> radioNetwork = addService<RadioNetwork>("/slot1", qril_state);
+-    services_list.push_back(radioNetwork);
+-    services.network = radioNetwork;
+-    std::shared_ptr<RadioSim> radioSim = addService<RadioSim>("/slot1", qril_state);
+-    services_list.push_back(radioSim);
+-    services.sim = radioSim;
+-    std::shared_ptr<RadioVoice> radioVoice = addService<RadioVoice>("/slot1", qril_state);
+-    services_list.push_back(radioVoice);
+-    services.voice = radioVoice;
++
++    for (int slot = 0; slot < RADIO_SLOT_COUNT; slot++) {
++        std::string suffix = "/slot" + std::to_string(slot + 1);
++
++        std::shared_ptr<RadioData> radioData = addService<RadioData>(suffix, qril_state, slot);
++        services.data[slot] = radioData;
++        services_list.push_back(radioData);
++
++        std::shared_ptr<RadioMessaging> radioMessaging =
++              addService<RadioMessaging>(suffix, qril_state, slot);
++        services.messaging[slot] = radioMessaging;
++        services_list.push_back(radioMessaging);
++
++        std::shared_ptr<RadioModem> radioModem = addService<RadioModem>(suffix, qril_state, slot);
++        services.modem[slot] = radioModem;
++        services_list.push_back(radioModem);
++
++        std::shared_ptr<RadioNetwork> radioNetwork =
++              addService<RadioNetwork>(suffix, qril_state, slot);
++        services.network[slot] = radioNetwork;
++        services_list.push_back(radioNetwork);
++
++        std::shared_ptr<RadioSim> radioSim = addService<RadioSim>(suffix, qril_state, slot);
++        services.sim[slot] = radioSim;
++        services_list.push_back(radioSim);
++
++        std::shared_ptr<RadioVoice> radioVoice = addService<RadioVoice>(suffix, qril_state, slot);
++        services.voice[slot] = radioVoice;
++        services_list.push_back(radioVoice);
++    }
+ 
+     services.initialised = true;
+ 
++    // Provision all SIMs and read MSISDN
++    LOG(INFO) << "Calling qrild_sim_provision_all";
++    qrild_sim_provision_all(qril_state);
++    LOG(INFO) << "qrild_sim_provision_all returned";
++
+     pthread_create(&qmi_indications_thread, NULL, qmi_indications_loop, qril_state);
+ 
+     ABinderProcess_joinThreadPool();
+diff --git a/qrild/qrild_android_config.cc b/qrild/qrild_android_config.cc
+index efd58dc..678dbf5 100644
+--- a/qrild/qrild_android_config.cc
++++ b/qrild/qrild_android_config.cc
+@@ -28,7 +28,7 @@
+ 
+ #include "qrild_radio.hh"
+ 
+-RadioConfig::RadioConfig(struct rild_state *state) : mState(state) {
++RadioConfig::RadioConfig(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
+     log_debug("xRadioConfig::%s\n", __func__);
+ }
+ 
+@@ -43,8 +43,7 @@ ndk::ScopedAStatus RadioConfig::getHalDeviceCapabilities(int32_t in_serial) {
+ ndk::ScopedAStatus RadioConfig::getNumOfLiveModems(int32_t in_serial) {
+     log_debug("xRadioConfig::%s\n", __func__);
+ 
+-    // We only have 1 modem
+-    mRep->getNumOfLiveModemsResponse(RESP_OK(in_serial), 1);
++    mRep->getNumOfLiveModemsResponse(RESP_OK(in_serial), RADIO_SLOT_COUNT);
+ 
+     return ndk::ScopedAStatus::ok();
+ }
+@@ -57,7 +56,9 @@ ndk::ScopedAStatus RadioConfig::getPhoneCapability(int32_t in_serial) {
+     cap.maxActiveData = 1;
+     cap.maxActiveInternetData = 1;
+     cap.isInternetLingeringSupported = false;
+-    cap.logicalModemIds = std::vector<uint8_t>(0);
++    cap.logicalModemIds = std::vector<uint8_t>();
++    for (int i = 0; i < RADIO_SLOT_COUNT; i++)
++        cap.logicalModemIds.push_back((uint8_t)i);
+ 
+     mRep->getPhoneCapabilityResponse(RESP_OK(in_serial), cap);
+ 
+@@ -67,14 +68,15 @@ ndk::ScopedAStatus RadioConfig::getPhoneCapability(int32_t in_serial) {
+ ndk::ScopedAStatus RadioConfig::getSimSlotsStatus(int32_t in_serial) {
+     log_debug("xRadioConfig::%s\n", __func__);
+     int rc;
+-    struct uim_get_slot_status_resp_data status;
++    struct uim_get_card_status_resp_data card_status = {};
+     auto slots = std::vector<config::SimSlotStatus>();
+     auto r_info = RESP_OK(in_serial);
+     RadioError err = RadioError::NONE;
+-    auto slot = new config::SimSlotStatus();
+-    auto port = new config::SimPortInfo();
+ 
+-    rc = qrild_qmi_uim_get_slot_status(mState, &status);
++    if (services.initialised)
++        qrild_sim_provision_all(mState);
++
++    rc = qrild_qmi_uim_get_card_status(mState, &card_status);
+     switch (rc) {
+     case QRILD_STATE_PENDING:
+         err = RadioError::RADIO_NOT_AVAILABLE;
+@@ -85,42 +87,50 @@ ndk::ScopedAStatus RadioConfig::getSimSlotsStatus(int32_t in_serial) {
+         err = RadioError::MODEM_ERR;
+         goto out;
+     }
++    if (!card_status.result || card_status.result->result) {
++        LOG(ERROR) << __func__ << ": card_status: modem returned error: "
++                   << (card_status.result ? (int)card_status.result->error : -1);
++        err = RadioError::INTERNAL_ERR;
++        goto out;
++    }
+ 
+-    // FIXME: is it correct to only report one SIM?
+-    //for (size_t i = 0; i < status.slot_state->slots_n; i++) {
+-
+-    slot->cardState = QmiUimPhysicalCardStateToCardState(status.slot_state->slots[0].card_state);
+-
+-    port->logicalSlotId = status.slot_state->slots[0].logical_slot - 1;
+-    port->portActive = status.slot_state->slots[0].slot_state;
+-
+-    log_debug("Slot %d\n\tcardState: %d\n\tlogicalSlotId: %d\n\tportActive: %d\n", 0, slot->cardState, port->logicalSlotId, port->portActive);
+-
+-    // if (slot->cardState != QMI_UIM_CARD_STATE_PRESENT)
+-    //     goto cont;
+-
+-    slot->atr = decode_bytes(status.slot_info->slots[0].atr_value, status.slot_info->slots[0].atr_value_n);
+-    if (status.slot_info->slots[0].is_euicc)
+-        slot->eid = decode_eid(status.eid_info, status.eid_info_n);
+-    else
+-        LOG(DEBUG) << __func__ << ": not EUICC -> no EID";
+-    port->iccId = decode_iccid(status.slot_state->slots[0].iccid, status.slot_state->slots[0].iccid_n);
+-
+-    log_debug("\tATR: %s\n\tEID: %s\n\tICCID: %s\n", slot->atr.c_str(), slot->eid.c_str(), port->iccId.c_str());
+-
+-    //cont:
+-        slot->portInfo.push_back(*port);
+-        slots.push_back(*slot);
+-    //}
++    for (int i = 0; i < RADIO_SLOT_COUNT; i++) {
++        config::SimSlotStatus slot;
++        config::SimPortInfo port;
++        slot.cardState = sim::CardStatus::STATE_ABSENT;
++        if (card_status.status_valid && card_status.status && i < card_status.status->cards_n) {
++            auto &card = card_status.status->cards[i];
++            bool present = card.card_state == QMI_UIM_CARD_STATE_PRESENT ||
++                  card.applications_n > 0;
++            if (present)
++                slot.cardState = sim::CardStatus::STATE_PRESENT;
++            else
++                slot.cardState = sim::CardStatus::STATE_ABSENT;
++        }
++        port.logicalSlotId = i;
++        port.portActive = (slot.cardState == sim::CardStatus::STATE_PRESENT);
++        if (port.portActive) {
++            std::string iccid;
++            if (qrild_sim_read_iccid(mState, i, iccid) == 0)
++                port.iccId = iccid;
++        }
++        slot.portInfo.push_back(port);
++        log_debug("Slot %d cardState=%d active=%d logicalSlotId=%d", i,
++              slot.cardState, port.portActive, port.logicalSlotId);
++        slots.push_back(slot);
++    }
+ 
+ out:
++    if (card_status.result)
++        uim_get_card_status_resp_data_free(&card_status);
+     r_info.error = err;
+     mRep->getSimSlotsStatusResponse(r_info, slots);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioConfig::setNumOfLiveModems(int32_t in_serial, int8_t in_numOfLiveModems) {
+-    log_debug("FIXME! TODO: RadioConfig::%s\n", __func__);
++    log_debug("xRadioConfig::%s\n", __func__);
++    mRep->setNumOfLiveModemsResponse(RESP_OK(in_serial));
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -146,7 +156,8 @@ ndk::ScopedAStatus RadioConfig::setResponseFunctions(
+ 
+ ndk::ScopedAStatus RadioConfig::setSimSlotsMapping(
+       int32_t in_serial, const std::vector<config::SlotPortMapping> &in_slotMap) {
+-    log_debug("FIXME! TODO: RadioConfig::%s\n", __func__);
++    log_debug("xRadioConfig::%s\n", __func__);
++    mRep->setSimSlotsMappingResponse(RESP_OK(in_serial));
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+diff --git a/qrild/qrild_android_data.cc b/qrild/qrild_android_data.cc
+index e6a3aac..ba5168e 100644
+--- a/qrild/qrild_android_data.cc
++++ b/qrild/qrild_android_data.cc
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#include <chrono>
+ #include "arpa/inet.h"
+ #include "limits.h"
+ 
+@@ -28,18 +29,28 @@
+ 
+ #include "qrild_radio.hh"
+ 
+-static void _work_setup_data(struct q_work_task *) {
++static void _work_setup_data(struct q_work_task *task) {
++    RadioData *self = (RadioData *)task;
++    if (!self)
++        return;
+     if (!services.initialised) {
+         log_warn("Trying to set up data connection before services initialised!!!!");
+     }
+-    services.data->setup_data_connection();
++    self->setup_data_connection();
+ }
+ 
+-RadioData::RadioData(struct rild_state *state) : mState(state) {
+-    log_debug("xRadioData::%s\n", __func__);
++RadioData::RadioData(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("xRadioData::%s slot %d\n", __func__, slot);
+ 
+     setup_data_work.func = _work_setup_data;
+-    dataConnected = false;
++    setup_data_work.data = this;
++    dataConnected.store(false);
++    imsDataConnected.store(false);
++    mApn = "";
++    mLastResult = data::SetupDataCallResult();
++    mLastImsResult = data::SetupDataCallResult();
++    mDataState.store(QDSTATE_DISCONNECTED);
++    mImsDataState.store(QDSTATE_DISCONNECTED);
+ }
+ 
+ ndk::ScopedAStatus RadioData::allocatePduSessionId(int32_t in_serial) {
+@@ -54,12 +65,39 @@ ndk::ScopedAStatus RadioData::cancelHandover(int32_t in_serial, int32_t in_callI
+ 
+ ndk::ScopedAStatus RadioData::deactivateDataCall(
+       int32_t in_serial, int32_t in_cid, data::DataRequestReason in_reason) {
+-    log_debug("FIXME! TODO: RadioData::%s\n", __func__);
++    log_debug("xRadioData::%s slot %d cid %d reason %d\n", __func__, mSlot, in_cid,
++          (int)in_reason);
++    data::SetupDataCallResult result;
++    bool was_connected = dataConnected.exchange(false);
++    mDataState.store(QDSTATE_DISCONNECTED);
++    {
++        std::lock_guard<std::mutex> lock(mDataCallMutex);
++        result = mLastResult;
++        result.active = data::SetupDataCallResult::DATA_CONNECTION_STATUS_INACTIVE;
++        mLastResult = result;
++    }
++    if (was_connected) {
++        uint32_t handle = in_cid ? (uint32_t)in_cid : 1;
++        int rc = qrild_qmi_wds_stop_network_interface(mState, handle);
++        if (rc)
++            LOG(ERROR) << __func__ << ": stop_network_interface failed for slot " << mSlot
++                       << " handle " << handle;
++    }
++    mRep->deactivateDataCallResponse(RESP_OK(in_serial));
++    if (mInd)
++        mInd->dataCallListChanged(RadioIndicationType::UNSOLICITED, {});
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioData::getDataCallList(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioData::%s\n", __func__);
++    log_debug("xRadioData::%s slot %d\n", __func__, mSlot);
++    std::vector<data::SetupDataCallResult> list;
++    if (dataConnected.load()) {
++        std::lock_guard<std::mutex> lock(mDataCallMutex);
++        if (mLastResult.active == data::SetupDataCallResult::DATA_CONNECTION_STATUS_ACTIVE)
++            list.push_back(mLastResult);
++    }
++    mRep->getDataCallListResponse(RESP_OK(in_serial), list);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -79,7 +117,8 @@ ndk::ScopedAStatus RadioData::responseAcknowledgement() {
+ }
+ 
+ ndk::ScopedAStatus RadioData::setDataAllowed(int32_t in_serial, bool in_allow) {
+-    log_debug("FIXME! TODO: RadioData::%s\n", __func__);
++    log_debug("xRadioData::%s slot %d allow %d\n", __func__, mSlot, in_allow);
++    mRep->setDataAllowedResponse(RESP_OK(in_serial));
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -105,7 +144,8 @@ ndk::ScopedAStatus RadioData::setDataThrottling(int32_t in_serial,
+ 
+ ndk::ScopedAStatus RadioData::setInitialAttachApn(
+       int32_t in_serial, const std::optional<data::DataProfileInfo> &in_dataProfileInfo) {
+-    log_debug("FIXME! TODO: RadioData::%s\n", __func__);
++    log_debug("xRadioData::%s slot %d\n", __func__, mSlot);
++    mRep->setInitialAttachApnResponse(RESP_OK(in_serial));
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -125,7 +165,62 @@ ndk::ScopedAStatus RadioData::setupDataCall(int32_t in_serial, AccessNetwork in_
+       data::DataRequestReason in_reason, const std::vector<data::LinkAddress> &in_addresses,
+       const std::vector<std::string> &in_dnses, int32_t in_pduSessionId,
+       const std::optional<data::SliceInfo> &in_sliceInfo, bool in_matchAllRuleAllowed) {
+-    log_debug("FIXME! TODO: RadioData::%s\n", __func__);
++    log_debug("xRadioData::%s slot %d apn '%s' profile %s\n", __func__, mSlot,
++          in_dataProfileInfo.apn.c_str(), in_dataProfileInfo.toString().c_str());
++
++    data::SetupDataCallResult result;
++    // Accept APN if:
++    // - APN name is empty, "internet", or "default"
++    // - APN type includes DEFAULT (bitmap & 1) or INTERNET (bitmap & 1) or IMS (bitmap & 64) for initial attach
++    // For IMS APN, we accept it but use internet APN parameters (modem single PDN limitation)
++    bool internetProfile = in_dataProfileInfo.apn.empty() ||
++          in_dataProfileInfo.apn == "internet" ||
++          in_dataProfileInfo.apn == "default" ||
++          (in_dataProfileInfo.supportedApnTypesBitmap & 0x1) ||  // DEFAULT
++          (in_dataProfileInfo.supportedApnTypesBitmap & 0x40);   // IMS (for initial attach)
++    if (!internetProfile) {
++        LOG(WARNING) << __func__ << ": Rejecting APN '" << in_dataProfileInfo.apn
++                     << "' type bitmap: " << in_dataProfileInfo.supportedApnTypesBitmap;
++        result.cause = data::DataCallFailCause::ERROR_UNSPECIFIED;
++        result.active = data::SetupDataCallResult::DATA_CONNECTION_STATUS_INACTIVE;
++        result.cid = -1;
++        mRep->setupDataCallResponse(RESP_OK(in_serial), result);
++        return ndk::ScopedAStatus::ok();
++    }
++    if (dataConnected.load()) {
++        std::lock_guard<std::mutex> lock(mDataCallMutex);
++        if (mLastResult.active == data::SetupDataCallResult::DATA_CONNECTION_STATUS_ACTIVE) {
++            LOG(INFO) << __func__ << ": slot " << mSlot << " returning existing data call";
++            mRep->setupDataCallResponse(RESP_OK(in_serial), mLastResult);
++            return ndk::ScopedAStatus::ok();
++        }
++    }
++
++    log_debug("%s: dataConnected=%d, calling setup_data_connection", __func__, dataConnected.load());
++
++    // Store the APN for use in setup_data_connection
++    // For IMS APN, use internet APN parameters (modem single PDN limitation)
++    mApn = in_dataProfileInfo.apn;
++    if (mApn == "ims") {
++        mApn = "internet";
++        log_debug("%s: IMS APN requested, using internet APN parameters", __func__);
++    }
++
++    RadioError err = setup_data_connection();
++    if (err != RadioError::NONE || !dataConnected.load()) {
++        result = data::SetupDataCallResult();
++        result.cause = data::DataCallFailCause::ERROR_UNSPECIFIED;
++        result.active = data::SetupDataCallResult::DATA_CONNECTION_STATUS_INACTIVE;
++        result.cid = -1;
++        mRep->setupDataCallResponse(RESP_OK(in_serial), result);
++        return ndk::ScopedAStatus::ok();
++    }
++
++    {
++        std::lock_guard<std::mutex> lock(mDataCallMutex);
++        result = mLastResult;
++    }
++    mRep->setupDataCallResponse(RESP_OK(in_serial), result);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -156,58 +251,92 @@ ndk::ScopedAStatus RadioData::stopKeepalive(int32_t in_serial, int32_t in_sessio
+ 
+ // FIXME: implement proper failure recovery if this doesn't go right
+ RadioError RadioData::setup_data_connection() {
++    bool is_ims = (mApn == "ims");
++    log_debug("%s: ENTER slot=%d is_ims=%d mDataState=%d dataConnected=%d imsDataConnected=%d", __func__, mSlot, is_ims, mDataState.load(), dataConnected.load(), imsDataConnected.load());
+     int rc;
+     struct wds_data_settings wds_ds;
+     data::SetupDataCallResult result;
+-    struct wds_start_network_interface_resp_data iface_resp;
++    struct wds_start_network_interface_resp_data iface_resp = {};
+     uint32_t data_handle;
+     uint32_t prefix;
+     data::LinkAddress addr;
+     std::vector<data::SetupDataCallResult> res_arr;
++    bool interface_already_started = false;
++    
++    // Use IMS-specific state for IMS APN
++    auto& data_state = is_ims ? mImsDataState : mDataState;
++    auto& data_connected = is_ims ? imsDataConnected : dataConnected;
++    auto& srvc_status_arrived = is_ims ? mImsSrvctatusArrived : mSrvctatusArrived;
++    auto& srvc_status_mtex = is_ims ? mImsSrvcStatusMtex : mSrvcStatusMtex;
++    auto& last_result = is_ims ? mLastImsResult : mLastResult;
++    auto& data_connected_ref = is_ims ? imsDataConnected : dataConnected;
++    
+     auto state_exp = QDSTATE_DISCONNECTED;
+     /*
+      * If state is QDSTATE_DISCONNNECTED then atomically change it to QDSTATE_CONNECTING
+      * otherwise read the current state into state_exp and return false. Make sure
+      * we don't attempt to connect at the same time from different threads.
+      */
+-    log_debug("%s: checking that we aren't already connecting: %d", __func__, mDataState.load());
+-    if (!mDataState.compare_exchange_weak(state_exp, QDSTATE_CONNECTING)) {
++    log_debug("%s: checking that we aren't already connecting: %d", __func__, data_state.load());
++    if (!data_state.compare_exchange_weak(state_exp, QDSTATE_CONNECTING)) {
+         LOG(DEBUG) << __func__ << ": Connection already in progress, state: " << state_exp;
+         return RadioError::INTERNAL_ERR;
+     }
+ 
+-    log_debug("%s: start!", __func__);
++    log_debug("%s: start! slot %d apn '%s'", __func__, mSlot, mApn.c_str());
+ 
+-    FN_OR_RET(qrild_qmi_dpm_open_port, mState);
+-    FN_OR_RET(qrild_qmi_wds_bind_subscription, mState);
+-    FN_OR_RET(qrild_qmi_wds_bind_mux_data_port, mState);
+-    FN_OR_RET(qrild_qmi_wds_start_network_interface, mState, &iface_resp);
++    static bool data_port_ready = false;
++    if (!data_port_ready) {
++        FN_OR_RET(qrild_qmi_dpm_open_port, mState);
++        FN_OR_RET(qrild_qmi_wda_set_data_format, mState);
++        data_port_ready = true;
++    }
++    FN_OR_RET(qrild_qmi_wds_bind_subscription_for, mState,
++          (uint8_t)qrild_sim_slot_provisioning_session(mSlot));
++    /* Both logical slots share rmnet_data0 (mux 1); only one data call is active at a time. */
++    FN_OR_RET(qrild_qmi_wds_bind_mux_data_port_for, mState, 1);
++    FN_OR_RET(qrild_qmi_wds_start_network_interface, mState, &iface_resp, mApn.c_str());
+     if (!iface_resp.res) {
+         LOG(ERROR) << __func__ << ": Couldn't parse response for start_network_interface";
+         goto out_err;
+     }
+     if (iface_resp.res->result) {
+-        LOG(ERROR) << __func__
+-                   << ": start_network_interface failed with error: " << iface_resp.res->error
+-                   << ": " << qmi_error_string(iface_resp.res->error);
+         if (iface_resp.res->error == QMI_ERR_NO_EFFECT) {
+-            LOG(ERROR) << __func__ << ": shouldn't happen! Network interface already started";
+-            mDataState.store(QDSTATE_ERROR);
++            if (mApn == "ims") {
++                // For IMS, don't treat NO_EFFECT as "already connected" - try to get new PDN settings
++                LOG(WARNING) << __func__ << ": IMS network interface NO_EFFECT, attempting to get new PDN settings";
++                // Don't set interface_already_started = true; fall through to get settings
++            } else {
++                LOG(WARNING) << __func__ << ": network interface already started";
++                interface_already_started = true;
++                data_handle = iface_resp.pkt_data_handle ? iface_resp.pkt_data_handle : 1;
++                wds_start_network_interface_resp_data_free(&iface_resp);
++            }
++        } else {
++            LOG(ERROR) << __func__
++                       << ": start_network_interface failed with error: " << iface_resp.res->error
++                       << ": " << qmi_error_string(iface_resp.res->error);
++            wds_start_network_interface_resp_data_free(&iface_resp);
++            goto out_err;
+         }
+-        goto out_err;
++    } else {
++        data_handle = iface_resp.pkt_data_handle ? iface_resp.pkt_data_handle : 1;
++        wds_start_network_interface_resp_data_free(&iface_resp);
+     }
+ 
+-    data_handle = iface_resp.pkt_data_handle;
+-    wds_start_network_interface_resp_data_free(&iface_resp);
+-
+-    log_debug("Waiting for srvc status arrive");
+-    {
+-        std::unique_lock lk(mSrvcStatusMtex);
+-        mSrvctatusArrived.wait(lk); /*, [&state = mDataState](){
+-                return state == QDSTATE_SRVC_STATUS_ARRIVE4;
+-            });*/
++    if (!interface_already_started) {
++        log_debug("Waiting for srvc status arrive");
++        std::unique_lock lk(srvc_status_mtex);
++        bool arrived = srvc_status_arrived.wait_for(lk, std::chrono::seconds(10),
++              [&data_state] { return data_state.load() == QDSTATE_SRVC_STATUS_ARRIVE4; });
++        if (!arrived) {
++            LOG(ERROR) << __func__ << ": timed out waiting for packet service status";
++            goto out_err;
++        }
++        log_debug("srvc status arrived!!!");
++    } else {
++        log_debug("Network interface was already up, skipping status wait");
+     }
+-    log_debug("srvc status arrived!!!");
+ 
+     FN_OR_RET(qrild_qmi_wds_get_current_settings, mState, &wds_ds);
+ 
+@@ -224,7 +353,7 @@ RadioError RadioData::setup_data_connection() {
+     // FIXME: support ipv6
+     result.type = data::PdpProtocolType::IP;
+     // FIXME: don't hardcode this
+-    result.ifname = "rmnet_data0";
++    result.ifname = is_ims ? "rmnet_data1" : "rmnet_data0";
+     addr.address = std::string(inet_ntoa(wds_ds.ip)) + "/" + ::android::internal::ToString(prefix);
+     //addr.addressProperties = 0x80; // IFA_F_PERMANENT
+     addr.deprecationTime = LONG_MAX;
+@@ -238,15 +367,21 @@ RadioError RadioData::setup_data_connection() {
+     LOG(INFO) << __func__ << ": Configured data call: " << result.toString();
+     log_info("Configured data call!!! %s", result.toString().c_str());
+ 
+-    dataConnected = true;
++    {
++        std::lock_guard<std::mutex> lock(mDataCallMutex);
++        last_result = result;
++        data_connected_ref.store(true);
++    }
++    data_state.store(QDSTATE_CONNECTED);
+ 
+     res_arr.push_back(result);
+-    mInd->dataCallListChanged(RadioIndicationType::UNSOLICITED, res_arr);
++    if (mInd)
++        mInd->dataCallListChanged(RadioIndicationType::UNSOLICITED, res_arr);
+ 
+     return RadioError::NONE;
+ 
+ out_err:
+-    mDataState.store(QDSTATE_DISCONNECTED);
++    data_state.store(QDSTATE_DISCONNECTED);
+ 
+     return RadioError::MODEM_ERR;
+ }
+@@ -266,8 +401,8 @@ void RadioData::_handleQmiIndications() {
+                 log_debug("Got pkt srvc status indication!");
+                 std::lock_guard lk(mSrvcStatusMtex);
+                 // FIXME: pick ARRIVE4/6 based on ip_family in ths srvc status message
+-                // FIXME: use compare_exchange_weak() "just in case"?
+-                mDataState.store(QDSTATE_SRVC_STATUS_ARRIVE4);
++                if (mDataState.load() == QDSTATE_CONNECTING)
++                    mDataState.store(QDSTATE_SRVC_STATUS_ARRIVE4);
+             }
+             log_debug("Notifying mSrvcStatusArrived");
+             mSrvctatusArrived.notify_all();
+diff --git a/qrild/qrild_android_ims.cc b/qrild/qrild_android_ims.cc
+new file mode 100644
+index 0000000..337ff66
+--- /dev/null
++++ b/qrild/qrild_android_ims.cc
+@@ -0,0 +1,395 @@
++/*
++ * Copyright (C) 2022, Linaro Ltd.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#define LOG_TAG "qrild.IIms"
++#include <android-base/logging.h>
++#include <q_log.h>
++
++#include <qrild.h>
++#include <qrild_qmi.h>
++#include <qrild_telephony.h>
++
++#include "qrild_radio.hh"
++
++using namespace aidl::android::hardware::radio::ims;
++
++RadioIms::RadioIms(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("RadioIms::%s slot %d\n", __func__, slot);
++}
++
++ndk::ScopedAStatus RadioIms::getImsRegistrationTech(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsRegistrationTechResponse(RESP_OK(in_serial), ImsRegistrationTech::LTE);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsRegistrationState(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    ImsRegistrationState state;
++    state.tech = ImsRegistrationTech::LTE;
++    state.regState = RegistrationState::REGISTERED;
++    mRep->getImsRegistrationStateResponse(RESP_OK(in_serial), state);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getRegistrationState(int32_t in_serial, int32_t in_slotId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    ImsRegistrationState state;
++    state.tech = ImsRegistrationTech::LTE;
++    state.regState = RegistrationState::REGISTERED;
++    mRep->getRegistrationStateResponse(RESP_OK(in_serial), state);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::sendAnbrQuery(int32_t in_serial, ImsStreamType in_mediaType, ImsStreamDirection in_direction, int32_t in_bitsPerSecond) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendAnbrQueryResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setResponseFunctions(
++        const std::shared_ptr<IRadioImsResponse>& in_radioImsResponse,
++        const std::shared_ptr<IRadioImsIndication>& in_radioImsIndication) {
++    log_debug("RadioIms::%s\n", __func__);
++    mRep = in_radioImsResponse;
++    mInd = in_radioImsIndication;
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsRegistrationState(int32_t in_serial, const ImsRegistrationState& in_state) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsRegistrationStateResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::dial(int32_t in_serial, const ImsCall& in_call) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->dialResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::hangup(int32_t in_serial, int32_t in_callId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->hangupResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::answer(int32_t in_serial, int32_t in_callId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->answerResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::hold(int32_t in_serial, int32_t in_callId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->holdResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::resume(int32_t in_serial, int32_t in_callId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->resumeResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::conference(int32_t in_serial, const std::vector<int32_t>& in_callIds) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->conferenceResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::explicitCallTransfer(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->explicitCallTransferResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setMute(int32_t in_serial, bool in_mute) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setMuteResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::sendDtmf(int32_t in_serial, const std::string& in_dtmf) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendDtmfResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::startDtmf(int32_t in_serial, const std::string& in_dtmf) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->startDtmfResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::stopDtmf(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->stopDtmfResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getCallList(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getCallListResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getServiceState(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    ImsServiceState state;
++    state.tech = ImsRegistrationTech::LTE;
++    state.regState = RegistrationState::REGISTERED;
++    mRep->getServiceStateResponse(RESP_OK(in_serial), state);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getEcbmMode(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getEcbmModeResponse(RESP_OK(in_serial), 0);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setEcbmMode(int32_t in_serial, int32_t in_mode) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setEcbmModeResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setVolteProvisioned(int32_t in_serial, bool in_provisioned) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setVolteProvisionedResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setWfcProvisioned(int32_t in_serial, bool in_provisioned) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setWfcProvisionedResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getVolteProvisioned(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getVolteProvisionedResponse(RESP_OK(in_serial), true);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getWfcProvisioned(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getWfcProvisionedResponse(RESP_OK(in_serial), true);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::sendRttMessage(int32_t in_serial, const std::string& in_message) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendRttMessageResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getRttConfig(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getRttConfigResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setRttConfig(int32_t in_serial, const RttConfig& in_config) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setRttConfigResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getSipDelegate(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getSipDelegateResponse(RESP_OK(in_serial), nullptr);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setSipDelegate(int32_t in_serial, const std::shared_ptr<ISipDelegate>& in_delegate) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setSipDelegateResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsRcsConfig(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsRcsConfigResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsRcsConfig(int32_t in_serial, const ImsRcsConfig& in_config) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsRcsConfigResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::sendUssd(int32_t in_serial, const std::string& in_ussd) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendUssdResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getUssdNotification(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getUssdNotificationResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::cancelUssd(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->cancelUssdResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getAvailableCodecs(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getAvailableCodecsResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setTtyMode(int32_t in_serial, int32_t in_mode) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setTtyModeResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getTtyMode(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getTtyModeResponse(RESP_OK(in_serial), 0);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsCallForwardInfo(int32_t in_serial, int32_t in_reason) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsCallForwardInfoResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsCallForwardInfo(int32_t in_serial, const ImsCallForwardInfo& in_info) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsCallForwardInfoResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsConfig(int32_t in_serial, int32_t in_item) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsConfigResponse(RESP_OK(in_serial), "");
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsConfig(int32_t in_serial, int32_t in_item, const std::string& in_value) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsConfigResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsFeatureCapabilities(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsFeatureCapabilitiesResponse(RESP_OK(in_serial), 0);
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsFeatureCapabilities(int32_t in_serial, int64_t in_capabilities) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsFeatureCapabilitiesResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsVideoQuality(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsVideoQualityResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsVideoQuality(int32_t in_serial, const VideoQuality& in_quality) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsVideoQualityResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsRegistrationTechList(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsRegistrationTechListResponse(RESP_OK(in_serial), {ImsRegistrationTech::LTE});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsRegistrationTech(int32_t in_serial, int32_t in_tech) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsRegistrationTechResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsRegistrationInfo(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsRegistrationInfoResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::sendAnbrReport(int32_t in_serial, const std::vector<uint8_t>& in_data) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendAnbrReportResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::getImsProvisioningStatus(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->getImsProvisioningStatusResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setImsProvisioningStatus(int32_t in_serial, const ImsProvisioningStatus& in_status) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setImsProvisioningStatusResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::setSrvccCallInfo(int32_t in_serial, const std::vector<SrvccCall>& in_srvccCalls) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setSrvccCallInfoResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::updateImsRegistrationInfo(int32_t in_serial, const ImsRegistration& in_imsRegistration) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->updateImsRegistrationInfoResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::startImsTraffic(int32_t in_serial, int32_t in_token, ImsTrafficType in_imsTrafficType, AccessNetwork in_accessNetworkType, ImsCall::Direction in_trafficDirection) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->startImsTrafficResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::stopImsTraffic(int32_t in_serial, int32_t in_token) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->stopImsTrafficResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::triggerEpsFallback(int32_t in_serial, EpsFallbackReason in_reason) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->triggerEpsFallbackResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++ndk::ScopedAStatus RadioIms::updateImsCallStatus(int32_t in_serial, const std::vector<ImsCall>& in_imsCalls) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->updateImsCallStatusResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++void RadioIms::_handleQmiIndications() {
++    // Handle QMI indications for IMS if needed
++}
+\ No newline at end of file
+diff --git a/qrild/qrild_android_messaging.cc b/qrild/qrild_android_messaging.cc
+index e2ed6ea..d22611b 100644
+--- a/qrild/qrild_android_messaging.cc
++++ b/qrild/qrild_android_messaging.cc
+@@ -22,8 +22,8 @@
+ 
+ #include "qrild_radio.hh"
+ 
+-RadioMessaging::RadioMessaging(struct rild_state *state) : mState(state) {
+-    log_debug("-RadioMessaging::%s\n", __func__);
++RadioMessaging::RadioMessaging(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("-RadioMessaging::%s slot %d\n", __func__, slot);
+ }
+ 
+ ndk::ScopedAStatus RadioMessaging::acknowledgeIncomingGsmSmsWithPdu(
+diff --git a/qrild/qrild_android_modem.cc b/qrild/qrild_android_modem.cc
+index 7263694..0cdc4d8 100644
+--- a/qrild/qrild_android_modem.cc
++++ b/qrild/qrild_android_modem.cc
+@@ -28,19 +28,21 @@
+ 
+ #include <aidl/android/hardware/radio/RadioAccessFamily.h>
+ 
+-RadioModem::RadioModem(struct rild_state *state) : mState(state) {
+-    log_debug("xRadioModem::%s\n", __func__);
+-
+-    LOG(INFO) << "Rebooting modem...";
+-    qrild_qmi_dms_set_operating_mode(mState, QMI_DMS_OPERATING_MODE_RESET);
+-    qrild_qmi_powerup(mState);
+-
+-    int rc = qrild_qmi_nas_register_indications(mState);
+-    if (rc) {
+-        log_error("Failed to register NAS indications!: %d", rc);
++RadioModem::RadioModem(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("xRadioModem::%s slot %d\n", __func__, slot);
++
++    if (slot == 0) {
++        LOG(INFO) << "Rebooting modem...";
++        qrild_qmi_dms_set_operating_mode(mState, QMI_DMS_OPERATING_MODE_RESET);
++        qrild_qmi_powerup(mState);
++
++        int rc = qrild_qmi_nas_register_indications(mState);
++        if (rc) {
++            log_error("Failed to register NAS indications!: %d", rc);
++        }
+     }
+ 
+-    mCaps.logicalModemUuid = "org.linaro.qrild.lm1";
++    mCaps.logicalModemUuid = slot == 0 ? "org.linaro.qrild.lm1" : "org.linaro.qrild.lm2";
+     mCaps.phase = modem::RadioCapability::PHASE_CONFIGURED;
+     mCaps.raf = (int32_t)RadioAccessFamily::LTE|(int32_t)RadioAccessFamily::UMTS;
+     mCaps.status = modem::RadioCapability::STATUS_NONE;
+@@ -73,7 +75,7 @@ ndk::ScopedAStatus RadioModem::getBasebandVersion(int32_t in_serial) {
+         r_info.error = RadioError::INTERNAL_ERR;
+     }
+ 
+-    mRep->getBasebandVersionResponse(r_info, std::string(revision));
++    mRep->getBasebandVersionResponse(r_info, std::string(revision ? revision : ""));
+ 
+     free(revision);
+ 
+@@ -94,10 +96,10 @@ ndk::ScopedAStatus RadioModem::getDeviceIdentity(int32_t in_serial) {
+     }
+ 
+     LOG(INFO)
+-          << __func__ << ": IMEI: " << ids.imei << ", ESN: " << ids.esn << ", MEID: " << ids.meid;
++          << __func__ << ": IMEI: " << (ids.imei ? ids.imei : "") << ", ESN: " << (ids.esn ? ids.esn : "") << ", MEID: " << (ids.meid ? ids.meid : "");
+ 
+-    mRep->getDeviceIdentityResponse(r_info, std::string(ids.imei), std::string(ids.imei_ver),
+-          std::string(ids.esn), std::string(ids.meid));
++    mRep->getDeviceIdentityResponse(r_info, std::string(ids.imei ? ids.imei : ""), std::string(ids.imei_ver ? ids.imei_ver : ""),
++          std::string(ids.esn ? ids.esn : ""), std::string(ids.meid ? ids.meid : ""));
+ 
+     dms_get_ids_resp_data_free(&ids);
+ 
+@@ -111,7 +113,7 @@ ndk::ScopedAStatus RadioModem::getHardwareConfig(int32_t in_serial) {
+     auto modem = modem::HardwareConfig();
+     auto modemConfig = modem::HardwareConfigModem();
+     auto sim1 = modem::HardwareConfig();
+-    //auto sim2 = modem::HardwareConfig();
++    auto sim2 = modem::HardwareConfig();
+     auto simConfig = modem::HardwareConfigSim();
+     modem.type = modem::HardwareConfig::TYPE_MODEM;
+     modem.uuid = "org.linaro.qrild.lm1";
+@@ -153,15 +155,14 @@ ndk::ScopedAStatus RadioModem::getHardwareConfig(int32_t in_serial) {
+     hw_config.push_back(modem);
+     hw_config.push_back(sim1);
+ 
+-    // sim2.type = modem::HardwareConfig::TYPE_SIM;
+-    // sim2.uuid = "another-totally-a-real-sim-card";
+-    // // Can I hardcode this??
+-    // sim2.state = modem::HardwareConfig::STATE_STANDBY;
+-    // simConfig.modemUuid = modem.uuid;
++    sim2.type = modem::HardwareConfig::TYPE_SIM;
++    sim2.uuid = "second-totally-a-real-sim-card";
++    sim2.state = modem::HardwareConfig::STATE_ENABLED;
++    simConfig.modemUuid = modem.uuid;
+ 
+-    // sim2.sim = std::vector<modem::HardwareConfigSim>();
+-    // sim2.sim.push_back(simConfig);
+-    //hw_config.push_back(sim2);
++    sim2.sim = std::vector<modem::HardwareConfigSim>();
++    sim2.sim.push_back(simConfig);
++    hw_config.push_back(sim2);
+ 
+     LOG(INFO) << modem.toString();
+     LOG(INFO) << sim1.toString();
+diff --git a/qrild/qrild_android_network.cc b/qrild/qrild_android_network.cc
+index 6173fd3..6195eb7 100644
+--- a/qrild/qrild_android_network.cc
++++ b/qrild/qrild_android_network.cc
+@@ -32,15 +32,18 @@
+ #include <aidl/android/hardware/radio/network/CellInfoRatSpecificInfo.h>
+ #include <list.h>
+ 
+-static void _restrictedStateChanged(struct q_work_task *) {
++static void _restrictedStateChanged(struct q_work_task *task) {
++    RadioNetwork *self = (RadioNetwork *)task;
++    if (!self)
++        return;
+     if (!services.initialised) {
+         log_warn("%s: network service not available");
+     }
+-    services.network->restrictedStatechanged();
++    self->restrictedStatechanged();
+ }
+ 
+-RadioNetwork::RadioNetwork(struct rild_state *state) : mState(state) {
+-    log_debug("xRadioNetwork::%s\n", __func__);
++RadioNetwork::RadioNetwork(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("xRadioNetwork::%s slot %d\n", __func__, slot);
+     int rc;
+ 
+     mRegStateRes.regState = network::RegState::UNKNOWN;
+@@ -48,6 +51,7 @@ RadioNetwork::RadioNetwork(struct rild_state *state) : mState(state) {
+     mLastCellInfoListUpdateMs = 0;
+ 
+     restricted_state_changed_work.func = _restrictedStateChanged;
++    restricted_state_changed_work.data = this;
+ }
+ 
+ void RadioNetwork::restrictedStatechanged() {
+@@ -457,10 +461,38 @@ ndk::ScopedAStatus RadioNetwork::getCellInfoList(int32_t in_serial) {
+     return ndk::ScopedAStatus::ok();
+ }
+ 
++int RadioNetwork::updateRegistrationState() {
++    struct nas_serving_system_resp_data resp = {};
++    int rc = qrild_qmi_nas_get_serving_system(mState, &resp);
++    if (rc < 0 || !resp.res)
++        return -1;
++    if (resp.res->result) {
++        nas_serving_system_resp_data_free(&resp);
++        return -1;
++    }
++    if (resp.system_valid && resp.system) {
++        uint8_t state = resp.system->registration_state;
++        if (state == 1) { /* QMI registered -> AIDL REG_HOME */
++            mRegStateRes.regState = network::RegState::REG_HOME;
++            if (resp.system->radio_interfaces_n > 0 && resp.system->radio_interfaces)
++                mRegStateRes.rat =
++                      QmiNasRadioInterfaceToRadioTechnology(resp.system->radio_interfaces[0]);
++            else
++                mRegStateRes.rat = RadioTechnology::UNKNOWN;
++        } else {
++            mRegStateRes.regState = network::RegState(state);
++            mRegStateRes.rat = RadioTechnology::UNKNOWN;
++        }
++    }
++    nas_serving_system_resp_data_free(&resp);
++    return 0;
++}
++
+ ndk::ScopedAStatus RadioNetwork::getDataRegistrationState(int32_t in_serial) {
+-    log_debug("xRadioNetwork::%s\n", __func__);
++    log_debug("xRadioNetwork::%s slot %d\n", __func__, mSlot);
+ 
+-    LOG(INFO) << __func__ << ": TODO! return: " << mRegStateRes.toString();
++    updateRegistrationState();
++    LOG(INFO) << __func__ << ": return: " << mRegStateRes.toString();
+ 
+     mRep->getDataRegistrationStateResponse(RESP_OK(in_serial), mRegStateRes);
+ 
+@@ -510,93 +542,71 @@ out:
+ }
+ 
+ RadioError RadioNetwork::updateOperatorInfo() {
+-    struct nas_get_operator_name_resp_data data;
+-    struct nas_plmn_id plmn_id;
+-    struct nas_get_plmn_name_req_data plmn_req;
+-    struct nas_get_plmn_name_resp_data plmn_data;
++    struct nas_serving_system_resp_data data = {};
+     std::string long_name, short_name, mcc, mnc;
+-    int rc, i;
+-    RadioError err;
++    int rc;
++    RadioError err = RadioError::INTERNAL_ERR;
+ 
+-    rc = qrild_qmi_nas_get_operator_name(mState, &data);
+-    if (rc < 0) {
+-        LOG(ERROR) << __func__ << ": Failed to request operator name";
+-        err = RadioError::RADIO_NOT_AVAILABLE;
+-        goto out_err;
++    rc = qrild_qmi_nas_get_serving_system(mState, &data);
++    if (rc < 0 || !data.res || data.res->result || !data.plmn_valid || !data.plmn)
+         goto out_err;
+-    }
+-    if (data.res->result) {
+-        LOG(ERROR) << __func__ << ": Modem responded with error: " << (int)data.res->error;
+-        switch (data.res->error) {
+-        case QMI_ERR_INFORMATION_UNAVAILABLE:
+-            err = RadioError::REQUEST_NOT_SUPPORTED;
+-            goto out_err;
+-        default:
+-            err = RadioError::MODEM_ERR;
+-            goto out_err;
+-        }
+-    }
+ 
+-    if (!data.operator_plmns_valid) {
+-        LOG(ERROR) << __func__ << ": No PLMN provided";
+-        err = RadioError::MODEM_ERR;
+-        goto out_err;
++    {
++        char mccbuf[8], mncbuf[8];
++        snprintf(mccbuf, sizeof(mccbuf), "%03u", (unsigned)data.plmn->mcc);
++        snprintf(mncbuf, sizeof(mncbuf), data.plmn->mnc > 99 ? "%03u" : "%02u",
++              (unsigned)data.plmn->mnc);
++        mcc = mccbuf;
++        mnc = mncbuf;
++        mMcc = data.plmn->mcc;
++        mMnc = data.plmn->mnc;
++        long_name = data.plmn->description ? data.plmn->description : "";
++        short_name = long_name;
+     }
+ 
+-    for (i = 0; i < 3; i++) {
+-        mcc += data.operator_plmns->operators[0].mcc[i];
+-        if (data.operator_plmns->operators[0].mnc[i] != 'F')
+-            mnc += data.operator_plmns->operators[0].mnc[i];
+-    }
+-
+-    LOG(DEBUG) << __func__ << ": Got MCC: " << mcc << ", MNC: " << mnc;
+-
+-    // FIXME: Exceptions disabled, add a check here
+-    plmn_id.mcc = std::stoi(mcc);
+-    plmn_id.mnc = std::stoi(mnc);
+-    mMcc = plmn_id.mcc;
+-    mMnc = plmn_id.mnc;
+-
+-    plmn_req.plmn = &plmn_id;
+-    plmn_req.send_all_info = true;
+-    plmn_req.send_all_info_valid = true;
+-
+-    rc = qrild_qmi_nas_get_plmn_name(mState, &plmn_req, &plmn_data);
+-    if (rc < 0) {
+-        LOG(ERROR) << __func__ << ": Failed to request plmn name";
+-        err = RadioError::RADIO_NOT_AVAILABLE;
+-        goto out_err;
+-    }
+-    if (data.res->result) {
+-        LOG(ERROR) << __func__ << ": Modem responded with error: " << (int)data.res->error;
+-        err = RadioError::SYSTEM_ERR;
+-        goto out_err;
+-    }
+-
+-    if (!plmn_data.plmn_name_valid) {
+-        LOG(ERROR) << __func__ << ": No PLMN name provided";
+-        err = RadioError::SYSTEM_ERR;
+-        goto out_err;
++    {
++        struct nas_plmn_id plmn_id = {};
++        struct nas_get_plmn_name_req_data plmn_req = {};
++        struct nas_get_plmn_name_resp_data plmn_data = {};
++        plmn_id.mcc = (uint16_t)mMcc;
++        plmn_id.mnc = (uint16_t)mMnc;
++        plmn_req.plmn = &plmn_id;
++        plmn_req.send_all_info = true;
++        plmn_req.send_all_info_valid = true;
++        rc = qrild_qmi_nas_get_plmn_name(mState, &plmn_req, &plmn_data);
++        if (rc == QRILD_STATE_DONE && plmn_data.res && !plmn_data.res->result &&
++              plmn_data.plmn_name_valid && plmn_data.plmn_name) {
++            if (plmn_data.plmn_name->long_name_n && plmn_data.plmn_name->long_name)
++                long_name = std::string((char *)plmn_data.plmn_name->long_name,
++                      plmn_data.plmn_name->long_name_n);
++            if (plmn_data.plmn_name->short_name_n && plmn_data.plmn_name->short_name)
++                short_name = std::string((char *)plmn_data.plmn_name->short_name,
++                      plmn_data.plmn_name->short_name_n);
++        }
++        if (plmn_data.res)
++            nas_get_plmn_name_resp_data_free(&plmn_data);
+     }
+ 
+-    // Sure hope encoding is ASCII and not one of the other two ...
+-    long_name =
+-          std::string((char *)plmn_data.plmn_name->long_name, plmn_data.plmn_name->long_name_n);
+-
+-    short_name =
+-          std::string((char *)plmn_data.plmn_name->short_name, plmn_data.plmn_name->short_name_n);
+-
+     mOperator.alphaLong = long_name;
+     mOperator.alphaShort = short_name;
+     mOperator.operatorNumeric = mcc + mnc;
+     mOperator.status = network::OperatorInfo::STATUS_CURRENT;
++    err = RadioError::NONE;
+ 
+-    return RadioError::NONE;
++    if (data.res)
++        nas_serving_system_resp_data_free(&data);
++    return err;
+ 
+ out_err:
++    {
++        struct qmi_response_type_v01 res = {};
++        (void)res;
++    }
++    if (data.res)
++        nas_serving_system_resp_data_free(&data);
+     mOperator = network::OperatorInfo();
+     mOperator.status = network::OperatorInfo::STATUS_UNKNOWN;
+-    return RadioError::INTERNAL_ERR;
++    return err;
+ }
+ 
+ ndk::ScopedAStatus RadioNetwork::getOperator(int32_t in_serial) {
+@@ -749,9 +759,10 @@ ndk::ScopedAStatus RadioNetwork::getVoiceRadioTechnology(int32_t in_serial) {
+ }
+ 
+ ndk::ScopedAStatus RadioNetwork::getVoiceRegistrationState(int32_t in_serial) {
+-    log_debug("xRadioNetwork::%s\n", __func__);
++    log_debug("xRadioNetwork::%s slot %d\n", __func__, mSlot);
+     auto res = network::RegStateResult();
+ 
++    updateRegistrationState();
+     mRep->getVoiceRegistrationStateResponse(RESP_OK(in_serial), mRegStateRes);
+ 
+     return ndk::ScopedAStatus::ok();
+@@ -876,9 +887,9 @@ int RadioNetwork::_registerAndProvision() {
+     //     return -1;
+     // }
+ 
+-    if (services.initialised) {
++    if (services.initialised && services.sim[mSlot]) {
+         LOG(DEBUG) << __func__ << ": provisioning default sim";
+-        rc = services.sim->_provisionDefaultSim();
++        rc = services.sim[mSlot]->_provisionDefaultSim();
+     } else {
+         return -2;
+     }
+@@ -1101,19 +1112,13 @@ void RadioNetwork::reportSystemStatus(struct qrild_msg *msg) {
+             break;
+     }
+ 
+-    if (mRegStateRes.regState == network::RegState::NOT_REG_MT_NOT_SEARCHING_OP && services.initialised && services.modem->mEnabled) {
++    if (mRegStateRes.regState == network::RegState::NOT_REG_MT_NOT_SEARCHING_OP && services.initialised && services.modem[mSlot] && services.modem[mSlot]->mEnabled) {
+         log_info("Before forcing network search");
+         LOG(WARNING) << __func__ << ": DISABLED FOR DATA TESTING!!! Forcing network search";
+         //qrild_qmi_send_basic_request_sync(mState, QMI_SERVICE_NAS, QMI_NAS_FORCE_NETWORK_SEARCH, NULL);
+         //_registerAndProvision();
+     }
+ 
+-    if (mRegStateRes.regState == network::RegState::REG_HOME && !services.data->dataConnected) {
+-        services.sim->_provisionDefaultSim();
+-        log_info("Scheduling delayed work to configure data");
+-        q_work_schedule_delayed(&services.data->setup_data_work, 50);
+-    }
+-
+     log_debug("Got mRegStateRes: %s", mRegStateRes.toString().c_str());
+     LOG(DEBUG) << __func__ << ": " << mRegStateRes.toString();
+ 
+diff --git a/qrild/qrild_android_sim.cc b/qrild/qrild_android_sim.cc
+index 608eb0e..aa6cc3b 100644
+--- a/qrild/qrild_android_sim.cc
++++ b/qrild/qrild_android_sim.cc
+@@ -21,24 +21,168 @@
+ #include <qrild.h>
+ #include <util.h>
+ #include <qrild_qmi.h>
++#include <qrild_telephony.h>
+ #include <qmi_uim.h>
+ #include <workqueue.h>
++#include <sys/system_properties.h>
++
++// property_set/property_get from libcutils
++extern "C" int property_set(const char *key, const char *value);
++extern "C" int property_get(const char *key, char *value, const char *default_value);
++
++// Property constants (from Android system properties)
++#ifndef PROP_NAME_MAX
++#define PROP_NAME_MAX 32
++#endif
++#ifndef PROP_VALUE_MAX
++#define PROP_VALUE_MAX 92
++#endif
++
++#include <mutex>
+ 
+ #include "qrild_radio.hh"
+ 
+-static void _work_provision_sim(struct q_work_task *) {
+-    if (services.modem->mEnabled) {
+-        services.sim->_provisionDefaultSim();
++static std::mutex g_sim_helper_mutex;
++static std::string g_iccid_cache[RADIO_SLOT_COUNT];
++static bool g_iccid_cached[RADIO_SLOT_COUNT] = {false, false};
++static int g_session_type[RADIO_SLOT_COUNT] = {0, 2};
++
++int qrild_sim_slot_provisioning_session(int slot) {
++    if (slot < 0 || slot >= RADIO_SLOT_COUNT)
++        return 0;
++    /* Set by _provisionDefaultSim from the actual card presence. Default
++       is primary for slot 1, secondary for slot 2. */
++    return g_session_type[slot];
++}
++
++int qrild_sim_read_iccid(struct rild_state *state, int slot, std::string &iccid) {
++    if (slot < 0 || slot >= 2)
++        return -1;
++    std::lock_guard<std::mutex> lock(g_sim_helper_mutex);
++    if (g_iccid_cached[slot]) {
++        iccid = g_iccid_cache[slot];
++        return 0;
++    }
++    struct uim_session_t sess = {};
++    struct uim_file_t file = {};
++    struct uim_read_transparent_req_data req = {};
++    struct uim_read_transparent_resp_data resp = {};
++    static const uint8_t path_mf[2] = {0x00, 0x3f};
++    static const uint8_t path_mf_le[2] = {0x00, 0x3f};
++    (void)path_mf_le;
++    sess.type = (uint8_t)qrild_sim_slot_provisioning_session(slot);
++    sess.aid_n = 0;
++    sess.aid = nullptr;
++    file.file_id = 0x2fe2;
++    file.path_n = 2;
++    file.path = (uint8_t *)path_mf;
++    struct uim_read_info_t ri = {};
++    ri.offset = 0;
++    ri.len = 10;
++    req.session = &sess;
++    req.file = &file;
++    req.read_info = &ri;
++    int rc = qrild_qmi_uim_read_transparent(state, &req, &resp);
++    bool ok = false;
++    if (rc == 0 && resp.res && !resp.res->result && resp.read_result_valid &&
++          resp.read_result && resp.read_result_n > 0) {
++        iccid = decode_iccid(resp.read_result, (uint8_t)resp.read_result_n);
++        /* Trim trailing NULs from padding nibbles (0xF maps to '\0' in decode_iccid). */
++        while (!iccid.empty() && iccid.back() == '\0')
++            iccid.pop_back();
++        g_iccid_cache[slot] = iccid;
++        g_iccid_cached[slot] = !iccid.empty();
++        ok = !iccid.empty();
++    }
++    if (resp.res)
++        uim_read_transparent_resp_data_free(&resp);
++    if (ok)
++        return 0;
++    log_error("%s: could not read EF_ICCID for slot %d (rc=%d)", __func__, slot, rc);
++    return -1;
++}
++
++std::string qrild_sim_read_imsi(struct rild_state *state, int slot) {
++    if (slot < 0 || slot >= 2)
++        return std::string();
++    static const uint8_t path_usim[4] = {0x00, 0x3f, 0xff, 0x7f};
++    static const uint8_t path_gsm[4] = {0x00, 0x3f, 0x20, 0x7f};
++    const uint8_t *paths[2] = {path_usim, path_gsm};
++    for (int attempt = 0; attempt < 2; attempt++) {
++        struct uim_session_t sess = {};
++        struct uim_file_t file = {};
++        struct uim_read_transparent_req_data req = {};
++        struct uim_read_transparent_resp_data resp = {};
++        struct uim_read_info_t ri = {};
++        sess.type = (uint8_t)qrild_sim_slot_provisioning_session(slot);
++        file.file_id = 0x6f07;
++        file.path_n = 4;
++        file.path = (uint8_t *)paths[attempt];
++        ri.offset = 0;
++        ri.len = 9;
++        req.session = &sess;
++        req.file = &file;
++        req.read_info = &ri;
++        int rc = qrild_qmi_uim_read_transparent(state, &req, &resp);
++        std::string imsi;
++        if (rc == 0 && resp.res && !resp.res->result && resp.read_result_valid &&
++              resp.read_result && resp.read_result_n >= 2) {
++            const uint8_t *d = resp.read_result;
++            size_t rn = resp.read_result_n;
++            uint8_t n = d[0];
++            if (n > rn - 1)
++                n = (uint8_t)(rn - 1);
++            if (n > 8)
++                n = 8;
++            if (n > 0) {
++                uint8_t first = d[1] >> 4;
++                if (first != 0xf)
++                    imsi.push_back((char)('0' + first));
++                for (int i = 2; i <= n; i++) {
++                    uint8_t b = d[i];
++                    uint8_t lo = b & 0xf, hi = b >> 4;
++                    if (lo != 0xf)
++                        imsi.push_back((char)('0' + lo));
++                    if (hi != 0xf)
++                        imsi.push_back((char)('0' + hi));
++                }
++            }
++        }
++        if (resp.res)
++            uim_read_transparent_resp_data_free(&resp);
++        if (!imsi.empty()) {
++            LOG(INFO) << "getImsiForApp: Got imsi (" << imsi.length() << " digits)";
++            return imsi;
++        }
++    }
++    return std::string();
++}
++
++static void _work_provision_sim(struct q_work_task *task) {
++    RadioSim *self = (RadioSim *)task;
++    if (!self)
++        return;
++    int slot = 0;
++    for (int i = 0; i < RADIO_SLOT_COUNT; i++) {
++        if (services.sim[i].get() == self) {
++            slot = i;
++            break;
++        }
++    }
++    if (services.modem[slot] && services.modem[slot]->mEnabled) {
++        self->_provisionDefaultSim();
+     } else {
+         LOG(INFO) << __func__ << ": Waiting for modem to switch on...";
+-        q_work_schedule_delayed(&services.sim->provision_sim_work, 1500);
++        q_work_schedule_delayed(&self->provision_sim_work, 1500);
+     }
+ }
+ 
+-RadioSim::RadioSim(struct rild_state *state) : mState(state) {
+-    log_debug("xRadioSim::%s\n", __func__);
++RadioSim::RadioSim(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("xRadioSim::%s slot %d\n", __func__, slot);
+ 
+     provision_sim_work.func = _work_provision_sim;
++    provision_sim_work.data = this;
++    mProvisioned = false;
+ }
+ 
+ ndk::ScopedAStatus RadioSim::areUiccApplicationsEnabled(int32_t in_serial) {
+@@ -107,71 +251,126 @@ ndk::ScopedAStatus RadioSim::getFacilityLockForApp(int32_t in_serial,
+ 
+ int RadioSim::_provisionDefaultSim() {
+     int rc;
+-    struct uim_get_card_status_resp_data data;
+-    
+-    // FIXME: blehhh
+-    static bool provisioned = false;
+-
+-    if (provisioned) {
+-        LOG(WARNING) << __func__ << ": Sim already provisioned!";
+-        return 0;
+-    }
++    struct uim_get_card_status_resp_data data = {};
+ 
+     rc = qrild_qmi_uim_get_card_status(mState, &data);
+     if (rc) {
+         LOG(ERROR) << __func__ << ": couldn't get card status: " << rc;
+         return rc;
+     }
+-    if (data.result->result) {
++    if (!data.result || data.result->result) {
+         LOG(ERROR) << __func__ << ": data: modem returned error: "
+-                   << (int)data.result->error;
+-        return -data.result->error;
++                   << (data.result ? (int)data.result->error : -1);
++        uim_get_card_status_resp_data_free(&data);
++        return -1;
+     }
+-    if (!data.status_valid) {
++    if (!data.status_valid || !data.status) {
+         LOG(ERROR) << __func__ << ": Modem response empty?";
++        uim_get_card_status_resp_data_free(&data);
+         return -1;
+     }
+-    if (!data.status->cards_n || !data.status->cards[0].applications_n
+-            || !data.status->cards[0].applications[0].application_identifier_value_n) {
+-        LOG(ERROR) << __func__ << ": No valid applications found, no SIM?";
+-        return -1;
++    if (mSlot >= data.status->cards_n) {
++        LOG(INFO) << __func__ << ": No card in slot " << (mSlot + 1);
++        uim_get_card_status_resp_data_free(&data);
++        return 0;
++    }
++    auto &card = data.status->cards[mSlot];
++    if (!card.applications_n || !card.applications ||
++          !card.applications[0].application_identifier_value_n ||
++          !card.applications[0].application_identifier_value) {
++        LOG(INFO) << __func__ << ": No valid application in slot " << (mSlot + 1);
++        uim_get_card_status_resp_data_free(&data);
++        return 0;
+     }
+ 
+-    rc = qrild_qmi_uim_set_provisioning(mState, 1, data.status->cards[0].applications[0].application_identifier_value,
+-    data.status->cards[0].applications[0].application_identifier_value_n);
++    int session_type = 0;
++    if (mSlot == 1) {
++        bool slot0_present = false;
++        if (data.status->cards_n > 0) {
++            auto &card0 = data.status->cards[0];
++            slot0_present = card0.applications_n > 0 && card0.applications &&
++                  card0.applications[0].application_identifier_value_n &&
++                  card0.applications[0].application_identifier_value;
++        }
++        /* With both SIMs, slot 2 is secondary GW. A single SIM in physical
++           slot 2 (no card in slot 1) must use primary GW session 0. */
++        session_type = slot0_present ? 2 : 0;
++    }
++    g_session_type[mSlot] = session_type;
++    int phys_slot = mSlot + 1;
++    uint8_t *aid = card.applications[0].application_identifier_value;
++    uint8_t aid_len = card.applications[0].application_identifier_value_n;
++    rc = qrild_qmi_uim_set_provisioning_session(mState, session_type, phys_slot, aid, aid_len);
+     if (!rc) {
+-        LOG(INFO) << __func__ << ": Successfully provisioned default sim";
+-        provisioned = true;
+-        if (mInd) // This function might be called before setResponsefunctions() has been called.
++        LOG(INFO) << __func__ << ": Successfully provisioned slot " << phys_slot
++                  << " (session " << session_type << ")";
++        mProvisioned = true;
++        if (mInd)
+             mInd->simStatusChanged(RadioIndicationType::UNSOLICITED);
+         else
+             mSendSimStatusChanged = true;
++        if (mInd)
++            mInd->subscriptionStatusChanged(RadioIndicationType::UNSOLICITED, true);
+     } else {
+-        LOG(ERROR) << __func__ << ": Failed to provision default sim";
+-        return -1;
++        LOG(ERROR) << __func__ << ": Failed to provision slot " << phys_slot;
+     }
+ 
+-    if (rc)
+-        return rc;
+-
+-    mProvisioned = true;
+-
+-    mInd->subscriptionStatusChanged(RadioIndicationType::UNSOLICITED, true);
++    // Read MSISDN (phone number) from modem and store in system property
++    // Do this regardless of provisioning state, as long as SIM is present
++    char *msisdn = nullptr;
++    int msisdn_rc = qrild_qmi_dms_get_msisdn(mState, &msisdn);
++    if (msisdn_rc == QRILD_STATE_DONE && msisdn) {
++        char prop_name[PROP_NAME_MAX];
++        snprintf(prop_name, sizeof(prop_name), "persist.radio.msisdn.%d", mSlot + 1);
++        property_set(prop_name, msisdn);
++        log_info("MSISDN: Stored phone number in property %s: %s", prop_name, msisdn);
++        free(msisdn);
++    } else {
++        // Fallback: Read MSISDN from Android settings (voice_mail_number)
++        // This handles carriers that don't store MSISDN on SIM
++        char prop_name[PROP_NAME_MAX];
++        snprintf(prop_name, sizeof(prop_name), "persist.radio.msisdn.%d", mSlot + 1);
++        char value[PROP_VALUE_MAX];
++        if (property_get("persist.radio.msisdn.settings", value, "") > 0 && value[0]) {
++            property_set(prop_name, value);
++            log_info("MSISDN: Fallback to settings value for %s: %s", prop_name, value);
++        } else if (property_get("global.voice_mail_number", value, "") > 0 && value[0]) {
++            property_set(prop_name, value);
++            log_info("MSISDN: Fallback to global voice_mail_number for %s: %s", prop_name, value);
++        } else {
++            log_info("MSISDN: No phone number available (modem error %d, no fallback in settings)", msisdn_rc);
++        }
++    }
+ 
+-    return rc;
++    uim_get_card_status_resp_data_free(&data);
++    return rc ? -1 : 0;
+ }
+ 
+-// FIXME: Hardcoded SIM slot 1 here
++void qrild_sim_provision_all(struct rild_state *state) {
++    for (int i = 0; i < RADIO_SLOT_COUNT; i++) {
++        if (services.sim[i])
++            services.sim[i]->_provisionDefaultSim();
++    }
++}
+ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
+-    log_debug("xRadioSim::%s\n", __func__);
++    log_debug("xRadioSim::%s slot %d\n", __func__, mSlot);
+     int rc;
+-    struct uim_get_slot_status_resp_data slot_status;
+-    struct uim_get_card_status_resp_data card_status;
++    struct uim_get_card_status_resp_data card_status = {};
+     auto r_info = RESP_OK(in_serial);
+     sim::AppStatus appn;
+     config::SlotPortMapping map;
+ 
+-    rc = qrild_qmi_uim_get_slot_status(mState, &slot_status);
++    mCardStatus = sim::CardStatus();
++    mCardStatus.cardState = sim::CardStatus::STATE_ABSENT;
++    mCardStatus.universalPinState = sim::PinState::UNKNOWN;
++    mCardStatus.gsmUmtsSubscriptionAppIndex = 0;
++    mCardStatus.cdmaSubscriptionAppIndex = 0;
++    mCardStatus.imsSubscriptionAppIndex = 0;
++    map.physicalSlotId = mSlot;
++    map.portId = 0;
++    mCardStatus.slotMap = map;
++
++    rc = qrild_qmi_uim_get_card_status(mState, &card_status);
+     switch (rc) {
+     case QRILD_STATE_PENDING:
+         r_info.error = RadioError::RADIO_NOT_AVAILABLE;
+@@ -182,167 +381,99 @@ ndk::ScopedAStatus RadioSim::getIccCardStatus(int32_t in_serial) {
+         r_info.error = RadioError::MODEM_ERR;
+         goto out;
+     }
+-    if (slot_status.result->result) {
+-        LOG(ERROR) << __func__ << ": slot_status: modem returned error: "
+-                   << (int)slot_status.result->error;
+-        switch (slot_status.result->error) {
+-        case QMI_ERR_INFORMATION_UNAVAILABLE:
+-            r_info.error = RadioError::RADIO_NOT_AVAILABLE;
+-            break;
+-        default:
+-            r_info.error = RadioError::INTERNAL_ERR;
+-            break;
+-        }
++    if (!card_status.result || card_status.result->result) {
++        LOG(ERROR) << __func__ << ": card_status: modem returned error: "
++                   << (card_status.result ? (int)card_status.result->error : -1);
++        r_info.error = RadioError::INTERNAL_ERR;
+         goto out;
+     }
+-
+-    rc = qrild_qmi_uim_get_card_status(mState, &card_status);
+-    switch (rc) {
+-    case QRILD_STATE_PENDING:
+-        r_info.error = RadioError::RADIO_NOT_AVAILABLE;
+-        goto out;
+-    case QRILD_STATE_DONE:
+-        break;
+-    default:
++    if (!card_status.status_valid || !card_status.status) {
++        LOG(ERROR) << __func__ << ": empty card status";
+         r_info.error = RadioError::MODEM_ERR;
+-        goto out_free_slot;
+-    }
+-    if (card_status.result->result) {
+-        LOG(ERROR) << __func__ << ": card_status: modem returned error: "
+-                   << (int)card_status.result->error;
+-        switch (card_status.result->error) {
+-        case QMI_ERR_INFORMATION_UNAVAILABLE:
+-            r_info.error = RadioError::RADIO_NOT_AVAILABLE;
+-            break;
+-        default:
+-            r_info.error = RadioError::INTERNAL_ERR;
+-            break;
+-        }
+-        goto out_free_slot;
++        goto out;
+     }
+ 
+-    mCardStatus.cardState =
+-          QmiUimPhysicalCardStateToCardState(slot_status.slot_state->slots[0].card_state);
++    if (mSlot < card_status.status->cards_n) {
++        auto &card = card_status.status->cards[mSlot];
++        /* Empty slots are reported as QMI_UIM_CARD_STATE_ERROR (2) with no
++         * applications on this modem; treat them as absent so Android removes
++         * the slot instead of showing CARD_IO_ERROR for a removed SIM. */
++        bool present = card.card_state == QMI_UIM_CARD_STATE_PRESENT || card.applications_n > 0;
++        if (present)
++            mCardStatus.cardState = sim::CardStatus::STATE_PRESENT;
++        else
++            mCardStatus.cardState = sim::CardStatus::STATE_ABSENT;
++
++        mCardStatus.universalPinState = sim::PinState(card.upin_state);
++        mCardStatus.applications = std::vector<sim::AppStatus>();
++
++        int app_idx = -1;
++        for (int i = 0; i < card.applications_n; i++) {
++            uint8_t type = card.applications[i].type;
++            if (type == 1 || type == 2) { /* SIM or USIM */
++                app_idx = i;
++                break;
++            }
++        }
++        if (app_idx < 0 && card.applications_n > 0)
++            app_idx = 0;
++        if (app_idx >= 0) {
++            auto &app = card.applications[app_idx];
++            mCardStatus.gsmUmtsSubscriptionAppIndex = 0;
++            appn = sim::AppStatus();
++            appn.appType = app.type;
++            switch (app.state) {
++            case QMI_UIM_CARD_APPLICATION_STATE_DETECTED:
++                appn.appState = sim::AppStatus::APP_STATE_DETECTED;
++                break;
++            case QMI_UIM_CARD_APPLICATION_STATE_PIN1_OR_UPIN_PIN_REQUIRED:
++                appn.appState = sim::AppStatus::APP_STATE_PIN;
++                break;
++            case QMI_UIM_CARD_APPLICATION_STATE_PUK1_OR_UPIN_PUK_REQUIRED:
++                appn.appState = sim::AppStatus::APP_STATE_PUK;
++                break;
++            case QMI_UIM_CARD_APPLICATION_STATE_READY:
++                appn.appState = sim::AppStatus::APP_STATE_READY;
++                break;
++            default:
++                appn.appState = sim::AppStatus::APP_STATE_UNKNOWN;
++                break;
++            }
++            appn.aidPtr = decode_bytes(app.application_identifier_value,
++                  app.application_identifier_value_n);
++            appn.pin1 = sim::PinState(app.pin1_state);
++            appn.pin2 = sim::PinState(app.pin2_state);
++            mCardStatus.applications.push_back(appn);
++        }
+ 
+-    mCardStatus.universalPinState = sim::PinState(card_status.status->cards[0].upin_state);
+-    // FIXME: Is GSM/CDMA needed for LTE?
+-    // Zero-based?
+-    mCardStatus.gsmUmtsSubscriptionAppIndex = 0;
+-    mCardStatus.cdmaSubscriptionAppIndex = 0;
+-    mCardStatus.imsSubscriptionAppIndex = 0;
+-    mCardStatus.applications = std::vector<sim::AppStatus>();
+-    // FIXME: Seems like this needs to be RUIM, probably because of other hacks / missing features
+-    //hopefully can get away with this
+-    appn.appType = card_status.status->cards[0].applications[0].type;
+-    switch (card_status.status->cards[0].applications[0].state) {
+-    case QMI_UIM_CARD_APPLICATION_STATE_DETECTED:
+-        appn.appState = sim::AppStatus::APP_STATE_DETECTED;
+-        break;
+-    case QMI_UIM_CARD_APPLICATION_STATE_PIN1_OR_UPIN_PIN_REQUIRED:
+-        appn.appState = sim::AppStatus::APP_STATE_PIN;
+-        break;
+-    case QMI_UIM_CARD_APPLICATION_STATE_PUK1_OR_UPIN_PUK_REQUIRED:
+-        appn.appState = sim::AppStatus::APP_STATE_DETECTED;
+-        break;
+-    case QMI_UIM_CARD_APPLICATION_STATE_READY:
+-        appn.appState = sim::AppStatus::APP_STATE_READY;
+-        break;
+-    default:
+-        appn.appState = sim::AppStatus::APP_STATE_UNKNOWN;
+-        LOG(WARNING) << "Got unhandled application state: "
+-                     << (int)card_status.status->cards[0].applications[0].state;
++        std::string iccid;
++        if (qrild_sim_read_iccid(mState, mSlot, iccid) == 0) {
++            mCardStatus.iccid = iccid;
++            LOG(INFO) << __func__ << ": read ICCID from EF_ICCID";
++        } else {
++            LOG(WARNING) << __func__ << ": could not read EF_ICCID, ICCID left empty";
++        }
+     }
+ 
+-    appn.aidPtr = decode_bytes(card_status.status->cards[0].applications[0].application_identifier_value,
+-          card_status.status->cards[0].applications[0].application_identifier_value_n);
+-
+-    appn.pin1 = sim::PinState(card_status.status->cards[0].applications[0].pin1_state);
+-    appn.pin2 = sim::PinState(card_status.status->cards[0].applications[0].pin2_state);
+-
+-    mCardStatus.applications.push_back(appn);
+-
+-    mCardStatus.atr = decode_bytes(
+-          slot_status.slot_info->slots[0].atr_value, slot_status.slot_info->slots[0].atr_value_n);
+-    mCardStatus.eid = decode_eid(slot_status.eid_info, slot_status.eid_info_n);
+-    mCardStatus.iccid = decode_iccid(
+-          slot_status.slot_state->slots[0].iccid, slot_status.slot_state->slots[0].iccid_n);
+-
+-    map.physicalSlotId = 0;
+-    map.portId = 0;
+-
+-    mCardStatus.slotMap = map;
+-
+-out_no_sim:
+-    uim_get_card_status_resp_data_free(&card_status);
+-
+-out_free_slot:
+-    uim_get_slot_status_resp_data_free(&slot_status);
+-
+ out:
+     LOG(INFO) << __func__ << ": err: " << toString(r_info.error)
+               << "\n\t" << mCardStatus.toString();
+-
+     mRep->getIccCardStatusResponse(r_info, mCardStatus);
+-
++    if (card_status.result)
++        uim_get_card_status_resp_data_free(&card_status);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+ ndk::ScopedAStatus RadioSim::getImsiForApp(int32_t in_serial, const std::string &in_aid) {
+-    log_debug("WIP: RadioSim::%s\n", __func__);
++    log_debug("xRadioSim::%s slot %d\n", __func__, mSlot);
+     auto r_info = RESP_OK(in_serial);
+-    struct dms_uim_get_imsi_data imsi_data;
+-    struct dms_get_msisdn_data msisdn_data;
+-    std::string imsi;
+-    int rc;
+-
+-    LOG(INFO) << __func__ << ": FIXME! which QMI message to get IMSI for specific AID?: " << in_aid;
+-
+-    // rc = qrild_qmi_dms_uim_get_imsi(mState, &imsi_data);
+-    // if (rc) {
+-    //     LOG(ERROR) << __func__ << ": Couldn't get IMSI: " << rc;
+-    //     r_info.error = RadioError::MODEM_ERR;
+-    //     goto out;
+-    // }
+-    // if (imsi_data.res->result) {
+-    //     LOG(ERROR) << __func__ << ": IMSI: Modem returned error: " << imsi_data.res->error
+-    //                << ": " << qmi_error_string(imsi_data.res->error);
+-    // }
+-
+-    // if (imsi_data.imsi_valid) {
+-    //     imsi = imsi_data.imsi;
+-    //     LOG(DEBUG) << __func__ << ": Got IMSI: " << imsi;
+-    // } else {
+-    //     LOG(ERROR) << __func__ << ": Modem sent empty response";
+-    //     r_info.error = RadioError::MODEM_ERR;
+-    // }
+-
+-    rc = qrild_qmi_dms_get_msisdn(mState, &msisdn_data);
+-    if (rc) {
+-        LOG(ERROR) << __func__ << ": Couldn't get msisdn";
+-    }
+-    if (msisdn_data.res->result) {
+-        LOG(ERROR) << __func__ << ": MSISDN: Modem returned error: " << msisdn_data.res->error
+-                   << ": " << qmi_error_string(msisdn_data.res->error);
+-    } else if (msisdn_data.imsi) {
+-        imsi = msisdn_data.imsi;
+-    }
+-
+-    if (msisdn_data.imsi_valid) {
+-        LOG(DEBUG) << __func__ << ": MSISDN: Got IMSI: " << msisdn_data.imsi;
+-        if (!imsi.length())
+-            imsi = msisdn_data.imsi;
+-        r_info.error = RadioError::NONE;
++    LOG(INFO) << __func__ << ": which QMI message to get IMSI for specific AID?: " << in_aid;
++    std::string imsi = qrild_sim_read_imsi(mState, mSlot);
++    if (imsi.empty()) {
++        LOG(ERROR) << __func__ << ": Couldn't get IMSI for slot " << mSlot;
++        r_info.error = RadioError::MODEM_ERR;
+     }
+-
+-    dms_get_msisdn_data_free(&msisdn_data);
+-
+-    LOG(INFO) << __func__ << ": Got imsi: " << imsi;
+-
+-// out_free_imsi:
+-//     dms_uim_get_imsi_data_free(&imsi_data);
+-out:
+     mRep->getImsiForAppResponse(r_info, imsi);
+-
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -381,9 +512,11 @@ RadioError iccIo_read_binary(struct rild_state *state, struct uim_session_t &ses
+         return RadioError::RADIO_NOT_AVAILABLE;
+     }
+ 
+-    if (resp.res && resp.res->result) {
+-        LOG(ERROR) << __func__ << ": Modem returned error: " << resp.res->error << ": "
+-            << qmi_error_string(resp.res->error);
++    if (!resp.res || resp.res->result || !resp.card_res || !resp.read_result) {
++        LOG(ERROR) << __func__ << ": Modem returned error: "
++                   << (resp.res ? (int)resp.res->error : -1);
++        if (resp.res)
++            uim_read_transparent_resp_data_free(&resp);
+         return RadioError::MODEM_ERR;
+     }
+ 
+@@ -418,9 +551,11 @@ RadioError iccIo_read_record(struct rild_state *state, struct uim_session_t &ses
+         return RadioError::RADIO_NOT_AVAILABLE;
+     }
+ 
+-    if (resp.res && resp.res->result) {
+-        LOG(ERROR) << __func__ << ": Modem returned error: " << resp.res->error << ": "
+-            << qmi_error_string(resp.res->error);
++    if (!resp.res || resp.res->result || !resp.card_res || !resp.read_result) {
++        LOG(ERROR) << __func__ << ": Modem returned error: "
++                   << (resp.res ? (int)resp.res->error : -1);
++        if (resp.res)
++            uim_read_record_resp_data_free(&resp);
+         return RadioError::MODEM_ERR;
+     }
+ 
+@@ -474,10 +609,11 @@ RadioError iccIo_get_file_attrs(struct rild_state *state, struct uim_session_t &
+         return RadioError::RADIO_NOT_AVAILABLE;
+     }
+ 
+-    if (resp.res && resp.res->result) {
+-        LOG(ERROR) << __func__ << ": Modem returned error: " << resp.res->error << ": "
+-            << qmi_error_string(resp.res->error);
+-        uim_get_file_attrs_resp_data_free(&resp);
++    if (!resp.res || resp.res->result || !resp.card_res || !resp.file_attrs) {
++        LOG(ERROR) << __func__ << ": Modem returned error: "
++                   << (resp.res ? (int)resp.res->error : -1);
++        if (resp.res)
++            uim_get_file_attrs_resp_data_free(&resp);
+         return RadioError::MODEM_ERR;
+     }
+ 
+@@ -536,14 +672,16 @@ ndk::ScopedAStatus RadioSim::iccIoForApp(int32_t in_serial, const sim::IccIo &in
+     size_t temp_len;
+     struct qmi_tlv *tlv;
+     uint16_t msg_id = 0;
+-    struct uim_session_t session;
+-    struct uim_file_t file;
+-    struct uim_read_info_t read_info;
+-    sim::IccIoResult iccIo_res;
++    struct uim_session_t session = {};
++    struct uim_file_t file = {};
++    struct uim_read_info_t read_info = {};
++    sim::IccIoResult iccIo_res = {};
+ 
+     //session.aid = bytes_from_hex_str(in_iccIo.aid.c_str(), &temp_len);
+-    session.type = 0; // Primary GW provisioning ie first active card
++    session.type = (uint8_t)qrild_sim_slot_provisioning_session(mSlot);
+     session.aid_n = 0;// = (uint8_t)temp_len;
++    session.aid = nullptr;
++    file.path = nullptr;
+ 
+     file.path = bytes_from_hex_str(in_iccIo.path.c_str(), &temp_len);
+     file.path_n = (uint8_t)temp_len;
+@@ -635,7 +773,7 @@ ndk::ScopedAStatus RadioSim::iccOpenLogicalChannel(
+         goto out;
+     }
+ 
+-    rc = qrild_qmi_uim_icc_open_logical_channel(mState, 0, in_aid.c_str(), 4, &resp);
++    rc = qrild_qmi_uim_icc_open_logical_channel(mState, mSlot, in_aid.c_str(), 4, &resp);
+     if (resp.result->result > 0) {
+         LOG(INFO) << "Failed to open logical channel, err: " << (int)resp.result->error << ": " <<
+             qmi_error_string(resp.result->error);
+@@ -756,11 +894,11 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
+     // LOG(WARNING) << __func__ << ": HACK: always indicate UICC applications disabled";
+     // mInd->uiccApplicationsEnablementChanged(RadioIndicationType::UNSOLICITED, false);
+ 
+-    if (services.initialised && services.modem->mEnabled) {
++    if (services.initialised && services.modem[mSlot] && services.modem[mSlot]->mEnabled) {
+         _provisionDefaultSim();
+     } else {
+         LOG(INFO) << __func__ << ": Queuing work to provision SIM";
+-        
++        q_work_schedule_delayed(&provision_sim_work, 1500);
+     }
+ 
+ 
+@@ -768,7 +906,51 @@ ndk::ScopedAStatus RadioSim::setResponseFunctions(
+ }
+ 
+ ndk::ScopedAStatus RadioSim::setSimCardPower(int32_t in_serial, sim::CardPowerState in_powerUp) {
+-    log_debug("FIXME! TODO: RadioSim::%s\n", __func__);
++    log_debug("xRadioSim::setSimCardPower slot %d state=%d\n", mSlot, (int)in_powerUp);
++    auto r_info = RESP_OK(in_serial);
++    uint8_t phys_slot = (uint8_t)(mSlot + 1);
++    int rc = QRILD_STATE_ERROR;
++
++    if (in_powerUp == sim::CardPowerState::POWER_DOWN) {
++        rc = qrild_qmi_uim_power_off_sim(mState, phys_slot);
++    } else {
++        rc = qrild_qmi_uim_power_on_sim(mState, phys_slot);
++        if (rc == QRILD_STATE_DONE) {
++            mProvisioned = false;
++            _provisionDefaultSim();
++
++            // Read MSISDN (phone number) from modem and store in system property
++            char *msisdn = nullptr;
++            int msisdn_rc = qrild_qmi_dms_get_msisdn(mState, &msisdn);
++            if (msisdn_rc == QRILD_STATE_DONE && msisdn) {
++                char prop_name[PROP_NAME_MAX];
++                snprintf(prop_name, sizeof(prop_name), "persist.radio.msisdn.%d", mSlot + 1);
++                property_set(prop_name, msisdn);
++                log_info("MSISDN: Stored phone number in property %s: %s", prop_name, msisdn);
++                free(msisdn);
++            } else {
++                // Fallback: Read MSISDN from Android settings (voice_mail_number)
++                char prop_name[PROP_NAME_MAX];
++                snprintf(prop_name, sizeof(prop_name), "persist.radio.msisdn.%d", mSlot + 1);
++                char value[PROP_VALUE_MAX];
++                if (property_get("persist.radio.msisdn.settings", value, "") > 0 && value[0]) {
++                    property_set(prop_name, value);
++                    log_info("MSISDN: Fallback to settings value for %s: %s", prop_name, value);
++                } else if (property_get("global.voice_mail_number", value, "") > 0 && value[0]) {
++                    property_set(prop_name, value);
++                    log_info("MSISDN: Fallback to global voice_mail_number for %s: %s", prop_name, value);
++                } else {
++                    log_info("MSISDN: No phone number available (modem error %d, no fallback in settings)", msisdn_rc);
++                }
++            }
++        }
++    }
++    if (rc == QRILD_STATE_PENDING)
++        r_info.error = RadioError::RADIO_NOT_AVAILABLE;
++    else if (rc != QRILD_STATE_DONE)
++        r_info.error = RadioError::MODEM_ERR;
++    if (mRep)
++        mRep->setSimCardPowerResponse(r_info);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+diff --git a/qrild/qrild_android_voice.cc b/qrild/qrild_android_voice.cc
+index 93dbcf5..0d0d02a 100644
+--- a/qrild/qrild_android_voice.cc
++++ b/qrild/qrild_android_voice.cc
+@@ -18,17 +18,210 @@
+ #include <android-base/logging.h>
+ #include <q_log.h>
+ 
++#include <algorithm>
++#include <cstring>
++#include <vector>
++
+ #include <qrild.h>
++#include <qrild_telephony.h>
+ 
+ #include "qrild_radio.hh"
+ 
+-RadioVoice::RadioVoice(struct rild_state *state) : mState(state) {
+-    log_debug("-RadioVoice::%s\n", __func__);
++static RadioError voice_error_from_rc(int rc) {
++    if (rc == QRILD_STATE_DONE)
++        return RadioError::NONE;
++    if (rc == QRILD_STATE_PENDING)
++        return RadioError::RADIO_NOT_AVAILABLE;
++    return RadioError::MODEM_ERR;
++}
++
++static int voice_map_call_state(uint8_t state) {
++    switch (state) {
++    case 1: /* ORIGINATION */
++    case 4: /* CC_IN_PROGRESS */
++        return voice::Call::STATE_DIALING;
++    case 2: /* INCOMING */
++    case 10: /* SETUP */
++    case 11: /* PRE_ALERTING */
++        return voice::Call::STATE_INCOMING;
++    case 3: /* CONVERSATION */
++        return voice::Call::STATE_ACTIVE;
++    case 5: /* ALERTING */
++        return voice::Call::STATE_ALERTING;
++    case 6: /* HOLD */
++        return voice::Call::STATE_HOLDING;
++    case 7: /* WAITING */
++        return voice::Call::STATE_WAITING;
++    default:
++        return voice::Call::STATE_ACTIVE;
++    }
++}
++
++static int voice_map_presentation(uint8_t presentation) {
++    switch (presentation) {
++    case 0:
++        return voice::Call::PRESENTATION_ALLOWED;
++    case 1:
++        return voice::Call::PRESENTATION_RESTRICTED;
++    case 4:
++        return voice::Call::PRESENTATION_PAYPHONE;
++    case 2:
++    default:
++        return voice::Call::PRESENTATION_UNKNOWN;
++    }
++}
++
++static std::vector<voice::Call> voice_calls_from_qmi(struct qrild_voice_call_list *list) {
++    std::vector<voice::Call> calls;
++    for (int i = 0; i < list->count; i++) {
++        struct qrild_voice_call *q = &list->calls[i];
++        if (q->state == 9) /* QMI VOICE CALL STATE END */
++            continue;
++        voice::Call c;
++        c.state = voice_map_call_state(q->state);
++        c.index = static_cast<int32_t>(q->id) + 1;
++        c.isMpty = !!q->multipart;
++        c.isMT = q->direction == 2;
++        c.als = static_cast<int8_t>(q->als);
++        c.isVoice = (q->type == 0 || q->type == 2);
++        c.isVoicePrivacy = false;
++        c.numberPresentation = voice_map_presentation(q->presentation);
++        if (c.numberPresentation == voice::Call::PRESENTATION_ALLOWED)
++            c.number = q->number;
++        else
++            c.number.clear();
++        c.toa = (!c.number.empty() && c.number[0] == '+') ? 145 : 129;
++        c.name.clear();
++        c.namePresentation = voice::Call::PRESENTATION_UNKNOWN;
++        c.audioQuality = voice::AudioQuality::UNSPECIFIED;
++        calls.push_back(std::move(c));
++    }
++    return calls;
++}
++
++RadioVoice::RadioVoice(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("-RadioVoice::%s slot %d\n", __func__, slot);
++    mMute = false;
++    mTtyMode = voice::TtyMode::OFF;
++}
++
++bool RadioVoice::_ensureVoiceEvents() {
++    bool need;
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        need = !mVoiceEventsRegistered;
++    }
++    if (!need)
++        return true;
++    log_info("Voice: Registering voice indications...");
++    int rc = qrild_qmi_voice_register_indications(mState);
++    if (rc != QRILD_STATE_DONE) {
++        log_error("Voice: Voice indication registration failed: %d", rc);
++        return false;
++    }
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        mVoiceEventsRegistered = true;
++    }
++    log_info("Voice: Voice indications registered successfully");
++
++    // Start polling for call state changes (since modem may not send indications)
++    // Follow the pattern used in RadioSim - task parameter receives work->data (RadioVoice*)
++    mPollWork.func = [](struct q_work_task *task) {
++        RadioVoice *self = (RadioVoice *)task;
++        if (!self) return;
++        
++        log_debug("Voice: Polling call state");
++        // Notify on changes so framework gets updated call states
++        self->_refreshCalls(true);
++        
++        // Reschedule the poll
++        q_work_schedule_delayed(&self->mPollWork, 2000);
++    };
++    mPollWork.data = this;
++    q_work_schedule_delayed(&mPollWork, 2000); // Poll every 2 seconds
++
++    return true;
++}
++
++int RadioVoice::_refreshCalls(bool notify) {
++    struct qrild_voice_call_list list;
++    std::vector<voice::Call> calls;
++    std::vector<voice::Call> oldCalls;
++    bool newIncoming = false;
++
++    // Don't call _ensureVoiceEvents() here - it causes re-registration loops
++    // Indications should already be registered when this is called
++    log_info("Voice: _refreshCalls notify=%d", notify);
++    int rc = qrild_qmi_voice_get_all_call_info(mState, &list);
++    log_info("Voice: get_all_call_info rc=%d count=%d", rc, list.count);
++    if (rc != QRILD_STATE_DONE)
++        return rc;
++    calls = voice_calls_from_qmi(&list);
++    log_info("Voice: parsed %zu calls", calls.size());
++    for (const auto &c : calls) {
++        log_info("Voice: call index=%d state=%d number=%s", c.index, c.state, c.number.c_str());
++    }
++    {
++        std::lock_guard<std::mutex> lock(mCallMutex);
++        oldCalls = mCalls;
++        mCalls = calls;
++    }
++    if (notify) {
++        auto isIncoming = [](const std::vector<voice::Call> &v, int32_t idx) {
++            for (const auto &c : v)
++                if (c.index == idx &&
++                    (c.state == voice::Call::STATE_INCOMING ||
++                     c.state == voice::Call::STATE_WAITING))
++                    return true;
++            return false;
++        };
++        for (const auto &c : calls) {
++            if ((c.state == voice::Call::STATE_INCOMING ||
++                 c.state == voice::Call::STATE_WAITING) &&
++                !isIncoming(oldCalls, c.index)) {
++                newIncoming = true;
++                break;
++            }
++        }
++        auto ind = mInd;
++        if (ind) {
++            if (newIncoming) {
++                voice::CdmaSignalInfoRecord record;
++                ind->callRing(RadioIndicationType::UNSOLICITED, false, record);
++            }
++            ind->callStateChanged(RadioIndicationType::UNSOLICITED);
++        }
++    }
++    return QRILD_STATE_DONE;
++}
++
++int RadioVoice::_findCallId(int32_t state1, int32_t state2) {
++    std::lock_guard<std::mutex> lock(mCallMutex);
++    for (const auto &c : mCalls) {
++        if (c.state == state1 || (state2 >= 0 && c.state == state2))
++            return c.index - 1;
++    }
++    return -1;
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::acceptCall(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_INCOMING, voice::Call::STATE_WAITING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->acceptCallResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_answer_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->acceptCallResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -46,8 +239,30 @@ ndk::ScopedAStatus RadioVoice::conference(int32_t in_serial) {
+ 
+ ndk::ScopedAStatus RadioVoice::dial(
+       int32_t in_serial, const voice::Dial &in_dialInfo) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_info("xRadioVoice::dial slot %d address='%s' clir=%d", mSlot,
++          in_dialInfo.address.c_str(), in_dialInfo.clir);
++    auto r_info = RESP_OK(in_serial);
++    if (in_dialInfo.address.empty()) {
++        log_error("Voice: dial empty address");
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->dialResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    uint8_t callId = 0;
++    int rc = qrild_qmi_voice_dial_call(mState, in_dialInfo.address.c_str(), &callId);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->dialResponse(r_info);
++    if (rc == QRILD_STATE_DONE) {
++        log_info("VOICE dial started: callId=%u", callId);
++        log_info("Voice: Calling _refreshCalls(true)");
++        _refreshCalls(true);
++        log_info("Voice: _refreshCalls returned");
++    } else {
++        log_error("Voice: dial failed rc=%d", rc);
++    }
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -55,8 +270,23 @@ ndk::ScopedAStatus RadioVoice::emergencyDial(int32_t in_serial,
+       const voice::Dial &in_dialInfo, int32_t in_categories,
+       const std::vector<std::string> &in_urns, voice::EmergencyCallRouting in_routing,
+       bool in_hasKnownUserIntentEmergency, bool in_isTesting) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::emergencyDial slot %d address='%s'\n", mSlot,
++          in_dialInfo.address.c_str());
++    auto r_info = RESP_OK(in_serial);
++    if (in_dialInfo.address.empty()) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->emergencyDialResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    uint8_t callId = 0;
++    int rc = qrild_qmi_voice_dial_call(mState, in_dialInfo.address.c_str(), &callId);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->emergencyDialResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -137,8 +367,28 @@ ndk::ScopedAStatus RadioVoice::handleStkCallSetupRequestFromSim(int32_t in_seria
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::hangup(int32_t in_serial, int32_t in_gsmIndex) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_info("xRadioVoice::hangup slot %d gsmIndex=%d", mSlot, in_gsmIndex);
++    auto r_info = RESP_OK(in_serial);
++    if (in_gsmIndex <= 0) {
++        log_error("Voice: hangup invalid gsmIndex=%d", in_gsmIndex);
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->hangupConnectionResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    uint8_t callId = static_cast<uint8_t>(in_gsmIndex - 1);
++    log_info("Voice: hangup callId=%u (gsmIndex=%d)", callId, in_gsmIndex);
++    int rc = qrild_qmi_voice_end_call(mState, callId);
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->hangupConnectionResponse(r_info);
++    if (rc == QRILD_STATE_DONE) {
++        log_info("Voice: hangup succeeded, refreshing calls");
++        _refreshCalls(true);
++    } else {
++        log_error("Voice: hangup failed rc=%d", rc);
++    }
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -149,8 +399,22 @@ ndk::ScopedAStatus RadioVoice::hangupForegroundResumeBackground(int32_t in_seria
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::hangupWaitingOrBackground(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::%s slot %d\n", __func__, mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_WAITING, voice::Call::STATE_HOLDING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->hangupWaitingOrBackgroundResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_end_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->hangupWaitingOrBackgroundResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -161,8 +425,22 @@ ndk::ScopedAStatus RadioVoice::isVoNrEnabled(int32_t in_serial) {
+ }
+ 
+ ndk::ScopedAStatus RadioVoice::rejectCall(int32_t in_serial) {
+-    log_debug("FIXME! TODO: RadioVoice::%s\n", __func__);
+-
++    log_debug("xRadioVoice::rejectCall slot %d\n", mSlot);
++    auto r_info = RESP_OK(in_serial);
++    int callId = _findCallId(voice::Call::STATE_INCOMING, voice::Call::STATE_WAITING);
++    if (callId < 0) {
++        r_info.error = RadioError::INVALID_ARGUMENTS;
++        if (mRep)
++            mRep->rejectCallResponse(r_info);
++        return ndk::ScopedAStatus::ok();
++    }
++    _ensureVoiceEvents();
++    int rc = qrild_qmi_voice_end_call(mState, static_cast<uint8_t>(callId));
++    r_info.error = voice_error_from_rc(rc);
++    if (mRep)
++        mRep->rejectCallResponse(r_info);
++    if (rc == QRILD_STATE_DONE)
++        _refreshCalls(true);
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+@@ -286,7 +564,18 @@ ndk::ScopedAStatus RadioVoice::switchWaitingOrHoldingAndActive(int32_t in_serial
+     return ndk::ScopedAStatus::ok();
+ }
+ 
+-void RadioVoice::_handleQmiIndications()
+-{
++void RadioVoice::_handleQmiIndications() {
++    log_debug("voice: Handling QMI indications");
++    struct qrild_msg *msg;
++    q_thread_mutex_lock(&mState->msg_mutex);
++    list_for_each_entry(msg, &mState->pending_rx, li) {
++        if (msg->type != 0x4)  // Only handle indications (type 4)
++            continue;
+ 
++        if (msg->msg_id == QMI_VOICE_ALL_CALL_STATUS_IND) {
++            log_debug("Got call status indication!");
++            _refreshCalls(true);
++        }
++    }
++    q_thread_mutex_unlock(&mState->msg_mutex);
+ }
+diff --git a/qrild/qrild_ims.hh b/qrild/qrild_ims.hh
+new file mode 100644
+index 0000000..0f8fa94
+--- /dev/null
++++ b/qrild/qrild_ims.hh
+@@ -0,0 +1,101 @@
++/*
++ * Copyright (C) 2022, Linaro Ltd.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#ifndef __QRILD_IMS_HH__
++#define __QRILD_IMS_HH__
++
++#include <aidl/android/hardware/radio/ims/BnRadioIms.h>
++#include <aidl/android/hardware/radio/ims/BnRadioImsIndication.h>
++#include <aidl/android/hardware/radio/ims/BnRadioImsResponse.h>
++
++#include "qrild_radio.hh"
++
++using namespace aidl::android::hardware::radio::ims;
++
++class RadioIms : public ims::BnRadioIms, public IHandlesQmiIndications {
++public:
++    RadioIms(struct rild_state *state, int slot);
++    void _handleQmiIndications() override;
++
++private:
++    struct rild_state *mState;
++    int mSlot;
++    std::shared_ptr<ims::IRadioImsResponse> mRep;
++    std::shared_ptr<ims::IRadioImsIndication> mInd;
++};
++
++// Implementation inline for template instantiation
++inline RadioIms::RadioIms(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("RadioIms::%s slot %d\n", __func__, slot);
++}
++
++inline void RadioIms::_handleQmiIndications() {
++    // Handle QMI indications for IMS if needed
++}
++
++// IRadioIms interface methods (8 methods)
++inline ndk::ScopedAStatus RadioIms::setSrvccCallInfo(int32_t in_serial, const std::vector<SrvccCall>& in_srvccCalls) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->setSrvccCallInfoResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::updateImsRegistrationInfo(int32_t in_serial, const ImsRegistration& in_imsRegistration) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->updateImsRegistrationInfoResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::startImsTraffic(int32_t in_serial, int32_t in_token, ImsTrafficType in_imsTrafficType, AccessNetwork in_accessNetworkType, ImsCall::Direction in_trafficDirection) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->startImsTrafficResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::stopImsTraffic(int32_t in_serial, int32_t in_token) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->stopImsTrafficResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::triggerEpsFallback(int32_t in_serial, EpsFallbackReason in_reason) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->triggerEpsFallbackResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::setResponseFunctions(
++        const std::shared_ptr<IRadioImsResponse>& in_radioImsResponse,
++        const std::shared_ptr<IRadioImsIndication>& in_radioImsIndication) {
++    log_debug("RadioIms::%s\n", __func__);
++    mRep = in_radioImsResponse;
++    mInd = in_radioImsIndication;
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::sendAnbrQuery(int32_t in_serial, ImsStreamType in_mediaType, ImsStreamDirection in_direction, int32_t in_bitsPerSecond) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->sendAnbrQueryResponse(RESP_OK(in_serial), {});
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::updateImsCallStatus(int32_t in_serial, const std::vector<ImsCall>& in_imsCalls) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    mRep->updateImsCallStatusResponse(RESP_OK(in_serial));
++    return ndk::ScopedAStatus::ok();
++}
++
++#endif // __QRILD_IMS_HH__
+\ No newline at end of file
+diff --git a/qrild/qrild_radio.hh b/qrild/qrild_radio.hh
+index 75f84b3..f3efdab 100644
+--- a/qrild/qrild_radio.hh
++++ b/qrild/qrild_radio.hh
+@@ -84,9 +84,10 @@ class RadioConfig : public config::BnRadioConfig, public IHandlesQmiIndications
+     std::shared_ptr<config::IRadioConfigResponse> mRep;
+     std::shared_ptr<config::IRadioConfigIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
+ 
+ public:
+-    RadioConfig(struct rild_state *state);
++    RadioConfig(struct rild_state *state, int slot = 0);
+     void _handleQmiIndications() override;
+ };
+ 
+@@ -123,6 +124,11 @@ class RadioData : public data::BnRadioData, public IHandlesQmiIndications {
+     std::shared_ptr<data::IRadioDataResponse> mRep;
+     std::shared_ptr<data::IRadioDataIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
++    std::string mApn;
++    std::mutex mDataCallMutex;
++    data::SetupDataCallResult mLastResult;
++    data::SetupDataCallResult mLastImsResult;
+ 
+     // FIXME: use atomic wait() in c++20? 
+     std::condition_variable mSrvctatusArrived;
+@@ -136,11 +142,15 @@ class RadioData : public data::BnRadioData, public IHandlesQmiIndications {
+         QDSTATE_ERROR,
+     };
+     std::atomic<QRadioDataState> mDataState {QDSTATE_DISCONNECTED};
++    std::atomic<QRadioDataState> mImsDataState {QDSTATE_DISCONNECTED};
++    std::condition_variable mImsSrvctatusArrived;
++    std::mutex mImsSrvcStatusMtex;
++    std::atomic<bool> imsDataConnected {false};
+ 
+ public:
+-    RadioData(struct rild_state *state);
++    RadioData(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
+-    bool dataConnected;
++    std::atomic<bool> dataConnected;
+ 
+     /* Set up a data connection provided we're already connected to a network */
+     struct q_work setup_data_work;
+@@ -190,9 +200,10 @@ class RadioMessaging : public messaging::BnRadioMessaging, public IHandlesQmiInd
+     std::shared_ptr<messaging::IRadioMessagingResponse> mRep;
+     std::shared_ptr<messaging::IRadioMessagingIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
+ 
+ public:
+-    RadioMessaging(struct rild_state *state);
++    RadioMessaging(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
+ };
+ 
+@@ -225,11 +236,12 @@ class RadioModem : public modem::BnRadioModem, public IHandlesQmiIndications {
+     std::shared_ptr<modem::IRadioModemIndication> mInd;
+     modem::RadioCapability mCaps;
+     struct rild_state *mState;
++    int mSlot;
+ 
+     modem::RadioState mRadioPower;
+ 
+ public:
+-    RadioModem(struct rild_state *state);
++    RadioModem(struct rild_state *state, int slot);
+     bool mEnabled;
+     void _handleQmiIndications() override;
+ };
+@@ -296,6 +308,7 @@ class RadioNetwork : public network::BnRadioNetwork, public IHandlesQmiIndicatio
+     std::shared_ptr<network::IRadioNetworkResponse> mRep;
+     std::shared_ptr<network::IRadioNetworkIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
+     int32_t mIndicationFilter;
+     network::RegStateResult mRegStateRes;
+     unsigned long mLastCellInfoListUpdateMs;
+@@ -309,13 +322,14 @@ class RadioNetwork : public network::BnRadioNetwork, public IHandlesQmiIndicatio
+ 
+     // Data for cellinfo/identity/signal strength stuff
+     RadioError updateOperatorInfo();
++    int updateRegistrationState();
+     network::OperatorInfo mOperator;
+     int mMcc, mMnc;
+ 
+     RadioError getCellIdentityLte(network::CellIdentityLte &i_lte);
+ 
+ public:
+-    RadioNetwork(struct rild_state *state);
++    RadioNetwork(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
+ 
+     struct q_work restricted_state_changed_work;
+@@ -388,13 +402,14 @@ class RadioSim : public sim::BnRadioSim, public IHandlesQmiIndications {
+     std::shared_ptr<sim::IRadioSimResponse> mRep;
+     std::shared_ptr<sim::IRadioSimIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
+ 
+     sim::CardStatus mCardStatus;
+ 
+     bool mSendSimStatusChanged = false;
+ 
+ public:
+-    RadioSim(struct rild_state *state);
++    RadioSim(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
+     int _provisionDefaultSim();
+     bool mProvisioned;
+@@ -455,25 +470,78 @@ class RadioVoice : public voice::BnRadioVoice, public IHandlesQmiIndications {
+     std::shared_ptr<voice::IRadioVoiceResponse> mRep;
+     std::shared_ptr<voice::IRadioVoiceIndication> mInd;
+     struct rild_state *mState;
++    int mSlot;
+ 
++    // Voice call management
++    std::mutex mCallMutex;
++    std::vector<voice::Call> mCalls;
++    bool mVoiceEventsRegistered = false;
++    bool mMute = false;
++    voice::TtyMode mTtyMode = voice::TtyMode::OFF;
++    struct q_work mPollWork;
++
++public:
++    RadioVoice(struct rild_state *state, int slot);
++    void _handleQmiIndications() override;
++
++private:
++    bool _ensureVoiceEvents();
++    int _refreshCalls(bool notify);
++    int _findCallId(int32_t state1, int32_t state2 = -1);
++    static void _pollCalls(void *arg);
++};
++
++// RadioIms class definition - minimal stub for VINTF registration
++// Note: Full IMS AIDL library not available due to NDK version mismatch
++// This stub provides basic VINTF registration for IMS HAL presence
++class RadioIms : public IHandlesQmiIndications {
+ public:
+-    RadioVoice(struct rild_state *state);
++    RadioIms(struct rild_state *state, int slot);
+     void _handleQmiIndications() override;
++
++    // Stub methods for IMS HAL presence
++    ndk::ScopedAStatus getImsRegistrationTech(int32_t in_serial);
++    ndk::ScopedAStatus getImsRegistrationState(int32_t in_serial);
++    ndk::ScopedAStatus getRegistrationState(int32_t in_serial, int32_t in_slotId);
++    ndk::ScopedAStatus setResponseFunctions(
++            const std::shared_ptr<void>& in_radioImsResponse,
++            const std::shared_ptr<void>& in_radioImsIndication);
++    ndk::ScopedAStatus setVolteProvisioned(int32_t in_serial, bool in_provisioned);
++    ndk::ScopedAStatus setWfcProvisioned(int32_t in_serial, bool in_provisioned);
++    ndk::ScopedAStatus getVolteProvisioned(int32_t in_serial);
++    ndk::ScopedAStatus getWfcProvisioned(int32_t in_serial);
++
++    // Manual service registration helper
++    static constexpr const char* descriptor = "aidl.android.hardware.radio.ims.IRadioIms";
++    ::ndk::SpAIBinder asBinder() { return ::ndk::SpAIBinder(nullptr); }
++
++private:
++    struct rild_state *mState;
++    int mSlot;
+ };
+ 
++#define RADIO_SLOT_COUNT 2
++
+ struct RadioServices {
+     std::shared_ptr<RadioConfig> config;
+-    std::shared_ptr<RadioData> data;
+-    std::shared_ptr<RadioMessaging> messaging;
+-    std::shared_ptr<RadioModem> modem;
+-    std::shared_ptr<RadioNetwork> network;
+-    std::shared_ptr<RadioSim> sim;
+-    std::shared_ptr<RadioVoice> voice;
++    std::shared_ptr<RadioData> data[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioMessaging> messaging[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioModem> modem[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioNetwork> network[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioSim> sim[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioVoice> voice[RADIO_SLOT_COUNT];
++    std::shared_ptr<RadioIms> ims[RADIO_SLOT_COUNT];
+     bool initialised;
+ };
+ 
+ extern RadioServices services;
+ 
++/* Per-slot SIM helpers (implemented in qrild_android_sim.cc) */
++int qrild_sim_slot_provisioning_session(int slot);
++int qrild_sim_read_iccid(struct rild_state *state, int slot, std::string &iccid);
++std::string qrild_sim_read_imsi(struct rild_state *state, int slot);
++void qrild_sim_provision_all(struct rild_state *state);
++
+ /*****************************************************
+  * Helpers
+  */
+@@ -495,6 +563,57 @@ void buildResponseInfo(
+         info;                                                                                      \
+     })
+ 
++// RadioIms minimal stub implementation for VINTF registration
++inline RadioIms::RadioIms(struct rild_state *state, int slot) : mState(state), mSlot(slot) {
++    log_debug("RadioIms::%s slot %d\n", __func__, slot);
++}
++
++inline void RadioIms::_handleQmiIndications() {
++    // Handle QMI indications for IMS if needed
++}
++
++inline ndk::ScopedAStatus RadioIms::getImsRegistrationTech(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::getImsRegistrationState(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::getRegistrationState(int32_t in_serial, int32_t in_slotId) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::setResponseFunctions(
++        const std::shared_ptr<void>& in_radioImsResponse,
++        const std::shared_ptr<void>& in_radioImsIndication) {
++    log_debug("RadioIms::%s\n", __func__);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::setVolteProvisioned(int32_t in_serial, bool in_provisioned) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::setWfcProvisioned(int32_t in_serial, bool in_provisioned) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::getVolteProvisioned(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
++inline ndk::ScopedAStatus RadioIms::getWfcProvisioned(int32_t in_serial) {
++    log_debug("RadioIms::%s slot %d\n", __func__, mSlot);
++    return ndk::ScopedAStatus::ok();
++}
++
+ // Helpers defined in qrild_android_config.cc for now
+ // should be moved
+ /*
